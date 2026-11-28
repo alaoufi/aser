@@ -7,6 +7,7 @@ test("the gate picks a known style, random when none is asked", () => {
   for (const g of GATE_STYLES) assert.equal(pickGateStyle(g), g);
   assert.ok(GATE_STYLES.includes(pickGateStyle("x<script>")));
   assert.ok(GATE_STYLES.includes(pickGateStyle(null)));
+  assert.equal(pickGateStyle("belt"), "arrows");
   const seen = new Set<string>();
   for (let i = 0; i < 200; i++) seen.add(pickGateStyle());
   assert.equal(seen.size, GATE_STYLES.length, "كل الأنماط تظهر");

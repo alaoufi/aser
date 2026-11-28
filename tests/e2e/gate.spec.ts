@@ -1,7 +1,16 @@
 import { expect, test } from "@playwright/test";
 
 // «البوابة»: كل نمط يُطبَّق على القوس، ولا يسبب تمريرًا أفقيًا على أي شاشة.
-for (const g of ["arrows", "lights", "pearls", "belt", "stars"])
+for (const g of [
+  "arrows",
+  "lights",
+  "pearls",
+  "stars",
+  "comet",
+  "steam",
+  "coffee",
+  "sadu",
+])
   test(`gate style ${g} renders without horizontal overflow`, async ({
     page,
   }) => {
