@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
 /**
- * «مائدة اليوم» (قرار المالك 2026-11-28): ترتيب عشوائي يتغير مع كل تحديث، والمعروض القابل للطلب
+ * «مائدة اليوم» (قرار المالك 2026-11-28): الأحدث إضافةً أولًا ثم الأقدم النشطة، والمعروض القابل للطلب
  * فقط: جاهز والأسرة تطبخ اليوم، أو حسب الطلب. غير المتوفر، والمخفي، والأسرة الموقوفة أو المخفية،
  * والجاهز وأسرته «لا تطبخ اليوم» — لا تظهر.
  */
 test(
-  "today's table shows only orderable dishes, in a random order on every refresh",
+  "today's table shows only orderable dishes, newest first then older active ones",
   { skip: process.env.JDATNA_TEST_DB !== "true" },
   async () => {
     const { db } = await import("../src/server/db");
@@ -43,15 +43,17 @@ test(
       );
       return id;
     };
+    let minute = 0;
     const dish = async (
       family: string,
       status: string,
       visible = true,
     ): Promise<string> => {
       const id = randomUUID();
+      // كل طبق أحدث من الذي قبله بدقيقة، فيُعرف الترتيب المتوقع.
       await pool.query(
-        "INSERT INTO jdatna.products(id,producer_id,name,description,unit,status,visible) VALUES($1,$2,'طبق','وصف','صحن',$3,$4)",
-        [id, family, status, visible],
+        "INSERT INTO jdatna.products(id,producer_id,name,description,unit,status,visible,created_at) VALUES($1,$2,'طبق','وصف','صحن',$3,$4,now()+make_interval(mins=>$5::int))",
+        [id, family, status, visible, ++minute],
       );
       return id;
     };
@@ -86,12 +88,10 @@ test(
         (await todayProducts({ region: city.region_id }, 200))
           .map((p) => p.id)
           .filter((id) => shown.includes(id) || notShown.includes(id));
+      // الأحدث أولًا ثم الأقدم، والترتيب ثابت بين التحديثات.
       const first = await ours();
-      assert.deepEqual([...first].sort(), [...shown].sort());
-      // ترتيب مختلف بين التحديثات (احتمال تطابق 10 مرات متتالية لسبعة أطباق ضئيل جدًا).
-      const orders = new Set<string>();
-      for (let i = 0; i < 10; i++) orders.add((await ours()).join(","));
-      assert.ok(orders.size > 1, "الترتيب يتغير مع التحديث");
+      assert.deepEqual(first, [...shown].reverse());
+      assert.deepEqual(await ours(), first);
     } finally {
       await pool.query(
         "DELETE FROM jdatna.producer_cooking_days WHERE producer_id=ANY($1::uuid[])",
