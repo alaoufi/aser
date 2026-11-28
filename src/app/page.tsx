@@ -101,76 +101,14 @@ export default async function Home({
   );
   return (
     <>
-      {/* «اعرض لي» تحت حزام الرأس مباشرة. */}
-      <MineBar scope={scope} path="/" query={{ region: asked ?? "" }} />
       <PlatesProvider plates={plates}>
-        <section className="hero wrap">
-          <div className="hero-copy">
-            {/* عنوان الصفحة لقارئات الشاشة ومحركات البحث فقط؛ النصوص التعريفية حُذفت بطلب المالك. */}
-            <h1 className="sr-only">
-              <T k="p.home.t1" />
-            </h1>
-            <form action="/browse" className="hero-search" autoComplete="off">
-              <label>
-                <span className="sr-only">
-                  {texts["home.search"] || "وش تطلب اليوم"}
-                </span>
-                <input
-                  type="search"
-                  name="q"
-                  autoComplete="off"
-                  placeholder={texts["home.search"]}
-                />
-              </label>
-              <button
-                className="button"
-                type="submit"
-                aria-label={texts["home.searchButton"] || "ابحث"}
-              >
-                <span className="hero-search-word">
-                  {texts["home.searchButton"] || "ابحث"}
-                </span>{" "}
-                <span className="hero-search-arrow" aria-hidden="true">
-                  ←
-                </span>
-                {/* الجوال: عدسة بدل الكلمة، فتتسع خانة «وش تطلب اليوم». */}
-                <svg
-                  className="hero-search-icon"
-                  viewBox="0 0 24 24"
-                  width="20"
-                  height="20"
-                  aria-hidden="true"
-                >
-                  <circle
-                    cx="11"
-                    cy="11"
-                    r="6.5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                  />
-                  <path
-                    d="m16 16 4.5 4.5"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </button>
-            </form>
-            {/* المنطقة بجانب «وش تطلب اليوم» في السطر نفسه (وهي منطقة المائدة تحتها أيضًا). */}
-            <div className="hero-region">
-              <RegionPicker
-                regions={regions.map((r) => ({
-                  ...r,
-                  // «القصيم» بدل «منطقة القصيم»: الاسم كاملًا يُقص في سطر البحث على الجوال.
-                  name: r.name.replace(/^منطقة\s+/, ""),
-                }))}
-                value={region}
-                path="/"
-              />
-            </div>
-          </div>
+        {/* ترتيب الرئيسية (طلب المالك 2026-11-28): البوابة، ثم مائدة اليوم، ثم «اعرض لي» و«وش تطلب»
+            و«منطقتي»، ثم الأسر المنتجة، ثم الأقسام، ثم المنتجات. */}
+        <section className="hero hero-gate wrap">
+          {/* عنوان الصفحة لقارئات الشاشة ومحركات البحث فقط؛ النصوص التعريفية حُذفت بطلب المالك. */}
+          <h1 className="sr-only">
+            <T k="p.home.t1" />
+          </h1>
           <div className="hero-visual">
             {template === "najdi" ? <NajdiDoor /> : <FoodPhotos gate={gate} />}
           </div>
@@ -211,6 +149,76 @@ export default async function Home({
         picker={false}
         texts={texts}
       />
+      <section className="home-find wrap" aria-label="وش تطلب">
+        <MineBar
+          inline
+          scope={scope}
+          path="/"
+          query={{ region: asked ?? "" }}
+        />
+        <div className="hero-copy">
+          <form action="/browse" className="hero-search" autoComplete="off">
+            <label>
+              <span className="sr-only">
+                {texts["home.search"] || "وش تطلب اليوم"}
+              </span>
+              <input
+                type="search"
+                name="q"
+                autoComplete="off"
+                placeholder={texts["home.search"]}
+              />
+            </label>
+            <button
+              className="button"
+              type="submit"
+              aria-label={texts["home.searchButton"] || "ابحث"}
+            >
+              <span className="hero-search-word">
+                {texts["home.searchButton"] || "ابحث"}
+              </span>{" "}
+              <span className="hero-search-arrow" aria-hidden="true">
+                ←
+              </span>
+              {/* الجوال: عدسة بدل الكلمة، فتتسع خانة «وش تطلب اليوم». */}
+              <svg
+                className="hero-search-icon"
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="11"
+                  cy="11"
+                  r="6.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                />
+                <path
+                  d="m16 16 4.5 4.5"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+          </form>
+          {/* المنطقة بجانب «وش تطلب اليوم» في السطر نفسه (وهي منطقة المائدة تحتها أيضًا). */}
+          <div className="hero-region">
+            <RegionPicker
+              regions={regions.map((r) => ({
+                ...r,
+                // «القصيم» بدل «منطقة القصيم»: الاسم كاملًا يُقص في سطر البحث على الجوال.
+                name: r.name.replace(/^منطقة\s+/, ""),
+              }))}
+              value={region}
+              path="/"
+            />
+          </div>
+        </div>
+      </section>
       {certificates.length > 0 && texts["certificate.announce"] && (
         <section
           className="wrap certificate-news"
@@ -230,6 +238,27 @@ export default async function Home({
               </Link>
             </p>
           ))}
+        </section>
+      )}
+      {homeProducers.length > 0 && (
+        <section
+          className="section wrap home-producers"
+          aria-labelledby="home-producers-title"
+        >
+          {/* عنوان في الفراغ بين أزرار التوفر وبطاقات الأسر: أسر المنطقة أولًا ثم من يشحن للمملكة. */}
+          <div className="section-heading">
+            <h2 id="home-producers-title">
+              <T k="p.home.t2" />
+            </h2>
+            <Link className="text-link" href="/producers">
+              <T k="p.home.t3" />
+            </Link>
+          </div>
+          <div className="producer-grid compact">
+            {homeProducers.map((p) => (
+              <ProducerCard key={p.id} producer={p} />
+            ))}
+          </div>
         </section>
       )}
       {categories.length > 0 && (
@@ -301,27 +330,6 @@ export default async function Home({
       {/* مقترح لك: للعضو المسجّل، حسب ذوقه (يُحمَّل بعد الصفحة ولا يؤخرها). */}
       <AdSlot placement="home_middle" className="wrap" />
       <ForYou region={region} labels={productStatusLabels(texts)} />
-      {homeProducers.length > 0 && (
-        <section
-          className="section wrap home-producers"
-          aria-labelledby="home-producers-title"
-        >
-          {/* عنوان في الفراغ بين أزرار التوفر وبطاقات الأسر: أسر المنطقة أولًا ثم من يشحن للمملكة. */}
-          <div className="section-heading">
-            <h2 id="home-producers-title">
-              <T k="p.home.t2" />
-            </h2>
-            <Link className="text-link" href="/producers">
-              <T k="p.home.t3" />
-            </Link>
-          </div>
-          <div className="producer-grid compact">
-            {homeProducers.map((p) => (
-              <ProducerCard key={p.id} producer={p} />
-            ))}
-          </div>
-        </section>
-      )}
       {homeProducts.length > 0 && (
         <section className="section wrap" aria-label="جديد المائدة">
           <div className="product-grid">
