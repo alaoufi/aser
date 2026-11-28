@@ -60,7 +60,8 @@ export async function memberTabCounts(user: SessionUser) {
   const row = (
     await db().query(
       `SELECT ${MEMBER_TABS.map((t) => `count(*) FILTER (WHERE ${TAB_SQL[t]})::int AS "${t}"`).join(",")}
-         FROM jdatna.users u LEFT JOIN jdatna.producer_profiles p ON p.user_id=u.id`,
+         FROM jdatna.users u LEFT JOIN jdatna.producer_profiles p ON p.user_id=u.id
+         WHERE u.deleted_at IS NULL`,
     )
   ).rows[0];
   return row as Record<MemberTab, number>;
@@ -88,7 +89,7 @@ export async function listMembers(
         (SELECT COALESCE(fp.trade_name,fp.name) FROM jdatna.courier_profiles k JOIN jdatna.producer_profiles fp ON fp.id=k.family_id
           WHERE k.user_id=u.id) AS "courierFamily"
        FROM jdatna.users u LEFT JOIN jdatna.producer_profiles p ON p.user_id=u.id
-       WHERE (${where}) AND ($1='' OR u.name ILIKE '%'||$1||'%' OR COALESCE(p.name,'') ILIKE '%'||$1||'%'
+       WHERE u.deleted_at IS NULL AND (${where}) AND ($1='' OR u.name ILIKE '%'||$1||'%' OR COALESCE(p.name,'') ILIKE '%'||$1||'%'
          OR COALESCE(p.trade_name,'') ILIKE '%'||$1||'%'
          OR ($2<>'' AND u.phone LIKE '%'||$2||'%')
          OR u.member_no=$3::int)

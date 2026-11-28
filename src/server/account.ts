@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { z } from "zod";
+import type { PoolClient } from "pg";
 import type { SessionUser } from "../lib/types";
 import { db, transaction } from "./db";
 import { HttpError } from "./security";
@@ -42,7 +43,63 @@ export async function deleteAccount(user: SessionUser, input: unknown) {
           "أنت المدير الوحيد؛ عيّن مديرًا آخر قبل حذف حسابك",
         );
     }
+    return purgeAccount(client, user.id, user.id, "account.delete");
+  });
+  await removeStoredObjects(objectKeys);
+  return { deleted: true };
+}
 
+/**
+ * حذف عضو موقوف من «الأعضاء والصلاحيات» (طلب المالك 2026-11-28): للمدير العام فقط، والعضو موقوف أولًا،
+ * ولا يُحذف حساب إداري ولا حسابك. يحذف كل متعلقاته كحذف الحساب تمامًا (اختيار المالك): تبقى المحادثات
+ * وعقود الاشتراك فقط باسم «حساب محذوف» للرجوع إليها عند النزاع.
+ */
+export const MEMBER_DELETE_CONFIRMATION = "حذف نهائي";
+export async function adminDeleteMember(user: SessionUser, input: unknown) {
+  if (user.role !== "admin")
+    throw new HttpError(403, "حذف الأعضاء للمدير العام فقط");
+  const { id, confirm } = z
+    .object({ id: z.uuid(), confirm: z.string() })
+    .strict()
+    .parse(input);
+  if (confirm.trim() !== MEMBER_DELETE_CONFIRMATION)
+    throw new HttpError(
+      400,
+      `اكتب «${MEMBER_DELETE_CONFIRMATION}» لتأكيد الحذف`,
+    );
+  if (id === user.id)
+    throw new HttpError(400, "لا تحذف حسابك من هنا؛ احذفه من «حسابي»");
+  const objectKeys = await transaction(async (client) => {
+    const target = (
+      await client.query(
+        "SELECT role,permissions,suspended_at,deleted_at FROM jdatna.users WHERE id=$1 FOR UPDATE",
+        [id],
+      )
+    ).rows[0];
+    if (!target || target.deleted_at)
+      throw new HttpError(404, "العضو غير موجود");
+    if (!target.suspended_at)
+      throw new HttpError(409, "أوقف العضو أولًا، ثم يظهر له «حذف»");
+    if (target.role === "admin" || (target.permissions ?? []).length > 0)
+      throw new HttpError(
+        409,
+        "حساب إداري: أزل صلاحياته من «تعديل» أولًا، ثم احذفه",
+      );
+    return purgeAccount(client, id, user.id, "member.delete");
+  });
+  await removeStoredObjects(objectKeys);
+  return { deleted: true };
+}
+
+/** كل متعلقات الحساب تُحذف نهائيًا داخل المعاملة؛ ويعيد مفاتيح ملفات التخزين لحذفها بعد الحفظ. */
+async function purgeAccount(
+  client: PoolClient,
+  targetId: string,
+  actorId: string,
+  action: "account.delete" | "member.delete",
+) {
+  const user = { id: targetId };
+  {
     // كل متعلقات الحساب تُحذف نهائيًا، وتبقى المحادثات كما هي للرجوع إليها عند النزاع.
     const family = (
       await client.query(
@@ -209,12 +266,21 @@ export async function deleteAccount(user: SessionUser, input: unknown) {
       [user.id, `deleted:${user.id}`],
     );
     await client.query(
-      "INSERT INTO jdatna.admin_audit_logs(id,actor_id,action,target_id,details) VALUES($1,$2,'account.delete',$2,$3)",
-      [randomUUID(), user.id, JSON.stringify({ family: Boolean(family) })],
+      "INSERT INTO jdatna.admin_audit_logs(id,actor_id,action,target_id,details) VALUES($1,$2,$3,$4,$5)",
+      [
+        randomUUID(),
+        actorId,
+        action,
+        user.id,
+        JSON.stringify({ family: Boolean(family) }),
+      ],
     );
     return [...documents, ...libraryKeys];
-  });
-  // ملفات المستندات الخاصة تُحذف من التخزين بعد الحفظ؛ تعذّر الحذف لا يعيد الحساب.
+  }
+}
+
+/** ملفات المستندات الخاصة وصور المكتبة تُحذف من التخزين بعد الحفظ؛ تعذّر الحذف لا يعيد الحساب. */
+async function removeStoredObjects(objectKeys: string[]) {
   if (objectKeys.length) {
     try {
       const { storage } = await import("./storage");
@@ -232,7 +298,6 @@ export async function deleteAccount(user: SessionUser, input: unknown) {
       // التخزين غير مهيأ في هذه البيئة.
     }
   }
-  return { deleted: true };
 }
 
 /** للتأكد في الاختبارات: هل الحساب محذوف؟ */

@@ -317,3 +317,64 @@ test("a family's private courier is labelled private with its family in the deta
   await expect(details).toContainText("مطبخ أم محمد");
   await expect(details).toContainText("مندوب خاص");
 });
+
+// طلب المالك 2026-11-28: الموقوف يظهر له «حذف»، والحذف بكتابة «حذف نهائي».
+test("a suspended member can be deleted after typing the confirmation", async ({
+  page,
+}) => {
+  await as(page, {
+    id: "a",
+    name: "المدير",
+    phone: "+966500000009",
+    role: "admin",
+  });
+  const base = { permissions: [], familyName: null, role: "customer" };
+  let members = [
+    {
+      ...base,
+      id: "s1",
+      name: "موقوف",
+      phone: "+966500000201",
+      suspended: true,
+    },
+    {
+      ...base,
+      id: "n1",
+      name: "نشط",
+      phone: "+966500000202",
+      suspended: false,
+    },
+  ];
+  let deleted: unknown;
+  await page.route("**/api/admin/members**", async (r) => {
+    if (r.request().method() === "DELETE") {
+      deleted = r.request().postDataJSON();
+      members = members.filter((m) => m.id !== "s1");
+      return r.fulfill({ json: { deleted: true } });
+    }
+    return r.fulfill({ json: { members, counts: {} } });
+  });
+  await page.goto("/admin/members");
+  // النشط: لا «حذف».
+  await page.getByLabel("خيارات نشط").click();
+  await expect(
+    page
+      .locator("#member-row-n1")
+      .getByRole("button", { name: "حذف", exact: true }),
+  ).toHaveCount(0);
+  await page.getByLabel("خيارات نشط").click();
+  await page.getByLabel("خيارات موقوف").click();
+  await page
+    .locator("#member-row-s1")
+    .getByRole("button", { name: "حذف", exact: true })
+    .click();
+  const dialog = page.getByRole("alertdialog", { name: "حذف" });
+  await expect(dialog).toContainText("تُحذف كل متعلقاته");
+  const now = dialog.getByRole("button", { name: "احذف نهائيًا" });
+  await expect(now).toBeDisabled();
+  await dialog.getByLabel("اكتب «حذف نهائي» للتأكيد").fill("حذف نهائي");
+  await now.click();
+  await expect(page.getByText("تم حذف موقوف وكل متعلقاته.")).toBeVisible();
+  expect(deleted).toEqual({ id: "s1", confirm: "حذف نهائي" });
+  await expect(page.locator("#member-row-s1")).toHaveCount(0);
+});

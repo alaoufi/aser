@@ -238,6 +238,28 @@ export function MembersAdmin() {
   const [counts, setCounts] = useState<Partial<Record<MemberTab, number>>>({});
   const [open, setOpen] = useState<{ id: string; mode: "details" | "edit" }>();
   const [confirm, setConfirm] = useState("");
+  // حذف عضو موقوف: يُكتب «حذف نهائي» للتأكيد (طلب المالك 2026-11-28).
+  const [removing, setRemoving] = useState("");
+  const [typed, setTyped] = useState("");
+  async function remove(m: Member) {
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      await api("/api/admin/members", {
+        method: "DELETE",
+        body: JSON.stringify({ id: m.id, confirm: typed }),
+      });
+      setRemoving("");
+      setTyped("");
+      await load();
+      setSuccess(tx("members.deleted", { name: m.name }));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -440,6 +462,21 @@ export function MembersAdmin() {
                                   : tx("members.suspend")}
                               </button>
                             )}
+                            {!self && m.suspended && (
+                              <button
+                                type="button"
+                                data-danger
+                                onClick={(e) => {
+                                  close(e);
+                                  setOpen(undefined);
+                                  setConfirm("");
+                                  setTyped("");
+                                  setRemoving(m.id);
+                                }}
+                              >
+                                {tx("members.delete")}
+                              </button>
+                            )}
                           </div>
                         </details>
                       </div>
@@ -489,6 +526,45 @@ export function MembersAdmin() {
                               type="button"
                               className={s.buttonSecondary}
                               onClick={() => setConfirm("")}
+                            >
+                              {tx("familyList.no")}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                      {removing === m.id && (
+                        <div
+                          className="family-row-confirm"
+                          role="alertdialog"
+                          aria-label={tx("members.delete")}
+                        >
+                          <p>
+                            {tx("members.confirm.delete", { name: m.name })}
+                          </p>
+                          <label className={s.field}>
+                            {tx("members.confirm.deleteType")}
+                            <input
+                              value={typed}
+                              onChange={(e) => setTyped(e.target.value)}
+                              autoComplete="off"
+                            />
+                          </label>
+                          <div className="family-row-confirm-actions">
+                            <button
+                              type="button"
+                              className={s.danger}
+                              disabled={busy || typed.trim() !== "حذف نهائي"}
+                              onClick={() => remove(m)}
+                            >
+                              {tx("members.deleteNow")}
+                            </button>
+                            <button
+                              type="button"
+                              className={s.buttonSecondary}
+                              onClick={() => {
+                                setRemoving("");
+                                setTyped("");
+                              }}
                             >
                               {tx("familyList.no")}
                             </button>
