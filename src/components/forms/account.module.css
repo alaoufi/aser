@@ -1922,3 +1922,23 @@
 .statsTable thead th:not(:first-child) {
   text-align: center;
 }
+
+/* «شهادات التميز»: عمودان على الجوال، والتفاصيل تحت الاسم. */
+.certTable td {
+  vertical-align: middle;
+}
+.certTable td:last-child {
+  white-space: nowrap;
+  width: 1%;
+}
+.certTable progress {
+  accent-color: var(--olive, #526247);
+  display: block;
+  height: 8px;
+  margin-top: 4px;
+  width: 88px;
+}
+.certTable progress.certBlocked {
+  accent-color: var(--rust, #a75035);
+  opacity: 0.7;
+}

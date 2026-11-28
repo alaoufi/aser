@@ -93,6 +93,13 @@ export const NAV_GROUPS: AdminNavGroup[] = [
         data: ["/api/admin/producers"],
       },
       {
+        to: "/admin/certificates",
+        icon: "certificates",
+        labelKey: "شهادات التميز",
+        perm: "certificates",
+        data: ["/api/admin/certificates"],
+      },
+      {
         to: "/admin/members",
         icon: "members",
         labelKey: "الأعضاء والصلاحيات",

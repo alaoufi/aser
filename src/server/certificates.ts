@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { SessionUser } from "../lib/types";
+import { can } from "../lib/permissions";
+import { HttpError } from "./security";
 import { db, databaseConfigured } from "./db";
 
 /** عدد التقييمات المطلوبة، وكلها يجب أن تكون 5 نجوم. */
@@ -103,4 +105,48 @@ export async function recentCertificates(limit = 3) {
   } catch {
     return [];
   }
+}
+
+/**
+ * قسم «شهادات التميز» في الإدارة (طلب المالك 2026-11-28):
+ * - الشهادات الصادرة: الأسرة، وتاريخ الإصدار، وعدد المقيِّمين وقتها، ورابط الشهادة.
+ * - المتابعة: الأسر المعتمدة بلا شهادة ولها تقييمات، بتقدّمها نحو الشرط (10 مقيِّمين مختلفين كلهم 5 نجوم).
+ * من استوفت الشرط ولم تصدر لها بعد (لم تفتح لوحتها) تصدر لها هنا، كما في لوحتها.
+ */
+export async function adminCertificates(user: SessionUser) {
+  if (!can(user, "certificates"))
+    throw new HttpError(403, "قسم شهادات التميز ليس ضمن صلاحياتك");
+  const ready = (
+    await db().query(
+      `SELECT r.target_id AS id FROM jdatna.ratings r
+       JOIN jdatna.producer_profiles p ON p.id=r.target_id AND p.status='approved'
+       WHERE r.kind='family' AND NOT EXISTS(SELECT 1 FROM jdatna.certificates k WHERE k.producer_id=r.target_id)
+       GROUP BY r.target_id HAVING count(DISTINCT r.rater_id)>=$1 AND min(r.stars)=5`,
+      [CERTIFICATE_RATINGS],
+    )
+  ).rows as { id: string }[];
+  for (const f of ready) await awardIfEligible(f.id);
+  const issued = (
+    await db().query(
+      `SELECT k.id,k.family_name AS "familyName",COALESCE(p.trade_name,p.name) AS "currentName",
+         k.ratings_count AS "ratingsCount",k.issued_at AS "issuedAt",p.status,
+         CASE WHEN p.status='approved' THEN p.slug END AS slug
+       FROM jdatna.certificates k JOIN jdatna.producer_profiles p ON p.id=k.producer_id
+       ORDER BY k.issued_at DESC LIMIT 500`,
+    )
+  ).rows.map((r) => ({ ...r, issuedAt: new Date(r.issuedAt).toISOString() }));
+  const progress = (
+    await db().query(
+      `SELECT p.id,COALESCE(p.trade_name,p.name) AS name,
+         CASE WHEN p.status='approved' THEN p.slug END AS slug,
+         count(DISTINCT r.rater_id)::int AS raters,
+         count(DISTINCT r.rater_id) FILTER (WHERE r.stars=5)::int AS "fiveStar",
+         count(DISTINCT r.rater_id) FILTER (WHERE r.stars<5)::int AS below
+       FROM jdatna.producer_profiles p JOIN jdatna.ratings r ON r.kind='family' AND r.target_id=p.id
+       WHERE p.status='approved' AND NOT EXISTS(SELECT 1 FROM jdatna.certificates k WHERE k.producer_id=p.id)
+       GROUP BY p.id ORDER BY (count(DISTINCT r.rater_id) FILTER (WHERE r.stars<5)=0) DESC,
+         count(DISTINCT r.rater_id) FILTER (WHERE r.stars=5) DESC,p.id LIMIT 200`,
+    )
+  ).rows;
+  return { needed: CERTIFICATE_RATINGS, issued, progress };
 }

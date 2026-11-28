@@ -226,14 +226,14 @@ export async function todayProducts(
   if (!databaseConfigured()) return [];
   const { args, where } = conditions(filters, true);
   args.push(Math.max(1, Math.min(200, limit)));
-  // قرار المالك 2026-11-28: ترتيب عشوائي يتغير مع كل تحديث، فتتبدل عروض الأسر على المائدة.
+  // قرار المالك 2026-11-28 (يحل محل الترتيب العشوائي): الأحدث إضافةً أولًا، والفراغ يكمل من الأقدم النشطة.
   // المعروض: القابل للطلب فقط — جاهز والأسرة تطبخ اليوم، أو حسب الطلب. غير المتوفر والمخفي والأسرة
   // الموقوفة أو المخفية لا تظهر (الأسرة المعتمدة فقط، والمنتج الظاهر فقط، من conditions).
   return (
     await db().query(
       `${productSelect} WHERE ${where}
          AND ((x.status='available' AND NOT ${notCookingTodaySql()}) OR x.status='preorder')
-       ORDER BY random() LIMIT $${args.length}`,
+       ORDER BY x.created_at DESC,x.id LIMIT $${args.length}`,
       args,
     )
   ).rows.map(mapProduct);

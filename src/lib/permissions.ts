@@ -30,6 +30,7 @@ export const adminPermissions = {
   verification: "إثبات ملكية النطاق",
   review: "مراجعة المتاجر",
   invites: "دعوات الأصدقاء",
+  certificates: "شهادات التميز",
 } as const;
 export type AdminPermission = keyof typeof adminPermissions;
 export const ADMIN_PERMISSION_IDS = Object.keys(
