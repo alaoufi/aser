@@ -37,3 +37,94 @@
     align-items: center;
   }
 }
+
+/* ترتيب الرئيسية (طلب المالك 2026-11-28): البوابة وحدها في الأعلى ووسط الصفحة، ثم مائدة اليوم،
+   ثم «اعرض لي» و«وش تطلب» و«منطقتي» في قسم واحد تحتها. */
+.hero.hero-gate {
+  display: grid;
+  grid-template-columns: minmax(0, 620px);
+  justify-content: center;
+  min-height: 0;
+  padding-block: 18px 6px;
+}
+.hero.hero-gate .hero-visual {
+  margin: 0 auto;
+  width: 100%;
+}
+.home-find {
+  display: grid;
+  gap: 12px;
+  padding-block: 8px 18px;
+}
+.home-find .hero-copy {
+  /* قاعدة الجوال القديمة تضعه في منطقة «copy» من شبكة القسم الأعلى، وهي غير موجودة هنا. */
+  grid-area: auto;
+  width: 100%;
+  align-items: center;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 280px);
+}
+.home-find .hero-search {
+  margin-top: 0;
+}
+/* الكمبيوتر والتابلت: البحث وزره في سطر واحد، والمنطقة بارتفاعه. الجوال له قواعده (سطر 44px). */
+@media (min-width: 601px) {
+  .home-find .hero-search {
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 6px;
+    width: 100%;
+  }
+  .home-find .hero-search > label:first-child {
+    border-bottom: 0;
+    flex: 1 1 auto;
+    padding-bottom: 3px;
+  }
+  .home-find .hero-region select {
+    min-height: 48px;
+  }
+}
+.home-find .hero-region {
+  margin-top: 0;
+  max-width: none;
+}
+@media (max-width: 600px) {
+  /* البوابة بعرض السطر، و«متوفر الآن» و«اطلب الآن» متجاورتان تحتها (النموذج 1 كما كان). */
+  .hero.hero-gate {
+    grid-template-areas:
+      "visual"
+      "side";
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+    padding-block: 10px 4px;
+  }
+  .home-find {
+    gap: 10px;
+    padding-block: 4px 12px;
+  }
+  .home-find .hero-copy {
+    display: flex;
+  }
+}
+@media (min-width: 601px) {
+  .home-find .hero-region .table-region-wrap,
+  .home-find .hero-region .table-region,
+  .home-find .hero-region select {
+    display: block;
+    width: 100%;
+  }
+}
+
+/* «أسر منتجة تغطي منطقتك» بخط أصغر من عناوين الأقسام (طلب المالك 2026-11-28). */
+#main .home-producers .section-heading h2,
+#main .home-producers .section-heading h2 * {
+  font-size: 18px !important;
+}
+@media (max-width: 600px) {
+  #main .home-producers .section-heading h2,
+  #main .home-producers .section-heading h2 * {
+    font-size: 15px !important;
+  }
+}
