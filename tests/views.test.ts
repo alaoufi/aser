@@ -5,6 +5,7 @@ import { db } from "../src/server/db";
 import {
   recordView,
   recordVisit,
+  publicVisitSnapshot,
   familyViews,
   setViewsPublic,
   viewsAdmin,
@@ -159,10 +160,17 @@ test(
       const beat = await recordVisit(req(browser, "203.0.113.73"), null, false);
       assert.equal(beat.visible, true);
       assert.equal(await count(), beforeBeat);
+      // الأعداد مع الصفحة من الخادم (تظهر فورًا) بلا عدّ زيارة (طلب المالك 2026-11-29).
+      const snap = await publicVisitSnapshot();
+      assert.ok(snap);
+      assert.equal(snap.today, await count());
+      assert.equal(await count(), beforeBeat);
       await setViewsPublic(admin, { public: false });
       assert.deepEqual(await recordVisit(req(browser), null), {
         visible: false,
       });
+      // غير معلنة للعموم: لا أعداد في الصفحة.
+      assert.equal(await publicVisitSnapshot(), null);
     } finally {
       await pool.query(
         "UPDATE jdatna.site_settings SET value=$1 WHERE key='views.public'",

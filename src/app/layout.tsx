@@ -2,6 +2,7 @@ import { MobileNavigation } from "@/components/public/mobile-navigation";
 import { NotificationsBell } from "@/components/public/notifications-bell";
 import { PushChime } from "@/components/public/push-chime";
 import { activityTotals } from "@/server/activity";
+import { publicVisitSnapshot } from "@/server/views";
 import { HeaderShare } from "@/components/public/header-share";
 import { BottomNav } from "@/components/public/bottom-nav";
 import { AboutTicker } from "@/components/public/about-ticker";
@@ -159,13 +160,15 @@ export default async function RootLayout({
   });
   // زائر بلا جلسة: القائمة السفلية تُرسم في HTML الخادم فورًا بدل انتظار /api/session.
   const guest = !(await cookies()).has("jdatna_session");
-  const [template, texts, appLinks, domainCodes, activity] = await Promise.all([
-    visitorTemplate(),
-    getSiteTexts(),
-    getAppLinks(),
-    getDomainVerifications(),
-    activityTotals(),
-  ]);
+  const [template, texts, appLinks, domainCodes, activity, visits] =
+    await Promise.all([
+      visitorTemplate(),
+      getSiteTexts(),
+      getAppLinks(),
+      getDomainVerifications(),
+      activityTotals(),
+      publicVisitSnapshot(),
+    ]);
   return (
     <html
       lang="ar"
@@ -479,10 +482,10 @@ export default async function RootLayout({
                       </div>
                     ))}
                   </dl>
-                  <VisitStats />
+                  <VisitStats initial={visits} />
                 </section>
               ) : (
-                <VisitStats />
+                <VisitStats initial={visits} />
               )}
               <div className="footer-bottom">
                 <span>

@@ -277,3 +277,33 @@ export async function recordVisit(
     online: Math.max(online, 1),
   };
 }
+
+/**
+ * أعداد الزوار كما هي الآن بلا عدّ زيارة (طلب المالك 2026-11-29: «تتأخر كثيرًا»): تُرسم في HTML
+ * الصفحة من الخادم فتظهر فورًا، ثم يعدّ المتصفح الزيارة ويحدّثها. للعموم فقط إن فعّلتها الإدارة؛
+ * غير ذلك (الإدارة وحدها) تبقى من المتصفح كما كانت.
+ */
+export async function publicVisitSnapshot() {
+  try {
+    if (!(await viewsPublic())) return null;
+    const row = (
+      await db().query(
+        `SELECT COALESCE((SELECT visits::int FROM jdatna.site_visits_daily WHERE day=(now() AT TIME ZONE 'Asia/Riyadh')::date),0) AS today,
+           COALESCE((SELECT views::int FROM jdatna.view_counts WHERE kind='site' AND target_id=$1),0) AS total`,
+        [SITE],
+      )
+    ).rows[0] as { today: number; total: number };
+    const now = Date.now();
+    let online = 0;
+    for (const t of presence.values()) if (now - t <= ONLINE_MS) online++;
+    return {
+      visible: true as const,
+      adminOnly: false,
+      today: row.today,
+      total: row.total,
+      online: Math.max(online, 1),
+    };
+  } catch {
+    return null;
+  }
+}
