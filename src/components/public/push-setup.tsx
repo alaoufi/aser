@@ -64,6 +64,27 @@ function nativePush(): NativePush | null {
     : null;
 }
 const APNS_TOKEN = "jdatna:apns-token";
+let tapListening = false;
+/**
+ * الضغط على الإشعار يفتح رابطه (المحادثة أو الطلب) داخل التطبيق. يُسجَّل فور فتح التطبيق،
+ * قبل معرفة الحساب والإذن، فلا يضيع ضغط وصل والتطبيق في الخلفية أو مغلق (طلب المالك 2026-11-29).
+ */
+export function listenNativeTaps() {
+  const push = nativePush();
+  if (!push || tapListening) return;
+  tapListening = true;
+  Promise.resolve(
+    push.addListener("pushNotificationActionPerformed", ((a: {
+      notification?: { data?: { url?: string } };
+    }) => {
+      const url = a.notification?.data?.url;
+      if (url?.startsWith("/") && !url.startsWith("//"))
+        window.location.assign(url);
+    }) as (data: never) => void),
+  ).catch(() => {
+    tapListening = false;
+  });
+}
 let nativeListening = false;
 /** يسجّل الجهاز عند Apple؛ الرمز يصل في حدث registration فيُربط بالحساب. */
 async function registerNative(push: NativePush) {
@@ -77,13 +98,6 @@ async function registerNative(push: NativePush) {
         method: "POST",
         body: JSON.stringify({ token: t.value }),
       }).catch(() => {});
-    }) as (data: never) => void);
-    // الضغط على الإشعار يفتح رابطه (المحادثة أو الطلب) داخل التطبيق.
-    await push.addListener("pushNotificationActionPerformed", ((a: {
-      notification?: { data?: { url?: string } };
-    }) => {
-      const url = a.notification?.data?.url;
-      if (url?.startsWith("/")) window.location.assign(url);
     }) as (data: never) => void);
   }
   await push.register();
@@ -162,6 +176,7 @@ export function PushSetup({ texts }: { texts: Texts }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    listenNativeTaps();
     if (typeof navigator !== "undefined" && "serviceWorker" in navigator)
       registration().catch(() => {});
   }, []);

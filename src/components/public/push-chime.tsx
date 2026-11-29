@@ -11,6 +11,11 @@ export function PushChime() {
     if (!("serviceWorker" in navigator)) return;
     const onMessage = (event: MessageEvent) => {
       if (event.data?.type === "jdatna:push") chime();
+      // الضغط على إشعار والموقع في الخلفية: عامل الخدمة يطلب فتح إجرائه (طلب المالك 2026-11-29).
+      if (event.data?.type === "jdatna:open") {
+        const to = new URL(String(event.data.url ?? "/"), location.origin);
+        if (to.origin === location.origin) location.assign(to.href);
+      }
     };
     navigator.serviceWorker.addEventListener("message", onMessage);
     return () =>
