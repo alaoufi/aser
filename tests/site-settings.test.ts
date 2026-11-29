@@ -63,6 +63,9 @@ test(
       await assert.rejects(
         setSiteText(admin, { key: "unknown.key", value: "x" }),
       );
+      // الأرقام لاتينية في كل الموقع (قرار المالك 2026-11-29): «٣» في نص معدّل تُعرض «3».
+      await setSiteText(admin, { key: "table.empty", value: "خلال ٣ أيام" });
+      assert.equal((await getSiteTexts())["table.empty"], "خلال 3 أيام");
       await setSiteText(admin, {
         key: "table.empty",
         value: "  الصحون جاية  ",

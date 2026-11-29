@@ -176,17 +176,17 @@ test.describe("activity numbers", () => {
     ).toBeVisible();
     const card = page.locator(".product-card", { hasText: productName });
     // شارة رقم على صورة المنتج (المقبول والمكتمل فقط).
-    await expect(card.locator(".order-badge")).toContainText("٢");
-    await expect(card.locator(".order-badge")).toContainText("طُلب ٢ مرة");
+    await expect(card.locator(".order-badge")).toContainText("2");
+    await expect(card.locator(".order-badge")).toContainText("طُلب 2 مرة");
     await card.screenshot({
       path: `test-results/product-count-${test.info().project.name}.png`,
     });
     await page.goto(`/producers?q=${encodeURIComponent(familyName)}`);
     const familyCard = page.locator(".producer-card", { hasText: familyName });
-    await expect(familyCard.locator(".order-count")).toHaveText("٢ طلب منفّذ");
+    await expect(familyCard.locator(".order-count")).toHaveText("2 طلب منفّذ");
     // عدد منتجاتها المعروضة رقمًا على البطاقة، وبلا شعار لا حروف بدله.
     await expect(familyCard.locator(".product-count-badge")).toHaveText(
-      "١ منتج",
+      "1 منتج",
     );
     await expect(familyCard.locator(".producer-avatar")).toHaveCount(0);
     await familyCard.screenshot({
@@ -209,11 +209,11 @@ test.describe("activity numbers", () => {
     const caption = page.locator(".food-showcase-caption");
     await expect(caption).toContainText(productName);
     await expect(caption).toContainText(familyName);
-    await expect(caption).toContainText("٤٥");
+    await expect(caption).toContainText("45");
     await expect(
       caption.getByRole("link", { name: /التفاصيل/ }),
     ).toHaveAttribute("href", `/products/${product}`);
-    await expect(plate.locator(".order-badge")).toHaveText("٢");
+    await expect(plate.locator(".order-badge")).toHaveText("2");
     // الضغط على الصحن المكبّر داخل القوس يفتح تفاصيل المنتج (طلب المالك 2026-11-27).
     await page
       .locator(".food-showcase-main")

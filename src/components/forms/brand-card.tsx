@@ -29,7 +29,7 @@ type Brand = {
 };
 type Choice = Pick<Brand, "palette" | "pattern" | "effect" | "scale">;
 
-const fmt = (n: number) => new Intl.NumberFormat("ar-SA").format(n);
+const fmt = (n: number) => new Intl.NumberFormat("ar-SA-u-nu-latn").format(n);
 const free = brandPalettes.filter((p) => !p.premium);
 const premiumPalettes = brandPalettes.filter((p) => p.premium);
 const familyOf = (palette: string) =>

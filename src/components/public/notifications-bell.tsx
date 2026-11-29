@@ -19,7 +19,7 @@ const ago = (iso: string) => {
   if (m < 60) return `قبل ${m} د`;
   const h = Math.round(m / 60);
   if (h < 24) return `قبل ${h} س`;
-  return new Date(iso).toLocaleDateString("ar-SA-u-ca-gregory", {
+  return new Date(iso).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", {
     day: "numeric",
     month: "short",
   });

@@ -450,7 +450,8 @@ test("the customer agrees, then views the locked subscription contract", async (
   ).toBeVisible();
   await expect(contract).toContainText("لا يمكن تعديله ولا حذفه");
   await expect(contract).toContainText("توصيل إلى: حي النرجس");
-  await expect(contract).toContainText("موافقين، الغداء الساعة ١");
+  // الأرقام تُعرض لاتينية (قرار المالك 2026-11-29)، والنص المحفوظ كما كُتب.
+  await expect(contract).toContainText("موافقين، الغداء الساعة 1");
   await expect(contract).toContainText("a".repeat(64));
   await expect(
     contract.getByRole("button", { name: "طباعة العقد" }),

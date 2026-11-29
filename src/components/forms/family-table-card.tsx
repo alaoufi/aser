@@ -23,7 +23,7 @@ type Own = {
   welcome: string;
   dishes: TableDish[];
 };
-const fmt = (n: number) => new Intl.NumberFormat("ar-SA").format(n);
+const fmt = (n: number) => new Intl.NumberFormat("ar-SA-u-nu-latn").format(n);
 
 /**
  * مائدة الأسرة (طلب المالك 2026-11-26): تختار الأسرة من مكتبة الموائد شكلًا وارتفاعًا ولونًا

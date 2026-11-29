@@ -227,7 +227,7 @@ export async function actOnChatOrder(
       throw new HttpError(
         409,
         v.action === "cancel" && o.status === "completed"
-          ? "انتهت مهلة الإلغاء (١٠ دقائق)؛ اطلب الإلغاء من الطرف الآخر"
+          ? "انتهت مهلة الإلغاء (10 دقائق)؛ اطلب الإلغاء من الطرف الآخر"
           : "لا يمكن هذا الإجراء على الطلب الآن",
       );
     const status =

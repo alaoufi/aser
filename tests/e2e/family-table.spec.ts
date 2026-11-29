@@ -73,7 +73,7 @@ test("a family picks its table from the library and saves it", async ({
     page.getByRole("tab", { name: "المائدة", selected: true }),
   ).toBeVisible();
   await expect(card).toBeVisible();
-  await expect(card).toContainText("٣٨٬٨٨٠");
+  await expect(card).toContainText("38,880");
   const preview = card.getByRole("figure", { name: "معاينة مائدتك" });
   await expect(preview).toContainText("حياكم الله");
   await expect(preview).toContainText("مرقوق");
