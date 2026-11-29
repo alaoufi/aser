@@ -25,7 +25,26 @@ const ago = (iso: string) => {
   });
 };
 
-/** رقم الإشعارات على أيقونة التطبيق في الجوال (إن دعمه الجهاز)، ويُمسح بقراءتها. */
+/**
+ * رقم الإشعارات على أيقونة التطبيق في الجوال (إن دعمه الجهاز)، ويُمسح بقراءتها.
+ * تطبيق أندرويد (TWA) لا يدعم setAppBadge، والجوال (سامسونج مثلًا) يعرض على الأيقونة عدد إشعاراته
+ * الباقية في الشريط؛ فإذا قُرئ كل شيء داخل التطبيق تُزال إشعاراته من الشريط فيختفي الرقم
+ * (ملاحظة المالك 2026-11-29: «رقم على أيقونة التطبيق ما يختفي مع أن كل الإشعارات مفتوحة»).
+ */
+function clearTrayNotifications() {
+  try {
+    navigator.serviceWorker
+      ?.getRegistration()
+      .then((reg) => reg?.getNotifications())
+      .then((list) => {
+        for (const n of list ?? []) n.close();
+      })
+      .catch(() => {});
+  } catch {
+    // اختياري.
+  }
+}
+
 function appBadge(n: number) {
   const nav = navigator as Navigator & {
     setAppBadge?: (n: number) => Promise<void>;
@@ -33,7 +52,10 @@ function appBadge(n: number) {
   };
   try {
     if (n > 0) nav.setAppBadge?.(n)?.catch(() => {});
-    else nav.clearAppBadge?.()?.catch(() => {});
+    else {
+      nav.clearAppBadge?.()?.catch(() => {});
+      clearTrayNotifications();
+    }
   } catch {
     // اختياري.
   }
