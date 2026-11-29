@@ -633,7 +633,7 @@ main::before {
   border-radius: 999px;
   background: var(--olive);
   color: #fff;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .search-suggestions {
   display: flex;
@@ -1394,7 +1394,7 @@ main::before {
 }
 .dish-shipping {
   font-style: normal;
-  font-size: 11px;
+  font-size: 12px;
   padding: 1px 8px;
   border-radius: 999px;
   background: #fbf3e4;
@@ -2100,7 +2100,7 @@ button.food-dish:focus-visible .food-dish-visual {
   display: inline-block;
   margin-top: 4px;
   color: var(--olive);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .product-card .order-count {
@@ -2160,7 +2160,7 @@ button.food-dish:focus-visible .food-dish-visual {
   border-radius: 10px;
   background: #fffdf8e6;
   color: var(--ink);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
   text-align: center;
 }
@@ -2205,7 +2205,7 @@ button.food-dish:focus-visible .food-dish-visual {
   inset-inline-start: 0;
   min-width: 22px;
   height: 22px;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 /* بطاقة الأسرة: بلا شعار لا شيء بدل الحروف، وعدد منتجاتها المعروضة رقمًا في زاويتها. */
@@ -2225,7 +2225,7 @@ button.food-dish:focus-visible .food-dish-visual {
   border-radius: 999px;
   background: var(--olive);
   color: #fff;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.6;
 }
@@ -2233,10 +2233,10 @@ button.food-dish:focus-visible .food-dish-visual {
   .food-showcase .food-showcase-caption {
     inset-inline: 6%;
     padding: 4px 6px;
-    font-size: 10px;
+    font-size: 12px;
   }
   .food-showcase .food-showcase-caption strong {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 
@@ -2819,7 +2819,7 @@ button.food-dish:focus-visible .food-dish-visual {
 }
 .notif-panel li a small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .notif-empty {
   color: var(--muted);

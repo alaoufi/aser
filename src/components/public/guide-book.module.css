@@ -400,6 +400,9 @@
 .links a {
   color: #8b3d26;
   font-weight: 700;
+  /* مساحة لمس 24px على الأقل (9.18.2.7). */
+  display: inline-block;
+  padding-block: 3px;
 }
 .folio {
   position: absolute;
