@@ -31,7 +31,6 @@ import "./palettes.css";
 import "./family-table.css";
 import "./type-scale.css";
 import "./motion.css";
-import "./motion-preview.css";
 import {
   APP_STORE_URL,
   PLAY_STORE_URL,

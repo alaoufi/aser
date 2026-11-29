@@ -24,3 +24,21 @@ test("no card motion with reduced motion", async ({ page }) => {
     "none",
   );
 });
+
+test("mobile header stays compact and pinned while scrolling", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const header = page.locator(".site-header");
+  expect((await header.boundingBox())?.height).toBeLessThanOrEqual(64);
+  await page.mouse.wheel(0, 900);
+  await expect
+    .poll(async () => (await header.boundingBox())?.y ?? -1)
+    .toBeLessThanOrEqual(1);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+});

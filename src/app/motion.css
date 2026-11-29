@@ -21,3 +21,62 @@
     transform: scale(0.94);
   }
 }
+
+/* رأس الجوال المضغوط الثابت (اختيار المالك C): شعار أصغر، وشريط متحرك أنحف، والرأس يبقى
+   أعلى الشاشة بظل خفيف يظهر مع التمرير، فيبقى الشعار والقائمة في المتناول. */
+@media (max-width: 600px) {
+  .about-ticker {
+    font-size: 12.5px;
+    min-height: 30px;
+    padding-block: 4px;
+  }
+  .site-header {
+    background: var(--surface, #fbf6ec);
+    height: 62px;
+    padding-inline: 12px;
+    position: sticky;
+    top: 0;
+    width: 100%;
+    z-index: 40;
+  }
+  .site-header .brand {
+    height: 52px;
+  }
+  .site-header .brand-logo {
+    height: 48px;
+    width: auto;
+  }
+  html {
+    scroll-padding-top: 70px;
+  }
+  @supports (animation-timeline: scroll()) {
+    .site-header {
+      animation: fx-header-shadow linear both;
+      animation-range: 0 80px;
+      animation-timeline: scroll();
+    }
+  }
+}
+@keyframes fx-header-shadow {
+  to {
+    box-shadow: 0 6px 16px rgb(46 29 18 / 0.14);
+  }
+}
+
+/* «الختم الذهبي» عند الضغط (اختيار المالك B): ينضغط الزر، وتنتشر حلقة ذهبية حول «اطلب». */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.button, .bottom-nav-plus-circle, .bottom-nav-item) {
+    transition:
+      transform 160ms ease,
+      box-shadow 200ms ease;
+  }
+  :is(.button, .bottom-nav-item):active {
+    transform: scale(0.96);
+  }
+  .bottom-nav-plus:active .bottom-nav-plus-circle {
+    box-shadow:
+      0 0 0 7px rgb(201 161 74 / 0.45),
+      0 4px 12px rgb(56 41 31 / 0.25);
+    transform: scale(0.93);
+  }
+}
