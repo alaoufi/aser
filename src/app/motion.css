@@ -1,118 +1,23 @@
 /* حركات الواجهة (برومبت أدوات الواجهات 2026-11-29): CSS فقط بلا مكتبة، بين 150 و300ms،
-   وتتوقف كلها مع prefers-reduced-motion. البدائل بانتظار اختيار المالك:
-   data-fx-cards على <html> لدخول البطاقات، وdata-fx-skeleton لتحميل الصور. */
+   وتتوقف كلها مع prefers-reduced-motion. */
 
 @media (prefers-reduced-motion: no-preference) {
-  /* ── دخول البطاقات عند ظهورها في الشاشة (بلا JavaScript) ── */
+  /* «تقديم الصحن» (اختيار المالك B من ثلاثة بدائل): البطاقة تكبر قليلًا ويظهر ظلها
+     كأنها توضع على المائدة حين تدخل الشاشة. بلا JavaScript، والمتصفح الذي لا يدعم
+     الحركة المرتبطة بالتمرير يعرض البطاقات ثابتة كما كانت. */
   @supports (animation-timeline: view()) {
-    [data-fx-cards] :is(.product-card, .producer-card, .category-tile) {
-      animation-duration: 1ms; /* يحدده المخطط الزمني للتمرير */
-      animation-fill-mode: both;
+    :is(.product-card, .producer-card, .category-tile) {
+      animation: fx-serve 1ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
       animation-range: entry 0% entry 60%;
       animation-timeline: view();
-      animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
     }
-    /* A: ظهور هادئ وصعود خفيف. */
-    [data-fx-cards="a"] :is(.product-card, .producer-card, .category-tile) {
-      animation-name: fx-rise;
-    }
-    /* B: «تقديم الصحن»: البطاقة تكبر قليلًا ويظهر ظلها كأنها توضع على المائدة. */
-    [data-fx-cards="b"] :is(.product-card, .producer-card, .category-tile) {
-      animation-name: fx-serve;
-    }
-    /* C: «نسج السدو»: شريط زخرفة ينسج أعلى البطاقة مع ظهورها. */
-    [data-fx-cards="c"] :is(.product-card, .producer-card) {
-      animation-name: fx-fade;
-      position: relative;
-    }
-    [data-fx-cards="c"] :is(.product-card, .producer-card)::before {
-      animation: fx-weave linear both;
-      animation-range: entry 10% cover 35%;
-      animation-timeline: view();
-      background:
-        linear-gradient(135deg, var(--brick, #9c2f1e) 25%, transparent 25%)
-          0 0 / 10px 6px,
-        linear-gradient(225deg, var(--brick, #9c2f1e) 25%, transparent 25%)
-          0 0 / 10px 6px;
-      content: "";
-      height: 6px;
-      inset-inline: 0;
-      position: absolute;
-      top: 0;
-      transform-origin: right;
-      z-index: 2;
-    }
-    [data-fx-cards="c"] .category-tile {
-      animation-name: fx-fade;
-    }
-  }
-
-  /* ── تحميل الصور: خلفية مكان الصورة حتى تصل ── */
-  /* A: لمعان دافئ بلون الورق. */
-  [data-fx-skeleton="a"] .card-image {
-    animation: fx-shimmer 1.4s linear infinite;
-    background: linear-gradient(
-        100deg,
-        #eee6d6 30%,
-        #f8f1e3 50%,
-        #eee6d6 70%
-      )
-      0 0 / 300% 100%;
-  }
-  /* B: نقش سدو خافت يتنفس. */
-  [data-fx-skeleton="b"] .card-image {
-    animation: fx-breathe 1.6s ease-in-out infinite alternate;
-    background:
-      linear-gradient(45deg, transparent 33%, #d9c7a6 33% 67%, transparent 67%)
-        0 0 / 18px 18px,
-      linear-gradient(-45deg, transparent 33%, #d9c7a6 33% 67%, transparent 67%)
-        0 0 / 18px 18px,
-      #eee6d6;
-  }
-  /* C: صحن فارغ ثابت، والصورة تظهر بتلاشٍ ناعم حين تصل. */
-  [data-fx-skeleton="c"] .card-image {
-    background:
-      radial-gradient(circle at 50% 50%, #f8f1e3 0 34%, #e3d5bb 35% 37%, #efe5d2 38% 46%, transparent 47%),
-      #eee6d6;
-  }
-  [data-fx-skeleton] .card-image img {
-    animation: fx-fade 260ms ease-out both;
   }
 }
 
-@keyframes fx-rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-}
 @keyframes fx-serve {
   from {
     box-shadow: 0 0 0 rgba(46, 29, 18, 0);
     opacity: 0;
     transform: scale(0.94);
-  }
-}
-@keyframes fx-fade {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes fx-weave {
-  from {
-    transform: scaleX(0);
-  }
-}
-@keyframes fx-shimmer {
-  to {
-    background-position: -300% 0;
-  }
-}
-@keyframes fx-breathe {
-  from {
-    opacity: 0.55;
-  }
-  to {
-    opacity: 1;
   }
 }
