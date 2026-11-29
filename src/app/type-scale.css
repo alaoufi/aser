@@ -194,8 +194,8 @@
 /* الأقسام بشكل القوس النجدي (طلب المالك 2026-11-29: «عدّل من أشكالها وأضف عدد الأسر والمنتجات»):
    رأس مقوّس، ورسم القسم في دائرة بلونه، والاسم، ثم عدد الأسر المنتجة والمنتجات، وشريط سدو أسفلها. */
 .category-tile {
-  --tone: #4f5d36;
-  --tone-soft: #e9eddf;
+  --tone: var(--id-tone, #4f5d36);
+  --tone-soft: var(--id-soft, #e9eddf);
   align-items: center;
   background: linear-gradient(180deg, #fffaf1 0%, #f7eddb 100%);
   border: 1.5px solid color-mix(in srgb, var(--tone) 38%, transparent);
@@ -232,18 +232,6 @@
 .category-tile:focus-visible {
   box-shadow: 0 10px 22px rgba(46, 29, 18, 0.14);
   transform: translateY(-2px);
-}
-.category-tile.tone-1 {
-  --tone: #9c2f1e;
-  --tone-soft: #f6e3dc;
-}
-.category-tile.tone-2 {
-  --tone: #9a6a26;
-  --tone-soft: #f6ead3;
-}
-.category-tile.tone-3 {
-  --tone: #6b4423;
-  --tone-soft: #efe3d6;
 }
 .category-emblem {
   align-items: center;
@@ -311,6 +299,100 @@
     font-size: 11px;
     padding: 1px 7px;
   }
+}
+/* هوية لكل قسم (طلب المالك 2026-11-29): لون خاص، وشكل من العمارة النجدية، وزخرفة سدو.
+   البيانات في src/lib/category-identity.ts. */
+/* الزخرفة: شريط السدو أسفل البطاقة. */
+.category-tile::after {
+  height: 8px;
+  opacity: 0.7;
+}
+.category-tile.motif-diamonds::after {
+  background:
+    linear-gradient(
+        45deg,
+        transparent 33%,
+        var(--tone) 33% 67%,
+        transparent 67%
+      )
+      0 0 / 8px 8px,
+    linear-gradient(
+        -45deg,
+        transparent 33%,
+        var(--tone) 33% 67%,
+        transparent 67%
+      )
+      0 0 / 8px 8px;
+}
+.category-tile.motif-zigzag::after {
+  background:
+    linear-gradient(135deg, var(--tone) 25%, transparent 25%) -5px 0 / 10px 8px,
+    linear-gradient(225deg, var(--tone) 25%, transparent 25%) -5px 0 / 10px 8px,
+    linear-gradient(315deg, var(--tone) 25%, transparent 25%) 0 0 / 10px 8px,
+    linear-gradient(45deg, var(--tone) 25%, transparent 25%) 0 0 / 10px 8px;
+}
+.category-tile.motif-dots::after {
+  background: radial-gradient(circle, var(--tone) 2px, transparent 2.5px) 0
+    50% / 10px 8px repeat-x;
+}
+.category-tile.motif-stripes::after {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--tone) 0 9px,
+    #c9a14a 9px 12px,
+    transparent 12px 15px
+  );
+}
+.category-tile.motif-steps::after {
+  background: conic-gradient(
+      from 90deg at 50% 50%,
+      var(--tone) 25%,
+      transparent 0 50%,
+      var(--tone) 0 75%,
+      transparent 0
+    )
+    0 0 / 12px 8px;
+}
+/* الشكل: القوس، والقبة، والباب، والشُّرُفات النجدية. */
+.category-tile.shape-dome {
+  border-radius: 50% 50% 14px 14px / 66px 66px 14px 14px;
+  padding-top: 20px;
+}
+.category-tile.shape-door {
+  border-radius: 30px 30px 10px 10px;
+}
+.category-tile.shape-parapet {
+  border-radius: 6px 6px 14px 14px;
+  padding-top: 20px;
+}
+.category-tile.shape-parapet::before {
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 5px,
+    var(--tone) 5px 13px,
+    transparent 13px 18px
+  );
+  content: "";
+  height: 7px;
+  inset-inline: 0;
+  opacity: 0.6;
+  position: absolute;
+  top: 0;
+}
+/* الهوية الكاملة: الرسم أبيض في دائرة بلون القسم، وأعلى البطاقة مصبوغ بلونه. */
+.category-tile {
+  background: linear-gradient(
+    180deg,
+    var(--tone-soft) 0%,
+    #fffaf1 58%,
+    #f7eddb 100%
+  );
+}
+.category-emblem {
+  background: var(--tone);
+  border-color: color-mix(in srgb, var(--tone) 60%, #fff);
+  box-shadow: 0 0 0 3px var(--tone-soft);
+  color: #fff;
 }
 @media (prefers-reduced-motion: reduce) {
   .category-tile {
