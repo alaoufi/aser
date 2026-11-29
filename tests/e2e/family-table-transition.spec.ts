@@ -69,7 +69,9 @@ test.describe("product → family table morph", () => {
       }) as typeof document.startViewTransition;
     });
     await page.locator(".family-table-link").click();
-    await expect(page).toHaveURL(new RegExp(`/producers/${slug}#family-table$`));
+    await expect(page).toHaveURL(
+      new RegExp(`/producers/${slug}#family-table$`),
+    );
     const table = page.locator("#family-table");
     await expect(table).toBeVisible();
     await expect
@@ -99,7 +101,9 @@ test.describe("product → family table morph", () => {
       }) as typeof document.startViewTransition;
     });
     await page.locator(".family-table-link").click();
-    await expect(page).toHaveURL(new RegExp(`/producers/${slug}#family-table$`));
+    await expect(page).toHaveURL(
+      new RegExp(`/producers/${slug}#family-table$`),
+    );
     await expect(page.locator("#family-table")).toBeVisible();
     expect(
       await page.evaluate(() => (window as unknown as { __vt: number }).__vt),
