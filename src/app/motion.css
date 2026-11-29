@@ -25,32 +25,34 @@
 /* رأس الجوال المضغوط الثابت (اختيار المالك C): شعار أصغر، وشريط متحرك أنحف، والرأس يبقى
    أعلى الشاشة بظل خفيف يظهر مع التمرير، فيبقى الشعار والقائمة في المتناول. */
 @media (max-width: 600px) {
-  .about-ticker {
+  :root .about-ticker {
     font-size: 12.5px;
     min-height: 30px;
     padding-block: 4px;
   }
-  .site-header {
+  :root body > header.site-header {
     background: var(--surface, #fbf6ec);
     height: 62px;
+    min-height: 62px;
     padding-inline: 12px;
     position: sticky;
     top: 0;
     width: 100%;
     z-index: 40;
   }
-  .site-header .brand {
+  :root .site-header .brand {
     height: 52px;
   }
-  .site-header .brand-logo {
-    height: 48px;
+  :root .site-header .brand-logo {
+    height: 44px;
+    max-height: 44px;
     width: auto;
   }
   html {
     scroll-padding-top: 70px;
   }
   @supports (animation-timeline: scroll()) {
-    .site-header {
+    :root body > header.site-header {
       animation: fx-header-shadow linear both;
       animation-range: 0 80px;
       animation-timeline: scroll();
