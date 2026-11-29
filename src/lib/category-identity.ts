@@ -4,12 +4,7 @@
  */
 export type CategoryShape = "arch" | "dome" | "door" | "parapet";
 export type CategoryMotif =
-  | "triangles"
-  | "diamonds"
-  | "zigzag"
-  | "dots"
-  | "stripes"
-  | "steps";
+  "triangles" | "diamonds" | "zigzag" | "dots" | "stripes" | "steps";
 
 export type CategoryIdentity = {
   tone: string;
@@ -32,7 +27,12 @@ const identities: Record<string, CategoryIdentity> = {
   // التمور ومشتقاتها
   "6": { tone: "#5a3418", soft: "#ecdfd2", shape: "arch", motif: "stripes" },
   // السمن والعسل والمنتجات البلدية
-  "7": { tone: "#a87a0c", soft: "#f7eccb", shape: "parapet", motif: "diamonds" },
+  "7": {
+    tone: "#a87a0c",
+    soft: "#f7eccb",
+    shape: "parapet",
+    motif: "diamonds",
+  },
   // المخللات والمربيات
   "8": { tone: "#5d7a2e", soft: "#e8efda", shape: "door", motif: "zigzag" },
   // البهارات والخلطات المنزلية

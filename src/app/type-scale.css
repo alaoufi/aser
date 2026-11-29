@@ -309,9 +309,19 @@
 }
 .category-tile.motif-diamonds::after {
   background:
-    linear-gradient(45deg, transparent 33%, var(--tone) 33% 67%, transparent 67%)
+    linear-gradient(
+        45deg,
+        transparent 33%,
+        var(--tone) 33% 67%,
+        transparent 67%
+      )
       0 0 / 8px 8px,
-    linear-gradient(-45deg, transparent 33%, var(--tone) 33% 67%, transparent 67%)
+    linear-gradient(
+        -45deg,
+        transparent 33%,
+        var(--tone) 33% 67%,
+        transparent 67%
+      )
       0 0 / 8px 8px;
 }
 .category-tile.motif-zigzag::after {
@@ -322,8 +332,8 @@
     linear-gradient(45deg, var(--tone) 25%, transparent 25%) 0 0 / 10px 8px;
 }
 .category-tile.motif-dots::after {
-  background: radial-gradient(circle, var(--tone) 2px, transparent 2.5px) 0 50% /
-    10px 8px repeat-x;
+  background: radial-gradient(circle, var(--tone) 2px, transparent 2.5px) 0
+    50% / 10px 8px repeat-x;
 }
 .category-tile.motif-stripes::after {
   background: repeating-linear-gradient(
