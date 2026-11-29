@@ -9,6 +9,7 @@ import { getSiteTexts } from "@/server/settings";
 import { RatingBox } from "@/components/forms/rating-box";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { FamilyTableLink } from "@/components/public/family-table-link";
 import { getProducer, getProduct } from "@/server/catalog";
 import { phoneNumber, priceLabel, safeMediaUrl } from "@/components/public/ui";
 import { JsonLd } from "@/components/public/json-ld";
@@ -168,8 +169,9 @@ export default async function ProductDetail({
               <T k="p.product.t3" />
             </p>
           )}
-          {/* زر واضح يفتح مائدة الأسرة مباشرة (طلب المالك 2026-11-27). */}
-          <Link
+          {/* زر واضح يفتح مائدة الأسرة مباشرة (طلب المالك 2026-11-27).
+              يكبر ويصير المائدة عند الضغط (9.18.2.6، family-table-link.tsx). */}
+          <FamilyTableLink
             className="button secondary family-table-link"
             href={`/producers/${p.producerSlug}#family-table`}
           >
@@ -190,7 +192,7 @@ export default async function ProductDetail({
               "{name}",
               p.producerName,
             )}
-          </Link>
+          </FamilyTableLink>
           <p className="product-price">
             {priceLabel(p.price)}
             {p.price !== null && <small> / {p.unit}</small>}

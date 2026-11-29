@@ -1,0 +1,49 @@
+10.0	.brand small
+10.0	.hero-search label span
+11.0	.hero-notes
+10.0	.value-grid small
+10.0	.badge
+10.0	.card-body small
+11.0	.producer-card p, .producer-card small
+10.0	.store-badge-text small
+9.0	.footer-bottom
+11.0	.footer-affiliation
+11.0	.info-panel small
+11.0	.header-actions .small
+11.0	.value-grid strong
+11.0	.availability-section .eyebrow
+11.0	.footer-top p
+11.0	.hero .eyebrow
+11.0	.section-heading .eyebrow
+10.0	.section-heading .text-link
+11.0	.category-card h3
+11.0	.availability-card p
+11.0	.availability-card .text-link
+10.0	.producer-card p,   .producer-card small
+10.0	.join-banner .eyebrow
+11.0	.filter-bar label
+11.0	.profile-header .eyebrow
+11.0	.share-panel small
+11.0	.report-panel small
+11.0	.producer-tags
+11.0	.food-dish-name
+11.0	.category-title small
+11.0	.producer-grid.compact .producer-location
+9.0	.product-card .badge
+10.0	.product-card .card-body small
+10.0	.product-card .shipping-badge
+11.0	.product-card .card-body p
+11.0	.contract-hash
+11.0	.bottom-nav-item,   .bottom-nav-plus
+10.0	.bottom-nav-badge
+11.5	.search-modes small
+11.0	.dish-shipping
+11.0	.order-count
+10.0	.food-showcase .food-showcase-caption
+11.5	.food-dish .order-badge
+11.5	.product-count-badge
+11.0	.food-showcase .food-showcase-caption strong
+11.0	.logo-count
+11.0	.notif-count
+11.0	.notif-panel li a small
+11.0	.category-counts > span
