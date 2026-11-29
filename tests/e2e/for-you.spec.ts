@@ -118,3 +118,81 @@ test("families see their region demand in the dashboard", async ({ page }) => {
   await expect(card).toContainText("لا تقدّمه أسرة في منطقتك");
   await expect(card).toContainText("مخبوزات: 4 من عملائك");
 });
+
+// ملاحظة المالك 2026-11-29: «مقترح لك» فوق المنتجات مباشرة، فلا يكرر ما يظهر تحته.
+test("suggestions skip the dishes already shown right below them", async ({
+  page,
+}) => {
+  const { Pool } = await import("pg");
+  const { randomUUID } = await import("node:crypto");
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+  expect(
+    (await pool.query("SELECT current_database() AS n")).rows[0].n,
+  ).toMatch(/^jdatna_test_/);
+  const owner = randomUUID(),
+    family = randomUUID(),
+    dish = randomUUID();
+  const phone = () =>
+    "+9665" + String(Math.floor(Math.random() * 1e8)).padStart(8, "0");
+  const city = (
+    await pool.query(
+      "SELECT id FROM jdatna.cities WHERE id !~ '^[0-9a-f]{8}-' ORDER BY id LIMIT 1",
+    )
+  ).rows[0].id;
+  try {
+    await pool.query(
+      "INSERT INTO jdatna.users(id,name,phone,role,phone_verified_at) VALUES($1,'أسرة','" +
+        phone() +
+        "','producer',now())",
+      [owner],
+    );
+    await pool.query(
+      "INSERT INTO jdatna.producer_profiles(id,user_id,slug,name,city_id,phone,status) VALUES($1,$2,$3,'أسرة التكرار',$4,$5,'approved')",
+      [family, owner, "dup-" + family, city, phone()],
+    );
+    // الأحدث، فيظهر في «جديد المائدة» أسفل الرئيسية.
+    await pool.query(
+      "INSERT INTO jdatna.products(id,producer_id,name,description,unit,status,visible,price,created_at) VALUES($1,$2,'عريكة التكرار','وصف','طبق','available',true,30,now()+interval '1 day')",
+      [dish, family],
+    );
+    await page.route("**/api/session", (r) =>
+      r.fulfill({
+        json: {
+          user: {
+            id: "u1",
+            name: "عميل",
+            phone: "+966500000071",
+            role: "customer",
+          },
+          registrationOpen: true,
+        },
+      }),
+    );
+    await page.route("**/api/recommendations**", (r) =>
+      r.fulfill({
+        json: {
+          personal: true,
+          items: [
+            { product: product(dish, "عريكة التكرار"), reason: "لأنك تحب" },
+            { product: product("p1", "جريش بالسمن"), reason: "لأنك تحب" },
+          ],
+        },
+      }),
+    );
+    await page.goto("/");
+    const below = page.getByRole("region", { name: "جديد المائدة" });
+    await expect(below).toContainText("عريكة التكرار");
+    const section = page.getByRole("region", { name: "مقترح لك" });
+    await expect(section).toContainText("جريش بالسمن");
+    await expect(section).not.toContainText("عريكة التكرار");
+  } finally {
+    await pool.query("DELETE FROM jdatna.products WHERE producer_id=$1", [
+      family,
+    ]);
+    await pool.query("DELETE FROM jdatna.producer_profiles WHERE id=$1", [
+      family,
+    ]);
+    await pool.query("DELETE FROM jdatna.users WHERE id=$1", [owner]);
+    await pool.end();
+  }
+});
