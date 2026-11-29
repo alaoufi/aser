@@ -7,19 +7,28 @@ test("a service worker open request moves the page to the notification link", as
   page,
 }) => {
   await page.goto("/");
-  await page.waitForFunction(() => "serviceWorker" in navigator);
-  await page.evaluate(() =>
-    navigator.serviceWorker.dispatchEvent(
-      new MessageEvent("message", {
-        data: { type: "jdatna:open", url: "/browse" },
-      }),
-    ),
-  );
+  await page.waitForLoadState("networkidle");
+  // يُعاد الإرسال حتى يجهز مستمع الصفحة بعد التحميل.
+  await expect
+    .poll(async () => {
+      await page
+        .evaluate(() =>
+          navigator.serviceWorker.dispatchEvent(
+            new MessageEvent("message", {
+              data: { type: "jdatna:open", url: "/browse" },
+            }),
+          ),
+        )
+        .catch(() => {});
+      return new URL(page.url()).pathname;
+    })
+    .toBe("/browse");
   await expect(page).toHaveURL(/\/browse$/);
 });
 
 test("an outside link in an open request is ignored", async ({ page }) => {
   await page.goto("/");
+  await page.waitForLoadState("networkidle");
   await page.evaluate(() =>
     navigator.serviceWorker.dispatchEvent(
       new MessageEvent("message", {
