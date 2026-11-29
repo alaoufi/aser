@@ -3739,3 +3739,57 @@ article[id^="family-"]:focus {
     animation-duration: 1ms;
   }
 }
+
+/* المؤثر المميز في الرئيسية (9.18.2.9، اختيار المالك B من بدائل أدوات الواجهات):
+   «ضوء على المائدة»، شعاع دافئ يعبر خشب «مائدة اليوم» وأطباقها كشمس العصر.
+   الفكرة من GlareHover في React Bits، والتنفيذ CSS فقط.
+   - الحركة transform على عنصر واحد، فيرسمها المعالج الرسومي ولا تعيد رسم الصفحة.
+   - العبور 1.4 ثانية من الدورة (12 ثانية)، فيمر الشعاع مرة عند الظهور ثم كل 12 ثانية.
+   - تتوقف مع تقليل الحركة، ولا تمنع الضغط على الأطباق. */
+.today-table .table-top::after {
+  content: "";
+  position: absolute;
+  inset-block: -20%;
+  inset-inline-start: 0;
+  width: 45%;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgb(255 236 196 / 0) 20%,
+    rgb(255 236 196 / 0.42) 50%,
+    rgb(255 236 196 / 0) 80%,
+    transparent 100%
+  );
+  mix-blend-mode: screen;
+  transform: translateX(-130%);
+  animation: table-sun 12s cubic-bezier(0.45, 0, 0.25, 1) 0.6s infinite;
+}
+/* في الواجهة العربية يبدأ الشعاع من اليمين، كاتجاه القراءة. */
+[dir="rtl"] .today-table .table-top::after {
+  animation-name: table-sun-rtl;
+}
+@keyframes table-sun {
+  0% {
+    transform: translateX(-130%);
+  }
+  12%,
+  100% {
+    transform: translateX(260%);
+  }
+}
+@keyframes table-sun-rtl {
+  0% {
+    transform: translateX(130%);
+  }
+  12%,
+  100% {
+    transform: translateX(-260%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .today-table .table-top::after {
+    display: none;
+  }
+}
