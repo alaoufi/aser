@@ -198,7 +198,7 @@ img {
 .brand small {
   display: block;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1px;
   font-weight: 400;
 }
@@ -333,7 +333,7 @@ img {
   flex-direction: column;
 }
 .hero-search label span {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .hero-search input,
@@ -359,7 +359,7 @@ img {
   display: flex;
   gap: 26px;
   margin-top: 20px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .hero-visual {
@@ -400,7 +400,7 @@ img {
   font-size: 13px;
 }
 .value-grid small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   margin-top: 4px;
 }
@@ -582,7 +582,7 @@ img {
   width: 100%;
 }
 .badge {
-  font-size: 11px;
+  font-size: 13px;
   background: #f9f6eff2;
   color: var(--olive);
   padding: 4px 12px;
@@ -609,7 +609,7 @@ img {
 }
 .card-body small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .card-body h3 {
   margin: 8px 0;
@@ -641,7 +641,7 @@ img {
 }
 .producer-card p,
 .producer-card small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   margin: 0;
 }
@@ -740,6 +740,9 @@ img {
   color: var(--muted);
   font-size: 12px;
   min-height: 24px;
+  /* الكلمة القصيرة مثل «خبز» كان عرضها 16px (9.18.2.7). */
+  min-width: 24px;
+  text-align: center;
 }
 /* عمود الاسم في التذييل: الشعار والاسم ثم أزرار تحميل التطبيق تحتهما مباشرة. */
 .footer-brand-col {
@@ -788,7 +791,7 @@ img {
     "Segoe UI",
     Roboto,
     sans-serif;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.2px;
 }
 .store-badge-text strong {
@@ -811,13 +814,13 @@ img {
   padding-block: 16px;
   display: flex;
   justify-content: space-between;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 .footer-affiliation {
   display: block;
   margin-top: 6px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .page-space {
   padding-block: 32px 48px;
@@ -926,7 +929,7 @@ img {
 }
 .info-panel small {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   margin-top: 24px;
 }
@@ -1145,7 +1148,7 @@ hr {
     grid-template-columns: repeat(3, 1fr);
   }
   .header-actions .small {
-    font-size: 11px;
+    font-size: 12px;
     padding-inline: 12px;
   }
   .desktop-nav {
@@ -1213,7 +1216,7 @@ hr {
     margin-top: -50px;
   }
   .hero-notes {
-    font-size: 9px;
+    font-size: 12px;
   }
   .value-grid {
     gap: 15px;
@@ -1222,10 +1225,10 @@ hr {
     gap: 10px;
   }
   .value-grid strong {
-    font-size: 11px;
+    font-size: 12px;
   }
   .value-grid small {
-    font-size: 9px;
+    font-size: 12px;
   }
   .value-grid > div > span {
     font-size: 27px;
@@ -1258,7 +1261,7 @@ hr {
     font-size: 27px;
   }
   .availability-section .eyebrow {
-    font-size: 11px;
+    font-size: 13px;
   }
   .producer-grid {
     grid-template-columns: 1fr;
@@ -1302,7 +1305,7 @@ hr {
     gap: 25px;
   }
   .footer-top p {
-    font-size: 11px;
+    font-size: 12px;
   }
   .information-grid {
     gap: 20px;
@@ -1321,7 +1324,7 @@ hr {
     font-size: 15px;
   }
   .brand small {
-    font-size: 9px;
+    font-size: 12px;
   }
   .brand-mark {
     font-size: 34px;
@@ -1346,7 +1349,7 @@ hr {
     letter-spacing: 0;
   }
   .hero .eyebrow {
-    font-size: 11px;
+    font-size: 13px;
     margin-bottom: 15px;
   }
   .hero-description {
@@ -1378,7 +1381,7 @@ hr {
     min-height: 36px;
   }
   .hero-notes {
-    font-size: 10px;
+    font-size: 12px;
     gap: 15px;
     justify-content: center;
     margin-top: 15px;
@@ -1403,7 +1406,7 @@ hr {
     font-size: 12px;
   }
   .value-grid small {
-    font-size: 10px;
+    font-size: 12px;
   }
   .value-grid > div > span {
     font-size: 27px;
@@ -1431,11 +1434,11 @@ hr {
     font-size: 23px;
   }
   .section-heading .eyebrow {
-    font-size: 10px;
+    font-size: 13px;
     margin-bottom: 6px;
   }
   .section-heading .text-link {
-    font-size: 10px;
+    font-size: 12px;
     gap: 5px;
     white-space: nowrap;
   }
@@ -1451,7 +1454,7 @@ hr {
     align-items: flex-start;
   }
   .category-card h3 {
-    font-size: 11px;
+    font-size: 12px;
   }
   .category-icon {
     width: 40px;
@@ -1480,10 +1483,10 @@ hr {
     font-size: 17px;
   }
   .availability-card p {
-    font-size: 11px;
+    font-size: 12px;
   }
   .availability-card .text-link {
-    font-size: 11px;
+    font-size: 12px;
     gap: 4px;
   }
   .empty-state {
@@ -1508,13 +1511,13 @@ hr {
     font-size: 14px;
   }
   .card-body small {
-    font-size: 10px;
+    font-size: 12px;
   }
   .card-body p {
     font-size: 13px;
   }
   .badge {
-    font-size: 10px;
+    font-size: 13px;
     right: 8px;
     bottom: 8px;
     padding: 3px 8px;
@@ -1533,14 +1536,14 @@ hr {
   }
   .producer-card p,
   .producer-card small {
-    font-size: 10px;
+    font-size: 12px;
   }
   .join-banner {
     margin-block: 40px;
     padding: 30px 25px;
   }
   .join-banner .eyebrow {
-    font-size: 10px;
+    font-size: 13px;
   }
   .join-banner h2 {
     font-size: 28px;
@@ -1592,7 +1595,7 @@ hr {
     padding-block: 3px;
   }
   .footer-bottom {
-    font-size: 9px;
+    font-size: 12px;
     gap: 15px;
   }
   .page-space {
@@ -1633,7 +1636,7 @@ hr {
     padding-inline: 8px;
   }
   .filter-bar label {
-    font-size: 11px;
+    font-size: 12px;
   }
   .results-heading {
     font-size: 12px;
@@ -1653,7 +1656,7 @@ hr {
     font-size: 32px;
   }
   .profile-header .eyebrow {
-    font-size: 11px;
+    font-size: 13px;
   }
   .profile-description {
     font-size: 14px;
@@ -1850,7 +1853,7 @@ hr {
   flex: none;
 }
 .share-panel small {
-  font-size: 11px;
+  font-size: 12px;
 }
 .share-qr {
   justify-self: center;
@@ -1930,7 +1933,7 @@ hr {
 .report-panel small {
   display: block;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   margin-bottom: 16px;
 }
 .report-panel .button {
@@ -2060,7 +2063,7 @@ main small a:not([class]),
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
 }
 .producer-tags > span {
@@ -2098,7 +2101,7 @@ main small a:not([class]),
     line-height: 1.5;
   }
   .brand small {
-    font-size: 10px;
+    font-size: 12px;
     margin-top: 4px;
   }
   .brand-mark {
@@ -2127,7 +2130,7 @@ main small a:not([class]),
     font-size: 12px;
   }
   .hero-notes {
-    font-size: 11px;
+    font-size: 12px;
     gap: 12px;
   }
   .section-heading h2 {
@@ -2138,7 +2141,7 @@ main small a:not([class]),
     font-size: 12px;
   }
   .section-heading .eyebrow {
-    font-size: 11px;
+    font-size: 13px;
   }
   .category-card h3 {
     font-size: 14px;
@@ -2185,7 +2188,7 @@ main small a:not([class]),
     font-size: 18px;
   }
   .producer-tags {
-    font-size: 11px;
+    font-size: 12px;
   }
   .card-body h3 {
     font-size: 16px;
@@ -2463,7 +2466,7 @@ main {
 }
 @media (max-width: 600px) {
   .food-dish-name {
-    font-size: 11px;
+    font-size: 12px;
     margin-top: 4px;
   }
   .food-dish-name-featured {
@@ -2478,7 +2481,7 @@ main {
 .category-title small {
   display: block;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   margin-top: 4px;
 }
@@ -2957,7 +2960,7 @@ main {
   margin: 0;
 }
 .producer-grid.compact .producer-location {
-  font-size: 11px;
+  font-size: 13px;
 }
 .producer-grid.compact .producer-description,
 .producer-grid.compact .producer-card-arrow,
@@ -3054,7 +3057,7 @@ main {
   font-size: 40px;
 }
 .product-card .badge {
-  font-size: 10px;
+  font-size: 13px;
   padding: 2px 7px;
   right: 6px;
   bottom: 6px;
@@ -3064,7 +3067,7 @@ main {
   padding: 8px 10px 10px;
 }
 .product-card .card-body small {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
   display: block;
   overflow: hidden;
@@ -3084,7 +3087,7 @@ main {
   margin: 0;
 }
 .product-card .shipping-badge {
-  font-size: 10px;
+  font-size: 12px;
 }
 @media (max-width: 600px) {
   .product-grid,
@@ -3100,13 +3103,13 @@ main {
     font-size: 12.5px;
   }
   .product-card .card-body p {
-    font-size: 11px;
+    font-size: 13px;
   }
   .product-card .card-image > span:not(.badge) {
     font-size: 30px;
   }
   .product-card .badge {
-    font-size: 9px;
+    font-size: 13px;
     padding: 1px 5px;
     right: 4px;
     bottom: 4px;
@@ -3126,7 +3129,7 @@ main {
 }
 .product-card .card-body p small {
   display: inline;
-  font-size: 0.85em;
+  font-size: max(12px, 0.85em);
 }
 /* «الاشتراكات»: بطاقات الأسر ونموذج طلب الاشتراك */
 .subscription-list {
@@ -3280,7 +3283,7 @@ main {
 }
 .contract-hash {
   color: #6b5a48;
-  font-size: 11px;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 @media print {
@@ -3975,7 +3978,7 @@ main {
     color: var(--muted);
     display: flex;
     flex-direction: column;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 700;
     gap: 2px;
     justify-content: end;
@@ -4444,4 +4447,12 @@ button.mine-seg {
 .pager-info {
   color: var(--muted, #6b5a48);
   font-size: 14px;
+}
+
+/* 9.18.2.7 (ملاحظات الفحص البصري، اختيار المالك B): الروابط النصية بمساحة لمس 24px على الأقل
+   دون تغيير شكلها. كان ارتفاعها 17-21px، فيصعب الضغط عليها على الجوال والتابلت. */
+.text-link,
+.footer-top a:not(.footer-brand) {
+  display: inline-block;
+  padding-block: 4px;
 }
