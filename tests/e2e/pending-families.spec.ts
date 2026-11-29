@@ -81,8 +81,9 @@ test("on entering the panel, admins see the families waiting and open one with i
   await expect(
     card.getByRole("link", { name: /عرض المستند الخاص/ }),
   ).toBeVisible();
+  // قائمة «القرار» وحدها (البطاقة فيها أيضًا يوم/شهر/سنة لانتهاء الرخصة منذ 9.18.0.0).
   const options = await card
-    .getByRole("combobox")
+    .getByRole("combobox", { name: "القرار", exact: true })
     .locator("option:not([disabled])")
     .allTextContents();
   expect(options).toHaveLength(5);

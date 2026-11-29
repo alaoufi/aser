@@ -161,6 +161,8 @@ test("profile validates working hours and sends optional links and city fees", a
           categoryIds: ["food"],
           documentId: "private-doc",
           documentType: "producer_certificate",
+          // «انتهاء الرخصة» إلزامي مع المستند (قرار المالك 2026-11-29).
+          documentExpiresAt: "2030-01-01",
           nationalId: "1234567890",
           workLocation: "موقع عمل تجريبي خاص",
           delivery: true,

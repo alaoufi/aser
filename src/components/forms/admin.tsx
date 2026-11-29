@@ -28,6 +28,7 @@ import { AdminDocuments } from "./admin-documents";
 import { APPROVALS_CHANGED } from "@/components/admin/admin-frame";
 import { AdminCouriers } from "./courier";
 import { ApprovalAlertsAdmin } from "@/components/admin/approval-alerts";
+import { DateParts } from "./date-parts";
 import { ContractsAdmin } from "./subscriptions";
 import { SecurityLog } from "./security-log";
 import { BackupsAdmin } from "./backups-admin";
@@ -113,6 +114,73 @@ const documentLabels: Record<string, string> = {
  * مهلة المستندات (قرار المالك 2026-11-26): تمديدها، أو إخفاء منتجات الأسرة حتى ترفعها (تعود كما كانت
  * عند الرفع)، أو إظهارها. الأسرة تُنبَّه بكل قرار.
  */
+/** «انتهاء الرخصة» تكتبه الإدارة أو تصححه، ومنه «مرخّصة» أو «تحتاج تجديد» (قرار المالك 2026-11-29). */
+function LicenseExpiry({
+  producer,
+  onSaved,
+}: {
+  producer: Application;
+  onSaved: () => Promise<void>;
+}) {
+  const { tx, txb } = useTx();
+  const [value, setValue] = useState(
+    producer.documentExpiresAt?.slice(0, 10) ?? "",
+  );
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState("");
+  const today = new Date().toLocaleDateString("en-CA", {
+    timeZone: "Asia/Riyadh",
+  });
+  const saved = producer.documentExpiresAt?.slice(0, 10) ?? "";
+  return (
+    <fieldset className={s.docsControls} disabled={busy}>
+      <legend>{txb("license.adminTitle")}</legend>
+      <p>
+        {saved
+          ? saved >= today
+            ? tx("license.adminValid", { date: saved })
+            : tx("license.adminExpired", { date: saved })
+          : tx("license.adminNone")}
+      </p>
+      <Message error={error} success={done} />
+      <div className={s.actions}>
+        <DateParts
+          label={tx("license.field")}
+          defaultValue={producer.documentExpiresAt}
+          onChange={setValue}
+          fromYear={new Date().getFullYear() - 5}
+          toYear={new Date().getFullYear() + 15}
+        />
+        <button
+          type="button"
+          className={s.button}
+          disabled={!value || value === saved}
+          onClick={async () => {
+            setBusy(true);
+            setError("");
+            setDone("");
+            try {
+              await api(`/api/admin/producers/${producer.id}/license`, {
+                method: "POST",
+                body: JSON.stringify({ expiresAt: value }),
+              });
+              setDone(tx("license.saved"));
+              await onSaved();
+            } catch (e) {
+              setError((e as Error).message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {txb("license.save")}
+        </button>
+      </div>
+    </fieldset>
+  );
+}
+
 function DocsControls({
   producer,
   onSaved,
@@ -283,10 +351,10 @@ function Review({
           النواقص المكتوبة عند الاعتماد: {producer.reviewReason}
         </p>
       )}
-      <p>
-        رقم المستند: {producer.documentNumber || "غير مسجل"} · تاريخ الانتهاء:{" "}
-        {producer.documentExpiresAt?.slice(0, 10) || "غير مسجل"}
-      </p>
+      <p>رقم المستند: {producer.documentNumber || "غير مسجل"}</p>
+      {producer.documentId && producer.documentType !== "exception" && (
+        <LicenseExpiry producer={producer} onSaved={onSaved} />
+      )}
       <div className={s.actions}>
         {(
           producer.documents ||

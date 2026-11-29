@@ -20,6 +20,8 @@ export type Producer = {
   notCookingToday?: boolean;
   /** علامة «موثّقة» اليدوية من الإدارة (2026-11-28). */
   adminVerified?: boolean;
+  /** «مرخّصة» (valid) أو «تحتاج تجديد» (expired) من تاريخ انتهاء الرخصة (2026-11-29). */
+  license?: "valid" | "expired" | null;
   /** رقم العضو (صاحب الأسرة) فوق اسمها: المميِّز لها لأن الأسماء تتكرر. */
   memberNo?: number | null;
   /** شهادة «أسرة مميزة» إن صدرت. */

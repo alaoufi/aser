@@ -127,6 +127,8 @@ test(
         phone: users[i].phone,
         documentType: "producer_certificate",
         documentId: docIds[i],
+        // «انتهاء الرخصة» إلزامي مع المستند (قرار المالك 2026-11-29).
+        documentExpiresAt: "2030-01-01",
         categoryIds: ["1", "2"],
         delivery: true,
         pickup: true,

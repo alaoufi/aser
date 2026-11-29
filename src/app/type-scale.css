@@ -128,3 +128,65 @@
     font-size: 15px !important;
   }
 }
+
+/* «مرخّصة» و«تحتاج تجديد» (قرار المالك 2026-11-29): شارة صغيرة بجانب اسم الأسرة وفي بطاقتها. */
+.license-badge {
+  align-items: center;
+  background: #e8f0df;
+  border: 1px solid #c5d6b1;
+  border-radius: 999px;
+  color: #3d5a2a;
+  display: inline-flex;
+  font-size: 12px !important;
+  font-weight: 700;
+  line-height: 1.6 !important;
+  margin-inline-start: 8px;
+  padding: 1px 9px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.license-badge.is-expired {
+  background: #fbeee6;
+  border-color: #ecc8b2;
+  color: #9c2f1e;
+}
+.producer-tags .license-badge {
+  margin-inline-start: 0;
+}
+
+/* «عرض قائمة المائدة» تحت عبارة الضغط مباشرة، وما تحته يرتفع (طلب المالك 2026-11-29):
+   لا مساحة محجوزة تحت العبارة (بطاقة الطبق المختار تأخذ مكانها حين تظهر). */
+.today-table .table-picked {
+  min-height: 0;
+}
+.today-table .table-more {
+  margin-top: 4px;
+}
+.today-table {
+  margin-bottom: 0;
+}
+.home-find {
+  padding-top: 6px;
+}
+/* داخل عنوان الأسرة يغلب مقاس العنوان الموحّد؛ الشارة تبقى صغيرة. */
+#main .license-badge,
+#main h1 .license-badge {
+  font-size: 13px !important;
+  line-height: 1.6 !important;
+}
+/* في بطاقة الأسرة: ألوان هوية الأسرة (branded) تغلب لون الشارة، فتُثبَّت ألوانها؛
+   والبطاقات المضغوطة في الرئيسية تخفي الوسوم كلها إلا الشارة. */
+.producer-card .producer-tags > span.license-badge:not(.stars) {
+  background: #e8f0df;
+  border: 1px solid #c5d6b1;
+  color: #3d5a2a;
+  font-weight: 700;
+}
+.producer-card .producer-tags > span.license-badge.is-expired:not(.stars) {
+  background: #fbeee6;
+  border-color: #ecc8b2;
+  color: #9c2f1e;
+}
+.producer-grid.compact .producer-tags > span.license-badge:not(.stars) {
+  display: inline-flex;
+}

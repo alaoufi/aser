@@ -29,8 +29,9 @@ let pageHitSent = false;
  * الزوار أسفل كل صفحة: زوار اليوم، وإجمالي الزوار، والمتواجدون الآن. نبضة كل دقيقتين
  * والصفحة ظاهرة. يظهر للجميع إن فعّلته الإدارة، وإلا للإدارة فقط بعلامة توضح ذلك.
  */
-export function VisitStats() {
-  const [stats, setStats] = useState<Stats | null>(null);
+export function VisitStats({ initial = null }: { initial?: Stats | null }) {
+  // الأعداد من الخادم مع الصفحة (تظهر فورًا)، ثم تحدَّث بعد عدّ الزيارة.
+  const [stats, setStats] = useState<Stats | null>(initial);
   useEffect(() => {
     let active = true;
     // فتح الصفحة أو تحديثها زيارة (hit)، والنبضة الدورية تبقي الزائر «متواجدًا الآن» فقط.
