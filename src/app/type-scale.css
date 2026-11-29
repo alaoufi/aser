@@ -190,3 +190,124 @@
 .producer-grid.compact .producer-tags > span.license-badge:not(.stars) {
   display: inline-flex;
 }
+
+/* الأقسام بشكل القوس النجدي (طلب المالك 2026-11-29: «عدّل من أشكالها وأضف عدد الأسر والمنتجات»):
+   رأس مقوّس، ورسم القسم في دائرة بلونه، والاسم، ثم عدد الأسر المنتجة والمنتجات، وشريط سدو أسفلها. */
+.category-tile {
+  --tone: #4f5d36;
+  --tone-soft: #e9eddf;
+  align-items: center;
+  background: linear-gradient(180deg, #fffaf1 0%, #f7eddb 100%);
+  border: 1.5px solid color-mix(in srgb, var(--tone) 38%, transparent);
+  border-radius: 50% 50% 16px 16px / 70px 70px 16px 16px;
+  box-shadow: 0 6px 16px rgba(46, 29, 18, 0.08);
+  color: var(--ink, #2e1d12);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 176px;
+  overflow: hidden;
+  padding: 26px 12px 20px;
+  position: relative;
+  text-align: center;
+  text-decoration: none;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.category-tile::after {
+  background:
+    linear-gradient(135deg, var(--tone) 25%, transparent 25%) 0 0 / 12px 6px
+      repeat-x,
+    linear-gradient(225deg, var(--tone) 25%, transparent 25%) 0 0 / 12px 6px
+      repeat-x;
+  bottom: 0;
+  content: "";
+  height: 6px;
+  inset-inline: 0;
+  opacity: 0.55;
+  position: absolute;
+}
+.category-tile:hover,
+.category-tile:focus-visible {
+  box-shadow: 0 10px 22px rgba(46, 29, 18, 0.14);
+  transform: translateY(-2px);
+}
+.category-tile.tone-1 {
+  --tone: #9c2f1e;
+  --tone-soft: #f6e3dc;
+}
+.category-tile.tone-2 {
+  --tone: #9a6a26;
+  --tone-soft: #f6ead3;
+}
+.category-tile.tone-3 {
+  --tone: #6b4423;
+  --tone-soft: #efe3d6;
+}
+.category-emblem {
+  align-items: center;
+  background: var(--tone-soft);
+  border: 2px solid color-mix(in srgb, var(--tone) 55%, transparent);
+  border-radius: 50%;
+  color: var(--tone);
+  display: inline-flex;
+  height: 58px;
+  justify-content: center;
+  width: 58px;
+}
+#main .category-tile h3 {
+  font-size: 17px !important;
+  line-height: 1.4 !important;
+  margin: 2px 0 0;
+}
+.category-tile .category-subs {
+  color: #6b5a4b;
+  font-size: 12px;
+}
+.category-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin-top: auto;
+}
+.category-counts > span {
+  background: #fff;
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
+  border-radius: 999px;
+  color: var(--tone);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.6;
+  padding: 1px 9px;
+  white-space: nowrap;
+}
+.category-counts > span:empty {
+  display: none;
+}
+@media (max-width: 600px) {
+  .category-tile {
+    min-height: 160px;
+    padding: 18px 8px 16px;
+  }
+  .category-emblem {
+    height: 50px;
+    width: 50px;
+  }
+  #main .category-tile h3 {
+    font-size: 15px !important;
+  }
+  .category-counts > span {
+    font-size: 11px;
+    padding: 1px 7px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .category-tile {
+    transition: none;
+  }
+  .category-tile:hover {
+    transform: none;
+  }
+}

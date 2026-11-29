@@ -5,7 +5,7 @@ test("categories stay hidden publicly until a family chose them and published a 
 }) => {
   // بيئة الاختبار بلا منتجات منشورة: لا أقسام على الرئيسية ولا في القوائم العامة.
   await page.goto("/");
-  await expect(page.locator(".category-card")).toHaveCount(0);
+  await expect(page.locator(".category-tile")).toHaveCount(0);
   await expect(
     page.locator("main").getByRole("link", { name: "متوفر الآن" }),
   ).toBeVisible();
