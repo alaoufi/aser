@@ -88,6 +88,9 @@ self.addEventListener("push", (event) => {
   );
 });
 
+// الضغط على الإشعار يفتح إجراءه نفسه (المحادثة أو الطلب)، والموقع في الخلفية أو مغلق
+// (طلب المالك 2026-11-29). الصفحة غير المرتبطة بعامل الخدمة لا تقبل navigate()،
+// فتُطلب منها الانتقال برسالة، وإن تعذّر كل ذلك تُفتح نافذة جديدة على الرابط.
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const url = new URL(
@@ -95,16 +98,23 @@ self.addEventListener("notificationclick", (event) => {
     self.location.origin,
   ).href;
   event.waitUntil(
-    self.clients
-      .matchAll({ type: "window", includeUncontrolled: true })
-      .then((windows) => {
-        for (const w of windows) {
-          if (new URL(w.url).origin === self.location.origin && "focus" in w) {
-            w.navigate(url);
-            return w.focus();
-          }
-        }
-        return self.clients.openWindow(url);
-      }),
+    (async () => {
+      const windows = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
+      const w = windows.find(
+        (c) => new URL(c.url).origin === self.location.origin,
+      );
+      if (!w) return self.clients.openWindow(url);
+      try {
+        await w.focus();
+      } catch {}
+      if (w.url === url) return;
+      try {
+        if ("navigate" in w && (await w.navigate(url))) return;
+      } catch {}
+      w.postMessage({ type: "jdatna:open", url });
+    })().catch(() => self.clients.openWindow(url)),
   );
 });
