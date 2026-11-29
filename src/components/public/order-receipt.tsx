@@ -9,7 +9,8 @@ const SEEN = "jdatna:receipts";
 
 /**
  * «هل تم إنجاز الطلب؟» (قرار المالك 2026-11-29): بعد اتفاق الطلب يظهر للعميل والأسرة مرة في كل
- * دخول، مدة 3 أيام. «تم» يفتح «قيّم طلبك» مباشرة، وأقل من 5 نجوم يسأل «ما الذي لم يعجبك؟».
+ * دخول، مدة 3 أيام. «تم» يفتح «قيّم طلبك» مباشرة، وأقل من 5 نجوم يسأل «ما الذي لم يعجبك؟»،
+ * و5 نجوم «ما الذي أعجبك؟» (اختياري).
  * «لم يتم» يُبقي السؤال للدخول التالي ويُبلغ الطرف الآخر. كل النصوص من «نصوص الموقع».
  */
 export function OrderReceipt() {
@@ -108,7 +109,7 @@ export function OrderReceipt() {
             kind: r.kind,
             target: r.target,
             stars,
-            comment: stars < 5 ? comment.trim() : "",
+            comment: comment.trim(),
             oath: true,
           }),
         });
@@ -212,14 +213,21 @@ export function OrderReceipt() {
                 </label>
               ))}
             </fieldset>
-            {stars > 0 && stars < 5 && (
+            {/* أقل من 5: «ما الذي لم يعجبك؟» مطلوب. و5 نجوم: «ما الذي أعجبك؟» اختياري (طلب المالك). */}
+            {stars > 0 && (
               <label className="order-receipt-why">
-                <span>{tx("receipt.whatWrong")}</span>
+                <span>
+                  {stars < 5 ? tx("receipt.whatWrong") : tx("receipt.whatGood")}
+                </span>
                 <textarea
                   rows={3}
                   maxLength={500}
-                  required
-                  placeholder={txb("receipt.whatWrongHint")}
+                  required={stars < 5}
+                  placeholder={
+                    stars < 5
+                      ? txb("receipt.whatWrongHint")
+                      : txb("receipt.whatGoodHint")
+                  }
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                 />

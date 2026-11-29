@@ -76,9 +76,11 @@ test("done → rate below 5 asks what went wrong → saved for family and produc
   await dialog.getByRole("button", { name: "تم", exact: true }).click();
   const rateBox = page.getByRole("dialog", { name: "قيّم طلبك" });
   await expect(rateBox).toBeVisible();
-  // 5 نجوم: لا سؤال. أقل: «ما الذي لم يعجبك؟» وهو مطلوب.
+  // 5 نجوم: «ما الذي أعجبك؟» اختياري. وأقل: «ما الذي لم يعجبك؟» وهو مطلوب.
   await rateBox.locator("label").filter({ hasText: "5 / 5" }).click();
-  await expect(rateBox.getByText("ما الذي لم يعجبك؟")).toHaveCount(0);
+  const good = rateBox.getByRole("textbox", { name: "ما الذي أعجبك؟" });
+  await expect(good).toBeVisible();
+  await expect(good).not.toHaveAttribute("required", "");
   await rateBox.locator("label").filter({ hasText: "3 / 5" }).click();
   const why = rateBox.getByRole("textbox", { name: "ما الذي لم يعجبك؟" });
   await expect(why).toBeVisible();
@@ -128,4 +130,32 @@ test("not yet keeps the question for the next visit, and it shows once per visit
   await expect(
     page.getByRole("dialog", { name: "هل تم إنجاز الطلب؟" }),
   ).toHaveCount(0);
+});
+
+test("five stars opens «what did you like?», optional, and saves the praise", async ({
+  page,
+}) => {
+  const sent = await mock(page);
+  await page.goto("/");
+  await page
+    .getByRole("dialog", { name: "هل تم إنجاز الطلب؟" })
+    .getByRole("button", { name: "تم", exact: true })
+    .click();
+  const rateBox = page.getByRole("dialog", { name: "قيّم طلبك" });
+  await rateBox.locator("label").filter({ hasText: "5 / 5" }).click();
+  await rateBox
+    .getByRole("textbox", { name: "ما الذي أعجبك؟" })
+    .fill("الطعم ممتاز والتغليف نظيف");
+  await rateBox.getByRole("checkbox").check();
+  await rateBox.getByRole("button", { name: "إرسال التقييم" }).click();
+  await expect(page.getByRole("status")).toContainText("شكرًا لتقييمك");
+  expect(sent.ratings).toEqual(
+    pending.rate.map((r) => ({
+      kind: r.kind,
+      target: r.target,
+      stars: 5,
+      comment: "الطعم ممتاز والتغليف نظيف",
+      oath: true,
+    })),
+  );
 });
