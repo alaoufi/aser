@@ -351,11 +351,21 @@ a.ft-dish:focus-visible .ft-plate {
 ::view-transition {
   pointer-events: none;
 }
+/* تقليل الحركة: لا انتقال مكاني ولا تشويش؛ الزر يختفي والمائدة تظهر بتلاشٍ هادئ في مكانها. */
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(*),
-  ::view-transition-new(*),
   ::view-transition-group(*) {
     animation-duration: 0s !important;
-    animation-delay: 0s !important;
+  }
+  ::view-transition-image-pair(family-table) {
+    animation: none;
+  }
+  ::view-transition-old(family-table) {
+    animation: none;
+    opacity: 0;
+  }
+  ::view-transition-new(family-table),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 200ms !important;
   }
 }

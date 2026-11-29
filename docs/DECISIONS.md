@@ -3143,5 +3143,5 @@ sr-only. ينطبق على القوائم الجديدة أيضًا. لا تست
   - لم يُستعمل `<ViewTransition>` من React: الانتقال إلى `#family-table` يمرّر الصفحة بعد التقاط الحالة، فكانت الحركة تخرج عن الشاشة.
   - الانتظار بـ `setTimeout` لا `requestAnimationFrame`، لأن المتصفح يوقفه أثناء الالتقاط (مهلته 4 ثوانٍ، وانتظارنا 3).
 - **الحركة:** 420ms مع تشويش خفيف في منتصفها (`src/app/family-table.css`). CSS وJavaScript قليل، بلا مكتبة.
-- **الوصولية والتوافق:** مع `prefers-reduced-motion`، أو متصفح بلا View Transitions، أو ضغطة مع Ctrl/⌘، يبقى رابطًا عاديًا كما كان.
+- **الوصولية والتوافق:** متصفح بلا View Transitions أو ضغطة مع Ctrl/⌘: رابط عادي. ومع `prefers-reduced-motion` لا تتحرك المائدة مكانيًا، بل تظهر بتلاشٍ 200ms في مكانها (مراجعة Impeccable: «تقليل الحركة يعني حركة أهدأ لا انعدامها»).
 - **اختبار:** `tests/e2e/family-table-transition.spec.ts` (الكمبيوتر والجوال). **قبل وبعد:** `docs/screenshots/9.18.2.6/`. **البدائل:** `docs/screenshots/options/family-table-transition/`.

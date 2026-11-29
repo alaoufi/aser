@@ -8,7 +8,8 @@ import type { MouseEvent, ReactNode } from "react";
  * زر «مائدة الأسرة» في صفحة المنتج (9.18.2.6، اختيار المالك B): الزر يكبر ويصير المائدة.
  * نبدأ View Transition بأنفسنا: الزر يحمل الاسم family-table، ثم ننتقل وننتظر ظهور المائدة
  * ونمرّرها إلى أعلى الشاشة قبل أن يلتقط المتصفح الحالة الجديدة، فتتحرك إلى مكانها الصحيح.
- * بلا دعم للمتصفح، أو مع تقليل الحركة، أو بضغطة مع Ctrl/⌘، يبقى الرابط عاديًا كما كان.
+ * بلا دعم للمتصفح أو بضغطة مع Ctrl/⌘ يبقى الرابط عاديًا. ومع تقليل الحركة لا تتحرك المائدة،
+ * بل تظهر بتلاشٍ هادئ في مكانها (family-table.css)، كما توصي Impeccable: حركة أهدأ لا انعدامها.
  */
 const NAME = "family-table";
 // المتصفح يوقف requestAnimationFrame أثناء التقاط الحالة، فننتظر بـ setTimeout، ولا نتجاوز مهلته (4 ثوانٍ).
@@ -46,8 +47,7 @@ export function FamilyTableLink({
       event.ctrlKey ||
       event.shiftKey ||
       event.altKey ||
-      typeof document.startViewTransition !== "function" ||
-      matchMedia("(prefers-reduced-motion: reduce)").matches
+      typeof document.startViewTransition !== "function"
     )
       return;
     event.preventDefault();

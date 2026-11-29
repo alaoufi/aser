@@ -5,7 +5,7 @@ import { Pool } from "pg";
 /**
  * 9.18.2.6 (اختيار المالك B): زر «مائدة الأسرة» في صفحة المنتج يكبر ويصير المائدة.
  * يتحقق أن الانتقال يبدأ، وأن الزر ثم المائدة يحملان الاسم family-table، وأن المائدة تصل أعلى
- * الشاشة، وأن الاسم يُزال بعد الحركة. ومع تقليل الحركة يبقى رابطًا عاديًا. قاعدة اختبار معزولة فقط.
+ * الشاشة، وأن الاسم يُزال بعد الحركة. ومع تقليل الحركة لا انتقال مكاني (مدة المجموعة 0). قاعدة اختبار معزولة فقط.
  */
 test.describe("product → family table morph", () => {
   test.skip(
@@ -88,16 +88,29 @@ test.describe("product → family table morph", () => {
     expect(top).toBeLessThan(200);
   });
 
-  test("with reduced motion it stays a plain link", async ({ page }) => {
+  test("with reduced motion the table fades in place instead of moving", async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/products/${product}`);
+    // نسجّل مدة حركة مجموعة المائدة أثناء الانتقال: 0 تعني أنها لا تتحرك مكانيًا.
     await page.evaluate(() => {
-      const w = window as unknown as { __vt: number };
-      w.__vt = 0;
+      const w = window as unknown as { __move: number[] };
+      w.__move = [];
       const start = document.startViewTransition.bind(document);
       document.startViewTransition = ((...a: Parameters<typeof start>) => {
-        w.__vt++;
-        return start(...a);
+        const t = start(...a);
+        t.ready.then(() => {
+          for (const an of document.getAnimations())
+            if (
+              (an.effect as KeyframeEffect | null)?.pseudoElement ===
+              "::view-transition-group(family-table)"
+            )
+              w.__move.push(
+                Number(an.effect?.getComputedTiming().duration ?? -1),
+              );
+        });
+        return t;
       }) as typeof document.startViewTransition;
     });
     await page.locator(".family-table-link").click();
@@ -105,8 +118,10 @@ test.describe("product → family table morph", () => {
       new RegExp(`/producers/${slug}#family-table$`),
     );
     await expect(page.locator("#family-table")).toBeVisible();
-    expect(
-      await page.evaluate(() => (window as unknown as { __vt: number }).__vt),
-    ).toBe(0);
+    const moves = await page.evaluate(
+      () => (window as unknown as { __move: number[] }).__move,
+    );
+    expect(moves.length).toBeGreaterThan(0);
+    expect(moves.every((d) => d === 0)).toBe(true);
   });
 });
