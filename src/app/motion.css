@@ -51,6 +51,12 @@
   html {
     scroll-padding-top: 70px;
   }
+  /* قائمة ☰ داخل الرأس الثابت: تتمرّر بنفسها حتى يصل آخر بنودها («تسجيل الخروج»). */
+  :root .site-header .mobile-nav nav {
+    max-height: calc(100dvh - 176px - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
   @supports (animation-timeline: scroll()) {
     :root body > header.site-header {
       animation: fx-header-shadow linear both;
