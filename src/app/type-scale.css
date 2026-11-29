@@ -199,15 +199,15 @@
   align-items: center;
   background: linear-gradient(180deg, #fffaf1 0%, #f7eddb 100%);
   border: 1.5px solid color-mix(in srgb, var(--tone) 38%, transparent);
-  border-radius: 50% 50% 16px 16px / 70px 70px 16px 16px;
+  border-radius: 50% 50% 14px 14px / 46px 46px 14px 14px;
   box-shadow: 0 6px 16px rgba(46, 29, 18, 0.08);
   color: var(--ink, #2e1d12);
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  min-height: 176px;
+  gap: 4px;
+  min-height: 128px;
   overflow: hidden;
-  padding: 26px 12px 20px;
+  padding: 16px 10px 16px;
   position: relative;
   text-align: center;
   text-decoration: none;
@@ -252,9 +252,14 @@
   border-radius: 50%;
   color: var(--tone);
   display: inline-flex;
-  height: 58px;
+  height: 40px;
   justify-content: center;
-  width: 58px;
+  width: 40px;
+}
+/* الرسم صغير داخل دائرته (طلب المالك 2026-11-29: «أيقونات الأقسام كبيرة، صغّرها»). */
+.category-emblem svg {
+  height: 22px;
+  width: 22px;
 }
 #main .category-tile h3 {
   font-size: 17px !important;
@@ -288,12 +293,16 @@
 }
 @media (max-width: 600px) {
   .category-tile {
-    min-height: 160px;
-    padding: 18px 8px 16px;
+    min-height: 116px;
+    padding: 13px 6px 14px;
   }
   .category-emblem {
-    height: 50px;
-    width: 50px;
+    height: 34px;
+    width: 34px;
+  }
+  .category-emblem svg {
+    height: 19px;
+    width: 19px;
   }
   #main .category-tile h3 {
     font-size: 15px !important;
