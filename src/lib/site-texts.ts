@@ -1194,6 +1194,24 @@ export const siteTextDefaults = {
   "c.guide.t8": "ملاحظاتك",
   "c.guide.t9": "صفحة",
   "c.guide.t10": "نصيحة:",
+  "receipt.title": "هل تم إنجاز الطلب؟",
+  "receipt.body": "{product} · {other}",
+  "receipt.done": "تم",
+  "receipt.notYet": "لم يتم",
+  "receipt.close": "إغلاق",
+  "receipt.notYetSaved":
+    "سنسألك مرة أخرى في دخولك القادم، وأبلغنا الطرف الآخر.",
+  "receipt.rateTitle": "قيّم طلبك",
+  "receipt.rateTitleFamily": "قيّم تعاملك مع {other}",
+  "receipt.whatWrong": "ما الذي لم يعجبك؟",
+  "receipt.whatWrongHint": "اكتب ما لم يعجبك…",
+  "receipt.whatGood": "ما الذي أعجبك؟",
+  "receipt.whatGoodHint": "اكتب ما أعجبك (اختياري)…",
+  "receipt.send": "إرسال التقييم",
+  "receipt.sending": "جارٍ الإرسال…",
+  "receipt.thanks": "شكرًا لتقييمك",
+  "receipt.msg.customerNotYet": "⏳ لم أستلم طلب {product} بعد",
+  "receipt.msg.familyNotYet": "⏳ لم يكتمل تسليم طلب {product} بعد",
 } as const;
 export type SiteTextKey = keyof typeof siteTextDefaults;
 export type SiteTexts = Record<SiteTextKey, string>;
@@ -2716,6 +2734,32 @@ export const siteTextLabels: Record<
   "ins.waForecastTitle": ["الإحصاءات (لوحة الإدارة)", "واتساب: عنوان التوقع"],
   "ins.waForecast": ["الإحصاءات (لوحة الإدارة)", "واتساب: التوقع"],
   "ins.waTips": ["الإحصاءات (لوحة الإدارة)", "واتساب: عنوان التوصيات"],
+  "receipt.title": ["تأكيد الاستلام والتقييم", "سؤال تأكيد الاستلام"],
+  "receipt.body": ["تأكيد الاستلام والتقييم", "سطر الطلب ({product} {other})"],
+  "receipt.done": ["تأكيد الاستلام والتقييم", "زر «تم»"],
+  "receipt.notYet": ["تأكيد الاستلام والتقييم", "زر «لم يتم»"],
+  "receipt.close": ["تأكيد الاستلام والتقييم", "زر الإغلاق (لقارئ الشاشة)"],
+  "receipt.notYetSaved": ["تأكيد الاستلام والتقييم", "بعد «لم يتم»"],
+  "receipt.rateTitle": ["تأكيد الاستلام والتقييم", "عنوان التقييم (العميل)"],
+  "receipt.rateTitleFamily": [
+    "تأكيد الاستلام والتقييم",
+    "عنوان التقييم (الأسرة) ({other})",
+  ],
+  "receipt.whatWrong": ["تأكيد الاستلام والتقييم", "سؤال أقل من 5 نجوم"],
+  "receipt.whatWrongHint": ["تأكيد الاستلام والتقييم", "تلميح حقل ما لم يعجبك"],
+  "receipt.whatGood": ["تأكيد الاستلام والتقييم", "سؤال 5 نجوم"],
+  "receipt.whatGoodHint": ["تأكيد الاستلام والتقييم", "تلميح حقل ما أعجبك"],
+  "receipt.send": ["تأكيد الاستلام والتقييم", "زر إرسال التقييم"],
+  "receipt.sending": ["تأكيد الاستلام والتقييم", "أثناء الإرسال"],
+  "receipt.thanks": ["تأكيد الاستلام والتقييم", "بعد إرسال التقييم"],
+  "receipt.msg.customerNotYet": [
+    "تأكيد الاستلام والتقييم",
+    "رسالة «لم يتم» من العميل ({product})",
+  ],
+  "receipt.msg.familyNotYet": [
+    "تأكيد الاستلام والتقييم",
+    "رسالة «لم يتم» من الأسرة ({product})",
+  ],
 };
 
 /** النصوص التي تظهر عنوانًا؛ خيار إخفائها «إخفاء العنوان» وغيرها «إخفاء النص». */
@@ -2835,6 +2879,7 @@ export const siteTextSections: readonly (readonly [
       "رسائل الطلبات",
       "رسائل المحادثات",
       "رسائل الطلب في المحادثة",
+      "تأكيد الاستلام والتقييم",
       "رسائل المندوبين",
       "رسائل مستندات الأسرة",
       "رسائل الأسرة",
