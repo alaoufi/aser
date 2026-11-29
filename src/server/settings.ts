@@ -5,6 +5,7 @@ import type { SessionUser } from "../lib/types";
 import { db, databaseConfigured, transaction } from "./db";
 import { HttpError } from "./security";
 import { can } from "../lib/permissions";
+import { toAsciiDigits } from "../lib/digits";
 import {
   isSiteTextKey,
   siteTextDefaults,
@@ -83,7 +84,8 @@ async function storedSiteTexts() {
         row.key.slice(row.key.indexOf(":") + 1),
       ];
       if (!isSiteTextKey(key)) continue;
-      if (kind === "text") texts[key] = row.value;
+      // الأرقام لاتينية في كل الموقع (قرار المالك 2026-11-29): «١٢٣» المكتوبة في نص معدّل تُعرض «123».
+      if (kind === "text") texts[key] = toAsciiDigits(row.value);
       else if (kind === "hidden") hidden.add(key);
     }
   } catch {

@@ -2216,10 +2216,11 @@ button.food-dish:focus-visible .food-dish-visual {
   flex: 1;
   min-width: 0;
 }
+/* تحت التقييم لا في الزاوية (طلب المالك 2026-11-29): كان يغطي المنطقة والاسم في البطاقات الصغيرة. */
 .product-count-badge {
-  position: absolute;
-  top: 8px;
-  inset-inline-end: 10px;
+  display: inline-block;
+  margin-top: 6px;
+  width: fit-content;
   padding: 2px 9px;
   border-radius: 999px;
   background: var(--olive);

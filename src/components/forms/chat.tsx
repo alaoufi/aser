@@ -105,13 +105,13 @@ type Thread = {
 };
 
 const time = (iso: string) =>
-  new Intl.DateTimeFormat("ar-SA", {
+  new Intl.DateTimeFormat("ar-SA-u-nu-latn", {
     hour: "numeric",
     minute: "2-digit",
     timeZone: "Asia/Riyadh",
   }).format(new Date(iso));
 const day = (iso: string) =>
-  new Intl.DateTimeFormat("ar-SA", {
+  new Intl.DateTimeFormat("ar-SA-u-nu-latn", {
     weekday: "long",
     day: "numeric",
     month: "long",

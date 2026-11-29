@@ -10,11 +10,11 @@ import { identityProps } from "@/lib/brand";
 export const availability = productStatusLabels();
 /** رقم بالأرقام العربية كبقية الموقع. */
 export const countLabel = (n: number) =>
-  new Intl.NumberFormat("ar-SA").format(n);
+  new Intl.NumberFormat("ar-SA-u-nu-latn").format(n);
 export function priceLabel(price: number | null) {
   return price === null
     ? "استفسر عن السعر"
-    : `${new Intl.NumberFormat("ar-SA").format(price)} ر.س`;
+    : `${new Intl.NumberFormat("ar-SA-u-nu-latn").format(price)} ر.س`;
 }
 export function safeUrl(url: string) {
   try {
@@ -139,17 +139,6 @@ export function ProducerCard({ producer: p }: { producer: Producer }) {
           )}
         </div>
       )}
-      {/* بلا شعار: العدد في زاوية البطاقة. ولقارئ الشاشة «{n} منتج» دائمًا. */}
-      {(p.productCount ?? 0) > 0 && (
-        <span
-          className={`product-count-badge${p.logoUrl && safeMediaUrl(p.logoUrl) ? " sr-only" : ""}`}
-        >
-          <T
-            k="count.familyProducts"
-            vars={{ n: countLabel(p.productCount ?? 0) }}
-          />
-        </span>
-      )}
       <div className="producer-card-content">
         <small className="producer-location">
           {p.regionName} · {p.cityName}
@@ -180,6 +169,18 @@ export function ProducerCard({ producer: p }: { producer: Producer }) {
             </span>
           )}
         </div>
+        {/* بلا شعار: العدد تحت التقييم (طلب المالك 2026-11-29: كان في الزاوية يغطي المنطقة والاسم).
+            ولقارئ الشاشة «{n} منتج» دائمًا. */}
+        {(p.productCount ?? 0) > 0 && (
+          <span
+            className={`product-count-badge${p.logoUrl && safeMediaUrl(p.logoUrl) ? " sr-only" : ""}`}
+          >
+            <T
+              k="count.familyProducts"
+              vars={{ n: countLabel(p.productCount ?? 0) }}
+            />
+          </span>
+        )}
       </div>
       <span className="producer-card-arrow" aria-hidden="true">
         ←

@@ -15,6 +15,7 @@ import { SaveToast } from "@/components/public/save-toast";
 import { MessageAlert, MessagesLink } from "@/components/public/message-alert";
 import { FamilyWelcome } from "@/components/public/family-welcome";
 import { StarDefs } from "@/components/public/stars";
+import { LatinDigits } from "@/components/public/latin-digits";
 import { SITE_VERSION } from "@/lib/version";
 import { FamilyStatusChip } from "@/components/forms/family-status";
 import "./fonts.css";
@@ -204,6 +205,7 @@ export default async function RootLayout({
         />
         <SiteTextsProvider texts={texts}>
           <StarDefs />
+          <LatinDigits />
           <JsonLd
             data={{
               "@context": "https://schema.org",
@@ -477,7 +479,9 @@ export default async function RootLayout({
                           <T k={label} />
                         </dt>
                         <dd>
-                          {new Intl.NumberFormat("ar-SA").format(activity[key])}
+                          {new Intl.NumberFormat("ar-SA-u-nu-latn").format(
+                            activity[key],
+                          )}
                         </dd>
                       </div>
                     ))}
