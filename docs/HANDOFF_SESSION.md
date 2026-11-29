@@ -11,7 +11,7 @@
 
 ## النشر
 
-- **ليس Coolify:** النشر عبر GitHub Actions، والملف `.github/workflows/deploy-production.yml`. يعمل بعد نجاح `CI` على `codex/jdatna-platform` بأمر `deploy-migrate`، ويتصل بالخادم عبر SSH. الأمر يأخذ نسخة احتياطية، ثم يبني، ويطبّق الترحيلات، ويحوّل، ويفحص الصحة، ويرجع تلقائيًا إن فشل.
+- **التشغيل في Coolify على Contabo، والنشر يبدأ من GitHub Actions:** الملف `.github/workflows/deploy-production.yml` يعمل بعد نجاح `CI` على `codex/jdatna-platform` بأمر `deploy-migrate`. يتصل بالخادم عبر SSH، فيأخذ نسخة احتياطية، ويبني صورة `jdatna-application:<sha>`، ويطبّق الترحيلات، ويحوّل خدمة جدتنا في Coolify إلى الصورة الجديدة، ويفحص الصحة، ويرجع تلقائيًا إن فشل. التفاصيل في `infra/deploy/README.md` و`docs/COOLIFY.md`، واقرأهما مع `docs/OPERATIONS.md` قبل أي إجراء تشغيلي.
 - **التشغيل اليدوي:** من تبويب Actions، بالأوامر `deploy` و`deploy-migrate` و`rollback` و`status`.
 - **خطوات كل نشر (قواعد المالك):**
   1. افتح طلب دمج من فرع العمل إلى `codex/jdatna-platform`.
