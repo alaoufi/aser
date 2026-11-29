@@ -98,7 +98,12 @@ test.describe("member filters at the top of the page", () => {
     await context.addInitScript(() =>
       sessionStorage.setItem("jdatna:family-welcome", "1"),
     );
-    for (const path of ["/", "/offers"]) {
+    // الرئيسية بلا «اعرض لي» (طلب المالك 2026-11-29)، ولا يضيّقها رابط قديم فيه mine.
+    await page.goto("/?mine=area");
+    await expect(page.getByRole("navigation", { name: "اعرض لي" })).toHaveCount(
+      0,
+    );
+    for (const path of ["/offers"]) {
       await page.goto(path);
       const bar = page.getByRole("navigation", { name: "اعرض لي" });
       // بلا «الكل»: لا اختيار = الكل.

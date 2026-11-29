@@ -14,9 +14,12 @@ type Suggestion = { product: Product; reason: string };
 export function ForYou({
   region,
   labels,
+  exclude = [],
 }: {
   region: string;
   labels: Record<string, string>;
+  /** منتجات معروضة تحت القسم مباشرة في الصفحة نفسها، فلا تتكرر فيه (ملاحظة المالك 2026-11-29). */
+  exclude?: string[];
 }) {
   const { user } = useSession();
   const [items, setItems] = useState<Suggestion[] | null>(null);
@@ -39,7 +42,8 @@ export function ForYou({
       active = false;
     };
   }, [user?.id, region]);
-  if (!user || !items?.length) return null;
+  const shown = (items ?? []).filter((s) => !exclude.includes(s.product.id));
+  if (!user || !shown.length) return null;
   return (
     <section className="section wrap for-you" aria-labelledby="for-you-title">
       <div className="section-heading">
@@ -53,7 +57,7 @@ export function ForYou({
         </p>
       </div>
       <div className="product-grid">
-        {items.map((s) => (
+        {shown.map((s) => (
           <div key={s.product.id} className="for-you-item">
             <span className="for-you-reason">{s.reason}</span>
             <ProductCard product={s.product} labels={labels} />

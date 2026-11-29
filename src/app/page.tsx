@@ -2,7 +2,6 @@ import { REGION_COOKIE } from "@/lib/region-cookie";
 import { pickGateStyle } from "@/lib/gate-styles";
 import { T } from "@/components/site-texts";
 import { productStatusLabels } from "@/lib/site-texts";
-import { MineBar } from "@/components/public/mine-bar";
 import { pageMemberScope } from "@/server/page-member";
 import { AdSlot } from "@/components/public/ad-slot";
 import { identityProps } from "@/lib/brand";
@@ -56,7 +55,8 @@ export default async function Home({
   const saved = jar.get(REGION_COOKIE)?.value ?? "";
   const region =
     [asked ?? saved].find((r) => r && regions.some((x) => x.id === r)) ?? "";
-  const scope = await pageMemberScope(raw.mine);
+  // «اعرض لي» مخفية في الرئيسية (طلب المالك 2026-11-29)، فلا تُطبَّق خياراتها هنا من رابط قديم.
+  const scope = await pageMemberScope(undefined);
   const mine = scope.filters;
   const [
     template,
@@ -150,12 +150,6 @@ export default async function Home({
         texts={texts}
       />
       <section className="home-find wrap" aria-label="وش تطلب">
-        <MineBar
-          inline
-          scope={scope}
-          path="/"
-          query={{ region: asked ?? "" }}
-        />
         <div className="hero-copy">
           <form action="/browse" className="hero-search" autoComplete="off">
             <label>
@@ -329,7 +323,11 @@ export default async function Home({
       </section>
       {/* مقترح لك: للعضو المسجّل، حسب ذوقه (يُحمَّل بعد الصفحة ولا يؤخرها). */}
       <AdSlot placement="home_middle" className="wrap" />
-      <ForYou region={region} labels={productStatusLabels(texts)} />
+      <ForYou
+        region={region}
+        labels={productStatusLabels(texts)}
+        exclude={homeProducts.map((p) => p.id)}
+      />
       {homeProducts.length > 0 && (
         <section className="section wrap" aria-label="جديد المائدة">
           <div className="product-grid">
