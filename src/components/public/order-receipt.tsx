@@ -154,6 +154,19 @@ export function OrderReceipt() {
         </p>
         {note ? (
           <p className="order-receipt-note" role="status">
+            {/* علامة نجاح تُرسم مع نقاط ذهبية (نمطا Copy Button وLike Burst من UI Moments، MIT). */}
+            <span className="order-receipt-check" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="44" height="44">
+                <circle cx="12" cy="12" r="10.5" />
+                <path d="M7 12.5l3.2 3.2L17 9" />
+              </svg>
+              {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+                <i
+                  key={i}
+                  style={{ "--a": `${i * 45}deg` } as React.CSSProperties}
+                />
+              ))}
+            </span>
             {note}
           </p>
         ) : !item.confirmedAt ? (

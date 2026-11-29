@@ -3154,7 +3154,13 @@ sr-only. ينطبق على القوائم الجديدة أيضًا. لا تست
 - **البيانات:** جدول جانبي `order_receipts` (ترحيل 085)، بلا أعمدة جديدة على `order_requests`.
 - **الكود والنصوص:** `src/server/order-receipts.ts` و`/api/me/receipts` و`order-receipt.tsx`. كل النصوص في «نصوص الموقع»، في مجموعة «تأكيد الاستلام والتقييم».
 - **اختبار:** الخادم في `tests/chat-orders.test.ts`، في الملف نفسه عمدًا لأن أعداد ملخص الإدارة مشتركة. والواجهة في `tests/e2e/order-receipt.spec.ts`.
-- **صور:** `docs/screenshots/9.18.2.8/`.
+- **الحركة (بعد مراجعة أدوات الواجهات: Impeccable وUI Moments وReact Bits):** CSS فقط، بلا مكتبة.
+  - دخول النافذة ناعم 220ms (`@starting-style`).
+  - نبضة 180ms للنجمة المختارة.
+  - في الشكر تُرسم علامة صح مع نقاط ذهبية وطوبية 350ms (نمطا Copy Button وLike Burst من UI Moments، MIT).
+  - مع تقليل الحركة: لا تكبير ولا انتشار، ويبقى التلاشي وظهور العلامة.
+  - React Bits PeekRating مرشح للنجوم لاحقًا، لكنه يحتاج مكتبة أيقونات ثانية، فاكتُفي بالنجوم الحالية.
+- **صور:** `docs/screenshots/9.18.2.8/`، ومنها مقطع الحركة `receipt-motion-mobile.gif`.
 - **صوت الإشعار في الخلفية:** الكود يطلبه أصلًا، ولم يتغير.
   - الآيفون: `sound: default` في APNs، و`presentationOptions` فيها `sound`.
   - المتصفح وأندرويد: `silent: false` مع اهتزاز، و`urgency: high`.
