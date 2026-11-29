@@ -31,7 +31,7 @@ export async function publicCategories(region = ""): Promise<Category[]> {
     getCategories(),
     // قسم فيه منتج قابل للطلب (غير «غير متوفر»)، وفي نطاق العميل إن حُدد: منطقته أو يُشحن للمملكة.
     db().query(
-      `SELECT DISTINCT pc.category_id AS id
+      `SELECT pc.category_id AS id,x.id AS product,x.producer_id AS family
        FROM jdatna.product_categories pc
        JOIN jdatna.products x ON x.id=pc.product_id AND x.visible=true AND x.deleted_at IS NULL AND x.status<>'unavailable'
        JOIN jdatna.producer_profiles p ON p.id=x.producer_id AND p.status='approved' AND NOT p.review_only
@@ -43,9 +43,24 @@ export async function publicCategories(region = ""): Promise<Category[]> {
       [region],
     ),
   ]);
-  return visibleCategoryTree(
-    all,
-    used.rows.map((r) => r.id as string),
+  const rows = used.rows as { id: string; product: string; family: string }[];
+  // عدد الأسر والمنتجات على كل قسم (طلب المالك 2026-11-29): القسم وفروعه، بلا تكرار، وبنفس شروط ظهوره.
+  const parentOf = new Map(all.map((c) => [c.id, c.parentId ?? null]));
+  const families = new Map<string, Set<string>>();
+  const products = new Map<string, Set<string>>();
+  for (const r of rows)
+    for (const id of [r.id, parentOf.get(r.id)].filter(Boolean) as string[]) {
+      if (!families.has(id)) families.set(id, new Set());
+      if (!products.has(id)) products.set(id, new Set());
+      families.get(id)!.add(r.family);
+      products.get(id)!.add(r.product);
+    }
+  return visibleCategoryTree(all, [...new Set(rows.map((r) => r.id))]).map(
+    (c) => ({
+      ...c,
+      familyCount: families.get(c.id)?.size ?? 0,
+      productCount: products.get(c.id)?.size ?? 0,
+    }),
   );
 }
 /**

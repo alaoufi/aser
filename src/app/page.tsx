@@ -1,4 +1,6 @@
 import { REGION_COOKIE } from "@/lib/region-cookie";
+import { CategoryIcon } from "@/components/public/category-icon";
+import { fillText } from "@/server/messages";
 import { pickGateStyle } from "@/lib/gate-styles";
 import { T } from "@/components/site-texts";
 import { productStatusLabels } from "@/lib/site-texts";
@@ -269,42 +271,32 @@ export default async function Home({
                 <Link
                   href={`/browse?category=${encodeURIComponent(c.id)}`}
                   key={c.id}
-                  {...categoryIdentity(c.id, c.frame)}
+                  className={`category-tile tone-${i % 4}`}
                 >
-                  <span
-                    className={`category-icon tone-${i % 4}`}
-                    aria-hidden="true"
-                  >
-                    {
-                      [
-                        "♨",
-                        "◉",
-                        "◌",
-                        "♧",
-                        "✿",
-                        "❧",
-                        "⬡",
-                        "◈",
-                        "✺",
-                        "☕",
-                        "☀",
-                        "✧",
-                      ][i % 12]
-                    }
+                  {/* شكل القوس النجدي برسم القسم وعدد أسره ومنتجاته (طلب المالك 2026-11-29). */}
+                  <span className="category-emblem" aria-hidden="true">
+                    <CategoryIcon id={c.id} />
                   </span>
-                  <div className="category-title">
-                    <h3>{c.name}</h3>
-                    {categories.some((child) => child.parentId === c.id) && (
-                      <small>
-                        {categories
-                          .filter((child) => child.parentId === c.id)
-                          .map((child) => child.name)
-                          .join(" · ")}
-                      </small>
-                    )}
-                  </div>
-                  <span className="category-arrow" aria-hidden="true">
-                    ↗
+                  <h3>{c.name}</h3>
+                  {categories.some((child) => child.parentId === c.id) && (
+                    <small className="category-subs">
+                      {categories
+                        .filter((child) => child.parentId === c.id)
+                        .map((child) => child.name)
+                        .join(" · ")}
+                    </small>
+                  )}
+                  <span className="category-counts">
+                    <span>
+                      {fillText(texts["home.cat.families"], {
+                        n: c.familyCount ?? 0,
+                      })}
+                    </span>
+                    <span>
+                      {fillText(texts["home.cat.products"], {
+                        n: c.productCount ?? 0,
+                      })}
+                    </span>
                   </span>
                 </Link>
               ))}
@@ -344,14 +336,4 @@ export default async function Home({
       <AdSlot placement="home_bottom" className="wrap" />
     </>
   );
-}
-
-/** بطاقة القسم بهويته (البرواز) على أرضية الموقع الهادئة. */
-function categoryIdentity(id: string, frame?: string | null) {
-  const p = identityProps(
-    "site",
-    { palette: "c8-4", pattern: "plain", effect: "soft", scale: 2 },
-    { categoryId: id, chosen: frame },
-  );
-  return { className: `category-card ${p.className}`, style: p.style };
 }

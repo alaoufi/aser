@@ -9,6 +9,9 @@ export type Category = {
   hidden?: boolean;
   /** هوية القسم: إطار بطاقات منتجاته. */
   frame?: string | null;
+  /** الواجهة العامة (طلب المالك 2026-11-29): عدد الأسر المنتجة والمنتجات المعروضة فيه وفي فروعه. */
+  familyCount?: number;
+  productCount?: number;
 };
 export type City = {
   id: string;
