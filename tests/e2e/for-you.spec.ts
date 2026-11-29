@@ -123,6 +123,11 @@ test("families see their region demand in the dashboard", async ({ page }) => {
 test("suggestions skip the dishes already shown right below them", async ({
   page,
 }) => {
+  // يضيف طبقًا في قاعدة الاختبار المعزولة؛ يُتخطى في مهمة المتصفح التي بلا قاعدة، كاختبارات القاعدة الأخرى.
+  test.skip(
+    process.env.JDATNA_TEST_DB !== "true" || !process.env.DATABASE_URL,
+    "Requires isolated database",
+  );
   const { Pool } = await import("pg");
   const { randomUUID } = await import("node:crypto");
   const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
