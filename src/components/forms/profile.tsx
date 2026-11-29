@@ -1,6 +1,7 @@
 "use client";
 import { collectIssues, FormIssues, type FormIssue } from "./form-issues";
 import { LocationInput } from "./location-share";
+import { DateParts } from "./date-parts";
 import { categoryLabel } from "@/lib/category-label";
 import { LocationFields } from "@/components/public/location-fields";
 import { useEffect, useRef, useState } from "react";
@@ -99,6 +100,16 @@ export function ProfileForm({
     [deliveryChosen, setDeliveryChosen] = useState<boolean | null>(null);
   // التعهد بالمستندات: للتسجيل الجديد أو لطلب ما زال بانتظار الاعتماد (قرار المالك 2026-11-26).
   const pledgeShown = !profile || profile.status === "pending";
+  // التسجيل (قرار المالك 2026-11-29): «إرفاق مستندات» (الرخصة وتاريخ انتهائها إلزاميان) أو «أحتاج مهلة»
+  // (التعهد بتقديمها خلال 15 يومًا، ولا يُطلب ملف ولا تاريخ).
+  const [docChoice, setDocChoice] = useState<"" | "attach" | "later">("");
+  useEffect(() => {
+    if (!profile) return;
+    setDocChoice(
+      profile.documentId ? "attach" : profile.docs_due_at ? "later" : "",
+    );
+  }, [profile?.documentId, profile?.docs_due_at]);
+  const attaching = !pledgeShown || docChoice === "attach";
   // الأسرة الجديدة: بحسب اختيارها؛ والقائمة: بحسب طرق التسليم المحفوظة.
   const needsLocation = profile
     ? profile.pickup !== false
@@ -179,27 +190,31 @@ export function ProfileForm({
       setError((e as Error).message);
       return;
     }
-    // قرار المالك 2026-11-26: بلا مستند الآن يلزم التعهد بتقديمه خلال 15 يومًا.
-    const file = f.get("file");
-    // «انتهاء الرخصة» إلزامي مع المستند (قرار المالك 2026-11-29).
-    const expiresAt = String(f.get("documentExpiresAt") ?? "") || null;
-    if ((documentId || (file instanceof File && file.size)) && !expiresAt) {
-      setError(tx("license.expiryRequired"));
+    // «أحتاج مهلة» لا يرسل ملفًا ولا تاريخًا؛ «إرفاق مستندات» يلزم الملف وتاريخ انتهاء الرخصة.
+    const later = pledgeShown && docChoice === "later";
+    const rawFile = f.get("file");
+    const file = later ? null : rawFile;
+    const hasFile = file instanceof File && file.size > 0;
+    const expiresAt = later
+      ? null
+      : String(f.get("documentExpiresAt") ?? "") || null;
+    if (pledgeShown && !docChoice) {
+      setError(tx("docs.choose"));
       return;
     }
-    if (
-      pledgeShown &&
-      !documentId &&
-      !(file instanceof File && file.size) &&
-      f.get("pledge") !== "on"
-    ) {
-      setError(tx("pledge.required"));
+    if (pledgeShown && docChoice === "attach" && !documentId && !hasFile) {
+      setError(tx("docs.fileRequired"));
+      return;
+    }
+    // «انتهاء الرخصة» إلزامي مع المستند (قرار المالك 2026-11-29).
+    if (!later && (documentId || hasFile) && !expiresAt) {
+      setError(tx("license.expiryRequired"));
       return;
     }
     setBusy(true);
     try {
       let savedDocument = documentId;
-      if (file instanceof File && file.size) {
+      if (hasFile && file instanceof File) {
         if (
           file.size > 10 * 1024 * 1024 ||
           !["application/pdf", "image/jpeg", "image/png"].includes(file.type)
@@ -247,15 +262,14 @@ export function ProfileForm({
               }
             : {}),
           documentType,
-          documentId: savedDocument || null,
-          ...(savedDocument ? { documentExpiresAt: expiresAt } : {}),
-          pledge: f.get("pledge") === "on",
+          documentId: later ? null : savedDocument || null,
+          ...(!later && savedDocument ? { documentExpiresAt: expiresAt } : {}),
+          pledge: later,
         }),
       });
       await load();
       setSuccess(
-        (registration || !profile || profile.status === "pending") &&
-          f.get("pledge") === "on"
+        (registration || !profile || profile.status === "pending") && later
           ? tx("pledge.success")
           : registration || !profile
             ? "تم تسجيل أسرتك بنجاح ✓ طلبك الآن تحت المراجعة، وستظهر حالة الحساب أعلى الصفحة. يمكنك إضافة منتجاتك خلال المراجعة."
@@ -420,59 +434,85 @@ export function ProfileForm({
                 </label>
               </div>
               <fieldset>
-                <legend>المرفقات (اختيارية)</legend>
-                <p className={s.muted}>
-                  أرفق شهادة الأسرة المنتجة أو صورة الهوية الوطنية إن وُجدت،
-                  فذلك يسرّع الاعتماد. يُقبل التسجيل دون مرفق، وتراسلك الإدارة
-                  بالنواقص.
-                </p>
-                <div className={s.grid}>
-                  <label className={s.field}>
-                    نوع المرفق
-                    <select
-                      value={documentType}
-                      onChange={(e) => {
-                        setDocumentType(e.target.value);
-                        setDocumentId("");
-                        uploaded.current = null;
-                      }}
-                    >
-                      {documentTypes.map(([id, label]) => (
-                        <option key={id} value={id}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className={s.field}>
-                    الملف
-                    <input
-                      name="file"
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      disabled={busy}
-                    />
-                    <small>
-                      صورة أو PDF، حتى 10 ميجابايت. تراه الإدارة فقط.
-                    </small>
-                  </label>
-                  {/* «انتهاء الرخصة» إلزامي مع المستند (قرار المالك 2026-11-29). */}
-                  <label className={s.field}>
-                    {tx("license.field")}
-                    <input
-                      name="documentExpiresAt"
-                      type="date"
-                      defaultValue={profile?.documentExpiresAt?.slice(0, 10)}
-                      data-label={tx("license.field")}
-                    />
-                    <small>{tx("license.hint")}</small>
-                  </label>
-                </div>
+                <legend>{tx("docs.legend")}</legend>
                 {pledgeShown && (
-                  <label className={s.pledge}>
-                    <input type="checkbox" name="pledge" />
-                    <span>{tx("pledge.label")}</span>
-                  </label>
+                  <div
+                    className={s.docChoice}
+                    role="radiogroup"
+                    aria-label={tx("docs.legend")}
+                  >
+                    {(
+                      [
+                        ["attach", "docs.attach"],
+                        ["later", "docs.later"],
+                      ] as const
+                    ).map(([id, key]) => (
+                      <label key={id}>
+                        <input
+                          type="radio"
+                          name="docChoice"
+                          value={id}
+                          checked={docChoice === id}
+                          onChange={() => setDocChoice(id)}
+                        />
+                        {tx(key)}
+                      </label>
+                    ))}
+                  </div>
+                )}
+                {pledgeShown && docChoice === "later" && (
+                  <p className={s.notice}>{tx("pledge.label")}</p>
+                )}
+                {attaching && (
+                  <p className={s.muted}>{tx("docs.attachHint")}</p>
+                )}
+                {attaching && (
+                  <div className={s.grid}>
+                    <label className={s.field}>
+                      نوع المرفق
+                      <select
+                        value={documentType}
+                        onChange={(e) => {
+                          setDocumentType(e.target.value);
+                          setDocumentId("");
+                          uploaded.current = null;
+                        }}
+                      >
+                        {documentTypes.map(([id, label]) => (
+                          <option key={id} value={id}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className={s.field}>
+                      الملف
+                      <input
+                        name="file"
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        disabled={busy}
+                        required={pledgeShown && !documentId}
+                        data-label={tx("docs.fileLabel")}
+                        data-reason={tx("docs.fileRequired")}
+                      />
+                      <small>
+                        صورة أو PDF، حتى 10 ميجابايت. تراه الإدارة فقط.
+                      </small>
+                    </label>
+                    {/* «انتهاء الرخصة» إلزامي مع المستند (قرار المالك 2026-11-29). */}
+                    <div className={s.field}>
+                      <DateParts
+                        name="documentExpiresAt"
+                        label={tx("license.field")}
+                        required={pledgeShown}
+                        defaultValue={profile?.documentExpiresAt}
+                        fromYear={new Date().getFullYear() - 1}
+                        toYear={new Date().getFullYear() + 15}
+                      />
+                      <small>{tx("license.hint")}</small>
+                    </div>
+                  </div>
                 )}
               </fieldset>
               {documentId && (

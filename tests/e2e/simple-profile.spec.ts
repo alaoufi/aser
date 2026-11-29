@@ -111,11 +111,22 @@ test("family saves only basic fields in one form and retries without reuploading
     "readonly",
     "",
   );
-  // المرفق اختياري (شهادة أو صورة الهوية)، والتسجيل يُقبل دونه.
-  await expect(page.locator("input[name=file]")).not.toHaveAttribute(
+  // المستندات: «إرفاق مستندات» أو «أحتاج مهلة» (قرار المالك 2026-11-29)؛ الملف يظهر بالإرفاق.
+  await expect(page.locator("input[name=file]")).toHaveCount(0);
+  await page.getByRole("radio", { name: "إرفاق مستندات" }).check();
+  await expect(page.locator("input[name=file]")).toHaveAttribute(
     "required",
     "",
   );
+  // تاريخ الانتهاء بثلاث قوائم: يوم … شهر … سنة.
+  const expiry = page.getByRole("group", { name: "تاريخ انتهاء الرخصة" });
+  await expiry.getByRole("combobox", { name: "اليوم" }).selectOption("31");
+  await expiry.getByRole("combobox", { name: "الشهر" }).selectOption("6");
+  await expiry.getByRole("combobox", { name: "السنة" }).selectOption("2030");
+  // ٣١ يونيو غير موجود: تنبيه، ثم التصحيح إلى ٣٠.
+  await expect(expiry).toContainText("هذا التاريخ غير موجود");
+  await expiry.getByRole("combobox", { name: "اليوم" }).selectOption("30");
+  await expect(expiry).not.toContainText("هذا التاريخ غير موجود");
   await expect(
     page.getByRole("combobox", { name: "نوع المرفق", exact: true }),
   ).toHaveValue("producer_certificate");
@@ -145,15 +156,6 @@ test("family saves only basic fields in one form and retries without reuploading
   );
   expect(uploads).toBe(0);
   await page.getByRole("checkbox", { name: "منتجات غذائية أخرى" }).check();
-  // «انتهاء الرخصة» إلزامي مع المستند (قرار المالك 2026-11-29)، ويُرفض الحفظ قبل الرفع.
-  await page
-    .getByRole("button", { name: "حفظ وإرسال للمراجعة", exact: true })
-    .click();
-  await expect(page.locator("main").getByRole("alert")).toHaveText(
-    "اكتب تاريخ انتهاء الرخصة مع المستند.",
-  );
-  expect(uploads).toBe(0);
-  await page.getByLabel("تاريخ انتهاء الرخصة").fill("2030-06-30");
   await page
     .getByRole("button", { name: "حفظ وإرسال للمراجعة", exact: true })
     .click();
@@ -368,13 +370,28 @@ test("registering without a document needs the 15-day pledge, and the family wai
     exact: true,
   });
   await save.click();
-  // لا مستند ولا تعهد: رسالة واضحة ولا إرسال.
+  // لا اختيار: رسالة واضحة ولا إرسال.
   await expect(
-    page.getByText("ارفع المستند الآن، أو اختر التعهد بتقديمه خلال 15 يومًا."),
+    page.getByText("اختر: «إرفاق مستندات» أو «أحتاج مهلة»."),
   ).toBeVisible();
   expect(posted).toBeUndefined();
-  const pledge = page.getByRole("checkbox", { name: /أتعهد بتقديم المستندات/ });
-  await pledge.check();
+  // «إرفاق مستندات» بلا ملف: يُطلب الملف.
+  await page.getByRole("radio", { name: "إرفاق مستندات" }).check();
+  await expect(
+    page.getByRole("group", { name: "تاريخ انتهاء الرخصة" }),
+  ).toBeVisible();
+  await save.click();
+  const missing = page.locator("main").getByRole("alert");
+  await expect(missing).toContainText("ملف المستند");
+  await expect(missing).toContainText("تاريخ انتهاء الرخصة");
+  expect(posted).toBeUndefined();
+  // «أحتاج مهلة»: يختفي الملف وتاريخ الانتهاء، ويظهر نص التعهد بالمهلة.
+  await page.getByRole("radio", { name: "أحتاج مهلة" }).check();
+  await expect(
+    page.getByRole("group", { name: "تاريخ انتهاء الرخصة" }),
+  ).toHaveCount(0);
+  await expect(page.locator("input[name=file]")).toHaveCount(0);
+  await expect(page.getByText(/أتعهد بتقديم المستندات الرسمية/)).toBeVisible();
   await page.screenshot({
     path: "test-results/family-pledge.png",
     fullPage: true,
@@ -382,6 +399,7 @@ test("registering without a document needs the 15-day pledge, and the family wai
   await save.click();
   await expect.poll(() => posted?.pledge).toBe(true);
   expect(posted.documentId).toBeNull();
+  expect(posted.documentExpiresAt).toBeUndefined();
   await expect(page.getByText(/تظهر أسرتك للعملاء بعد موافقتها/)).toBeVisible();
   // لا موعد قبل موافقة الإدارة.
   await expect(

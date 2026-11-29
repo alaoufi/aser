@@ -1942,3 +1942,55 @@
   accent-color: var(--rust, #a75035);
   opacity: 0.7;
 }
+
+/* تسجيل الأسرة: «إرفاق مستندات» أو «أحتاج مهلة» (قرار المالك 2026-11-29). */
+.docChoice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.docChoice label {
+  align-items: center;
+  background: var(--surface, #fffdf8);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  font-weight: 700;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+}
+.docChoice label:has(input:checked) {
+  border-color: var(--olive);
+  box-shadow: inset 0 0 0 1px var(--olive);
+}
+
+/* التاريخ بثلاث قوائم: يوم … شهر … سنة (طلب المالك 2026-11-29). */
+.dateParts {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+.dateParts legend {
+  font-weight: 700;
+  margin-bottom: 6px;
+  padding: 0;
+}
+.dateParts > div {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(64px, 0.8fr) minmax(0, 1.6fr) minmax(76px, 1fr);
+}
+.dateParts select {
+  min-height: 44px;
+  min-width: 0;
+  width: 100%;
+}
+.dateParts small[role="alert"] {
+  color: var(--rust);
+  display: block;
+  margin-top: 6px;
+}

@@ -28,6 +28,7 @@ import { AdminDocuments } from "./admin-documents";
 import { APPROVALS_CHANGED } from "@/components/admin/admin-frame";
 import { AdminCouriers } from "./courier";
 import { ApprovalAlertsAdmin } from "@/components/admin/approval-alerts";
+import { DateParts } from "./date-parts";
 import { ContractsAdmin } from "./subscriptions";
 import { SecurityLog } from "./security-log";
 import { BackupsAdmin } from "./backups-admin";
@@ -144,14 +145,13 @@ function LicenseExpiry({
       </p>
       <Message error={error} success={done} />
       <div className={s.actions}>
-        <label className={s.inlineField}>
-          {tx("license.field")}
-          <input
-            type="date"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-          />
-        </label>
+        <DateParts
+          label={tx("license.field")}
+          defaultValue={producer.documentExpiresAt}
+          onChange={setValue}
+          fromYear={new Date().getFullYear() - 5}
+          toYear={new Date().getFullYear() + 15}
+        />
         <button
           type="button"
           className={s.button}

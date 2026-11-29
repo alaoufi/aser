@@ -453,9 +453,16 @@ test("admin writes or fixes a family's license expiry from its details", async (
   const row = page.locator(`#family-row-${id}`);
   await page.getByLabel("خيارات مطبخ ام معاذ").click();
   await row.getByRole("button", { name: "تفاصيل", exact: true }).click();
-  const box = row.getByRole("group", { name: "انتهاء الرخصة" });
+  const box = row.getByRole("group", { name: "انتهاء الرخصة", exact: true });
   await expect(box).toContainText("تحتاج تجديد: انتهت في 2020-05-01.");
-  await box.getByLabel("تاريخ انتهاء الرخصة").fill("2031-03-15");
+  // التاريخ بثلاث قوائم: يوم … شهر … سنة.
+  const date = box.getByRole("group", { name: "تاريخ انتهاء الرخصة" });
+  await expect(date.getByRole("combobox", { name: "السنة" })).toHaveValue(
+    "2020",
+  );
+  await date.getByRole("combobox", { name: "اليوم" }).selectOption("15");
+  await date.getByRole("combobox", { name: "الشهر" }).selectOption("3");
+  await date.getByRole("combobox", { name: "السنة" }).selectOption("2031");
   await box.getByRole("button", { name: "حفظ التاريخ" }).click();
   await expect(box).toContainText("تم حفظ تاريخ انتهاء الرخصة.");
   expect(sent).toEqual({ expiresAt: "2031-03-15" });
