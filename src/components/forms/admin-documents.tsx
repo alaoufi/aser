@@ -24,7 +24,7 @@ const kb = (n: number) =>
     ? `${(n / 1024 / 1024).toFixed(1)} م.ب`
     : `${Math.max(1, Math.round(n / 1024))} ك.ب`;
 const day = (v: string) =>
-  new Date(v).toLocaleDateString("ar-SA-u-ca-gregory", {
+  new Date(v).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", {
     day: "numeric",
     month: "short",
     year: "numeric",

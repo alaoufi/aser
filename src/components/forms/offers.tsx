@@ -397,8 +397,8 @@ export function Offers({
             </p>
             <p>
               {o.endsAt
-                ? `من ${new Date(o.startsAt).toLocaleString("ar-SA")} إلى ${new Date(o.endsAt).toLocaleString("ar-SA")}`
-                : `من ${new Date(o.startsAt).toLocaleString("ar-SA")} · دائم`}
+                ? `من ${new Date(o.startsAt).toLocaleString("ar-SA-u-nu-latn")} إلى ${new Date(o.endsAt).toLocaleString("ar-SA-u-nu-latn")}`
+                : `من ${new Date(o.startsAt).toLocaleString("ar-SA-u-nu-latn")} · دائم`}
             </p>
             {manage ? (
               <>

@@ -10,11 +10,11 @@ import { identityProps } from "@/lib/brand";
 export const availability = productStatusLabels();
 /** رقم بالأرقام العربية كبقية الموقع. */
 export const countLabel = (n: number) =>
-  new Intl.NumberFormat("ar-SA").format(n);
+  new Intl.NumberFormat("ar-SA-u-nu-latn").format(n);
 export function priceLabel(price: number | null) {
   return price === null
     ? "استفسر عن السعر"
-    : `${new Intl.NumberFormat("ar-SA").format(price)} ر.س`;
+    : `${new Intl.NumberFormat("ar-SA-u-nu-latn").format(price)} ر.س`;
 }
 export function safeUrl(url: string) {
   try {

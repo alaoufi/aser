@@ -612,7 +612,7 @@ type MySubscription = {
 };
 
 const dayName = (day: string) =>
-  new Intl.DateTimeFormat("ar-SA-u-ca-gregory", {
+  new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", {
     weekday: "long",
     day: "numeric",
     month: "long",

@@ -477,7 +477,9 @@ export default async function RootLayout({
                           <T k={label} />
                         </dt>
                         <dd>
-                          {new Intl.NumberFormat("ar-SA").format(activity[key])}
+                          {new Intl.NumberFormat("ar-SA-u-nu-latn").format(
+                            activity[key],
+                          )}
                         </dd>
                       </div>
                     ))}

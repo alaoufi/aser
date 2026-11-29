@@ -1089,7 +1089,9 @@ export function OrdersAdmin() {
             <p>
               {o.quantity} · {meals[o.meal] ?? o.meal} · من{" "}
               <bdi>{o.startDate}</bdi> · أُرسل{" "}
-              <bdi>{new Date(o.createdAt).toLocaleString("ar-SA")}</bdi>
+              <bdi>
+                {new Date(o.createdAt).toLocaleString("ar-SA-u-nu-latn")}
+              </bdi>
             </p>
           </article>
         ))
@@ -1606,7 +1608,7 @@ export function StoreReviewAdmin() {
             <p>
               وضع المراجعة:{" "}
               {d.until
-                ? `مفتوح حتى ${new Date(d.until).toLocaleString("ar-SA")}`
+                ? `مفتوح حتى ${new Date(d.until).toLocaleString("ar-SA-u-nu-latn")}`
                 : "مغلق"}
             </p>
             <p className={s.muted}>
@@ -1801,7 +1803,7 @@ export function SuggestionsAdmin() {
               </>
             )}{" "}
             ·{" "}
-            {new Intl.DateTimeFormat("ar-SA", {
+            {new Intl.DateTimeFormat("ar-SA-u-nu-latn", {
               dateStyle: "medium",
               timeStyle: "short",
               timeZone: "Asia/Riyadh",

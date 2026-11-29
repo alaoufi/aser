@@ -77,7 +77,7 @@ function PlateButton({ plate }: { plate: Plate }) {
               n: plate.orders ?? 0,
             })}
           >
-            {new Intl.NumberFormat("ar-SA").format(plate.orders ?? 0)}
+            {new Intl.NumberFormat("ar-SA-u-nu-latn").format(plate.orders ?? 0)}
           </span>
         )}
       </span>
@@ -91,7 +91,7 @@ function EmptyPlate({ at }: { at: number }) {
     <span className="food-dish is-empty" aria-hidden="true">
       <span className="food-dish-visual">
         <span className="food-slot-no">
-          {new Intl.NumberFormat("ar-SA").format(at + 1)}
+          {new Intl.NumberFormat("ar-SA-u-nu-latn").format(at + 1)}
         </span>
       </span>
     </span>
