@@ -268,12 +268,12 @@ export default async function Home({
                   (a.id === "13" || a.id === "14" ? -1 : 0) -
                   (b.id === "13" || b.id === "14" ? -1 : 0),
               )
-              .map((c, i) => ({ c, ident: categoryIdentity(c.id, i), i }))
-              .map(({ c, ident, i }) => (
+              .map((c, i) => ({ c, ident: categoryIdentity(c.id, i) }))
+              .map(({ c, ident }) => (
                 <Link
                   href={`/browse?category=${encodeURIComponent(c.id)}`}
                   key={c.id}
-                  className={`category-tile tone-${i % 4} shape-${ident.shape} motif-${ident.motif}`}
+                  className={`category-tile shape-${ident.shape} motif-${ident.motif}`}
                   style={
                     {
                       "--id-tone": ident.tone,
@@ -281,7 +281,7 @@ export default async function Home({
                     } as React.CSSProperties
                   }
                 >
-                  {/* شكل القوس النجدي برسم القسم وعدد أسره ومنتجاته (طلب المالك 2026-11-29). */}
+                  {/* هوية القسم: لونه وشكله النجدي وزخرفة السدو (طلب المالك 2026-11-29، البديل C). */}
                   <span className="category-emblem" aria-hidden="true">
                     <CategoryIcon id={c.id} />
                   </span>
