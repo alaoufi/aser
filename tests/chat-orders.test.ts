@@ -250,3 +250,156 @@ test(
     }
   },
 );
+
+// في الملف نفسه عمدًا: يُتمّ طلبًا، فلو عمل بالتوازي لغيّر أعداد ملخص الإدارة في الاختبار السابق.
+/**
+ * تأكيد الاستلام والتقييم (قرار المالك 2026-11-29): بعد اتفاق الطلب في المحادثة يُسأل العميل والأسرة
+ * «هل تم إنجاز الطلب؟» 3 أيام. «لم يتم» يُبقي السؤال ويُبلغ الطرف الآخر (مرة كل 6 ساعات)،
+ * و«تم» يفتح التقييم، ويختفي السؤال بعد التقييم. قاعدة اختبار معزولة فقط.
+ */
+test(
+  "after an agreed order both sides are asked until done, «not yet» tells the other side, and rating closes it",
+  { skip: process.env.JDATNA_TEST_DB !== "true" },
+  async () => {
+    const { db } = await import("../src/server/db");
+    const push = await import("../src/server/push");
+    const { startConversation } = await import("../src/server/chat");
+    const co = await import("../src/server/chat-orders");
+    const r = await import("../src/server/order-receipts");
+    const { rate } = await import("../src/server/ratings");
+    const pool = db();
+    assert.match(
+      (await pool.query("SELECT current_database() AS n")).rows[0].n,
+      /^jdatna_test_/,
+    );
+    push.setPushTransport(async () => {});
+    const tag = randomUUID().slice(0, 8);
+    const mk = (role: "customer" | "producer", name: string) =>
+      ({
+        id: randomUUID(),
+        name,
+        phone:
+          "+9665" + String(Math.floor(Math.random() * 1e8)).padStart(8, "0"),
+        role,
+      }) as unknown as import("../src/lib/types").SessionUser;
+    const customer = mk("customer", "عميل الاستلام");
+    const family = mk("producer", "أسرة الاستلام");
+    const outsider = mk("customer", "غريب");
+    const familyId = randomUUID();
+    const product = randomUUID();
+    try {
+      for (const u of [customer, family, outsider])
+        await pool.query(
+          "INSERT INTO jdatna.users(id,name,phone,role,phone_verified_at) VALUES($1,$2,$3,$4,now())",
+          [u.id, u.name, u.phone, u.role],
+        );
+      const city = (
+        await pool.query(
+          "SELECT id FROM jdatna.cities WHERE id !~ '^[0-9a-f]{8}-' LIMIT 1",
+        )
+      ).rows[0].id;
+      await pool.query(
+        "INSERT INTO jdatna.producer_profiles(id,user_id,slug,name,city_id,phone,status) VALUES($1,$2,$3,'أسرة الاستلام',$4,$5,'approved')",
+        [familyId, family.id, `rc-${tag}`, city, family.phone],
+      );
+      await pool.query(
+        "INSERT INTO jdatna.products(id,producer_id,name,description,unit,status,visible,price) VALUES($1,$2,'جريش','وصف','صحن','available',true,30)",
+        [product, familyId],
+      );
+      const { id } = await startConversation(customer, {
+        producer: `rc-${tag}`,
+      });
+      const made = await co.createChatOrder(customer, id, {
+        productId: product,
+        quantity: 1,
+      });
+      const orderId = made.orders[0].id;
+      // قبل الاتفاق لا سؤال.
+      assert.deepEqual(await r.pendingReceipts(customer), []);
+      await co.actOnChatOrder(family, id, { orderId, action: "complete" });
+      // بعد الاتفاق: العميل والأسرة يُسألان، والغريب لا.
+      const [c] = await r.pendingReceipts(customer);
+      assert.equal(c.orderId, orderId);
+      assert.equal(c.side, "customer");
+      assert.equal(c.confirmedAt, null);
+      assert.equal(c.otherName, "أسرة الاستلام");
+      assert.deepEqual(
+        c.rate.map((x) => x.kind),
+        ["family", "product"],
+      );
+      const [f] = await r.pendingReceipts(family);
+      assert.equal(f.side, "family");
+      assert.deepEqual(f.rate, [{ kind: "member", target: customer.id }]);
+      assert.deepEqual(await r.pendingReceipts(outsider), []);
+      await assert.rejects(r.answerReceipt(outsider, { orderId, done: true }), {
+        status: 404,
+      });
+      // «لم يتم» من العميل: رسالة واحدة للأسرة، والثانية خلال 6 ساعات لا تكرر الرسالة.
+      const count = async () =>
+        Number(
+          (
+            await pool.query(
+              "SELECT count(*) AS n FROM jdatna.messages WHERE conversation_id=$1 AND body LIKE '⏳%'",
+              [id],
+            )
+          ).rows[0].n,
+        );
+      await r.answerReceipt(customer, { orderId, done: false });
+      assert.equal(await count(), 1);
+      await r.answerReceipt(customer, { orderId, done: false });
+      assert.equal(await count(), 1);
+      assert.equal((await r.pendingReceipts(customer))[0].confirmedAt, null);
+      // «تم»: يبقى التقييم، وبعده يختفي السؤال.
+      const done = await r.answerReceipt(customer, { orderId, done: true });
+      assert.ok(done.confirmedAt);
+      assert.ok((await r.pendingReceipts(customer))[0].confirmedAt);
+      for (const x of done.rate)
+        await rate(customer, {
+          kind: x.kind,
+          target: x.target,
+          stars: 3,
+          comment: "تأخر التسليم",
+          oath: true,
+        });
+      assert.deepEqual(await r.pendingReceipts(customer), []);
+      // الأسرة ما زالت تُسأل حتى تؤكد وتقيّم.
+      assert.equal((await r.pendingReceipts(family)).length, 1);
+      // بعد 3 أيام من الاتفاق لا سؤال.
+      await pool.query(
+        "UPDATE jdatna.chat_orders SET completed_at=now()-interval '4 days' WHERE order_id=$1",
+        [orderId],
+      );
+      assert.deepEqual(await r.pendingReceipts(family), []);
+    } finally {
+      await pool.query(
+        "DELETE FROM jdatna.ratings WHERE rater_id=ANY($1::uuid[])",
+        [[customer.id, family.id]],
+      );
+      await pool.query(
+        "DELETE FROM jdatna.messages WHERE conversation_id IN (SELECT id FROM jdatna.conversations WHERE producer_id=$1)",
+        [familyId],
+      );
+      await pool.query(
+        "DELETE FROM jdatna.order_requests WHERE producer_id=$1",
+        [familyId],
+      );
+      await pool.query(
+        "DELETE FROM jdatna.conversations WHERE producer_id=$1",
+        [familyId],
+      );
+      await pool.query("DELETE FROM jdatna.products WHERE producer_id=$1", [
+        familyId,
+      ]);
+      await pool.query("DELETE FROM jdatna.producer_profiles WHERE id=$1", [
+        familyId,
+      ]);
+      await pool.query(
+        "DELETE FROM jdatna.notifications WHERE user_id=ANY($1::uuid[])",
+        [[customer.id, family.id, outsider.id]],
+      );
+      await pool.query("DELETE FROM jdatna.users WHERE id=ANY($1::uuid[])", [
+        [customer.id, family.id, outsider.id],
+      ]);
+    }
+  },
+);

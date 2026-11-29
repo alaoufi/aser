@@ -277,7 +277,7 @@ a.ft-dish:focus-visible .ft-plate {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: clamp(10px, 2.6cqw, 14px);
+  font-size: clamp(12px, 2.6cqw, 14px);
   font-weight: 600;
   text-shadow: 0 1px 2px #00000050;
 }
@@ -331,4 +331,41 @@ a.ft-dish:focus-visible .ft-plate {
   display: block;
   width: fit-content;
   margin: 8px auto 0;
+}
+
+/* 9.18.2.6 (اختيار المالك B): زر «مائدة الأسرة» في صفحة المنتج يكبر ويصير المائدة في صفحة الأسرة.
+   الاسم family-table على الزر ثم على المائدة (family-table-link.tsx)، والمتصفح يحرّك بينهما.
+   تشويش خفيف في منتصف الحركة يخفي تمدّد الصورة. والمتصفح الذي لا يدعمها ينتقل كما كان. */
+::view-transition-group(family-table) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-image-pair(family-table) {
+  animation-name: family-table-morph;
+}
+@keyframes family-table-morph {
+  35% {
+    filter: blur(3px);
+  }
+}
+::view-transition {
+  pointer-events: none;
+}
+/* تقليل الحركة: لا انتقال مكاني ولا تشويش؛ الزر يختفي والمائدة تظهر بتلاشٍ هادئ في مكانها. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+  }
+  ::view-transition-image-pair(family-table) {
+    animation: none;
+  }
+  ::view-transition-old(family-table) {
+    animation: none;
+    opacity: 0;
+  }
+  ::view-transition-new(family-table),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 200ms !important;
+  }
 }

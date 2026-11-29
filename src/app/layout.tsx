@@ -14,6 +14,7 @@ import { InviteClipboard } from "@/components/public/invite-clipboard";
 import { SaveToast } from "@/components/public/save-toast";
 import { MessageAlert, MessagesLink } from "@/components/public/message-alert";
 import { FamilyWelcome } from "@/components/public/family-welcome";
+import { OrderReceipt } from "@/components/public/order-receipt";
 import { StarDefs } from "@/components/public/stars";
 import { LatinDigits } from "@/components/public/latin-digits";
 import { SITE_VERSION } from "@/lib/version";
@@ -30,6 +31,7 @@ import "./najdi.css";
 import "./palettes.css";
 import "./family-table.css";
 import "./type-scale.css";
+import "./motion.css";
 import {
   APP_STORE_URL,
   PLAY_STORE_URL,
@@ -357,6 +359,7 @@ export default async function RootLayout({
           <SaveToast />
           <SiteOnly>
             <FamilyWelcome texts={texts} />
+            <OrderReceipt />
             <OrderAlert />
             <PushChime />
             <MessageAlert />
