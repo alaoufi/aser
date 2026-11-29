@@ -3525,3 +3525,113 @@ article[id^="family-"]:focus {
     animation: none;
   }
 }
+
+/* «هل تم إنجاز الطلب؟» و«قيّم طلبك» (قرار المالك 2026-11-29، order-receipt.tsx): نافذة بأسلوب ترحيب الأسرة. */
+.order-receipt {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  width: min(92vw, 420px);
+  max-width: min(92vw, 420px);
+}
+.order-receipt::backdrop {
+  background: #2e1d1266;
+  backdrop-filter: blur(2px);
+}
+.order-receipt-card {
+  position: relative;
+  padding: 26px 22px 20px;
+  border-radius: 18px;
+  text-align: center;
+  color: var(--ink);
+  background: linear-gradient(160deg, var(--surface), var(--cream));
+  border: 1px solid #d6b98d;
+  box-shadow: 0 22px 30px #2e1d1240;
+}
+.order-receipt h2 {
+  margin: 4px 0 14px;
+  font-family: var(--display);
+  font-size: 22px;
+}
+.order-receipt-item {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+.order-receipt-close {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  font-size: 24px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.order-receipt-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.order-receipt-actions .button,
+.order-receipt form > .button {
+  min-height: 48px;
+  font-size: 17px;
+}
+.order-receipt form > .button {
+  width: 100%;
+}
+.order-receipt-stars {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.order-receipt-stars label {
+  cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+}
+.order-receipt-stars input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.order-receipt-stars label:has(input:focus-visible) {
+  outline: 2px solid var(--rust);
+  border-radius: 8px;
+}
+.order-receipt-why {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  text-align: start;
+  font-weight: 700;
+}
+.order-receipt-why textarea {
+  width: 100%;
+  font: inherit;
+  font-weight: 400;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+}
+.order-receipt .rating-oath {
+  margin-bottom: 12px;
+  text-align: start;
+}
+.order-receipt-note {
+  margin: 14px 0 4px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.order-receipt-error {
+  margin: 10px 0 0;
+  color: var(--rust);
+}

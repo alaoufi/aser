@@ -1,0 +1,131 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * «هل تم إنجاز الطلب؟» ثم «قيّم طلبك» (قرار المالك 2026-11-29). الواجهة وحدها بردود محاكاة، فلا
+ * كتابة في أي قاعدة. والخادم يختبره tests/chat-orders.test.ts.
+ */
+const customer = {
+  id: "rc",
+  name: "عميل",
+  phone: "+966500000091",
+  role: "customer",
+};
+const pending = {
+  orderId: "11111111-1111-4111-8111-111111111111",
+  conversationId: "22222222-2222-4222-8222-222222222222",
+  productName: "جريش",
+  otherName: "مطبخ أم سعد",
+  side: "customer",
+  confirmedAt: null as string | null,
+  rate: [
+    { kind: "family", target: "33333333-3333-4333-8333-333333333333" },
+    { kind: "product", target: "44444444-4444-4444-8444-444444444444" },
+  ],
+};
+
+async function mock(page: Page) {
+  const sent: { receipts: unknown[]; ratings: unknown[] } = {
+    receipts: [],
+    ratings: [],
+  };
+  await page.route("**/api/session", (r) =>
+    r.fulfill({ json: { user: customer, registrationOpen: true } }),
+  );
+  await page.route("**/api/me/receipts", (r) => {
+    if (r.request().method() === "POST") {
+      const body = r.request().postDataJSON();
+      sent.receipts.push(body);
+      return r.fulfill({
+        json: {
+          ...pending,
+          confirmedAt: body.done ? new Date().toISOString() : null,
+        },
+      });
+    }
+    return r.fulfill({ json: { items: [pending] } });
+  });
+  await page.route("**/api/ratings**", (r) => {
+    if (r.request().method() === "PUT") {
+      sent.ratings.push(r.request().postDataJSON());
+      return r.fulfill({ json: { average: 3, count: 1 } });
+    }
+    return r.fulfill({
+      json: {
+        average: null,
+        count: 0,
+        mine: null,
+        canRate: true,
+        oath: "أقسم أني تعاملت فعلًا",
+      },
+    });
+  });
+  return sent;
+}
+
+test("done → rate below 5 asks what went wrong → saved for family and product", async ({
+  page,
+}, info) => {
+  const sent = await mock(page);
+  await page.goto("/");
+  const dialog = page.getByRole("dialog", { name: "هل تم إنجاز الطلب؟" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("جريش · مطبخ أم سعد");
+  await page.screenshot({
+    path: `test-results/receipt-ask-${info.project.name}.png`,
+  });
+  await dialog.getByRole("button", { name: "تم", exact: true }).click();
+  const rateBox = page.getByRole("dialog", { name: "قيّم طلبك" });
+  await expect(rateBox).toBeVisible();
+  // 5 نجوم: لا سؤال. أقل: «ما الذي لم يعجبك؟» وهو مطلوب.
+  await rateBox.locator("label").filter({ hasText: "5 / 5" }).click();
+  await expect(rateBox.getByText("ما الذي لم يعجبك؟")).toHaveCount(0);
+  await rateBox.locator("label").filter({ hasText: "3 / 5" }).click();
+  const why = rateBox.getByRole("textbox", { name: "ما الذي لم يعجبك؟" });
+  await expect(why).toBeVisible();
+  await rateBox.getByRole("checkbox").check();
+  await page.screenshot({
+    path: `test-results/receipt-rate-${info.project.name}.png`,
+  });
+  await rateBox.getByRole("button", { name: "إرسال التقييم" }).click();
+  // الحقل مطلوب: لا إرسال قبل كتابة السبب.
+  expect(sent.ratings).toHaveLength(0);
+  await why.fill("تأخر التسليم");
+  await rateBox.getByRole("button", { name: "إرسال التقييم" }).click();
+  await expect(page.getByRole("status")).toContainText("شكرًا لتقييمك");
+  expect(sent.receipts).toEqual([{ orderId: pending.orderId, done: true }]);
+  expect(sent.ratings).toEqual([
+    {
+      kind: "family",
+      target: pending.rate[0].target,
+      stars: 3,
+      comment: "تأخر التسليم",
+      oath: true,
+    },
+    {
+      kind: "product",
+      target: pending.rate[1].target,
+      stars: 3,
+      comment: "تأخر التسليم",
+      oath: true,
+    },
+  ]);
+  await expect(rateBox).toBeHidden();
+});
+
+test("not yet keeps the question for the next visit, and it shows once per visit", async ({
+  page,
+}) => {
+  const sent = await mock(page);
+  await page.goto("/");
+  const dialog = page.getByRole("dialog", { name: "هل تم إنجاز الطلب؟" });
+  await dialog.getByRole("button", { name: "لم يتم" }).click();
+  await expect(page.getByRole("status")).toContainText("سنسألك مرة أخرى");
+  expect(sent.receipts).toEqual([{ orderId: pending.orderId, done: false }]);
+  await expect(dialog).toBeHidden();
+  // التنقل في الزيارة نفسها لا يعيد السؤال.
+  await page.goto("/guide");
+  await page.waitForTimeout(800);
+  await expect(
+    page.getByRole("dialog", { name: "هل تم إنجاز الطلب؟" }),
+  ).toHaveCount(0);
+});
