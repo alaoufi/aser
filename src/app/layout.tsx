@@ -30,6 +30,7 @@ import "./najdi.css";
 import "./palettes.css";
 import "./family-table.css";
 import "./type-scale.css";
+import "./motion.css";
 import {
   APP_STORE_URL,
   PLAY_STORE_URL,
