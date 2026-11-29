@@ -1,4 +1,5 @@
 import { T } from "@/components/site-texts";
+import { LicenseBadge } from "./license-badge";
 import Link from "next/link";
 import type { Product, Producer } from "@/lib/types";
 import { productStatusLabels } from "@/lib/site-texts";
@@ -158,6 +159,7 @@ export function ProducerCard({ producer: p }: { producer: Producer }) {
           <p className="producer-description">{p.description}</p>
         )}
         <div className="producer-tags">
+          <LicenseBadge license={p.license} />
           <Stars
             value={p.ratingAverage ?? null}
             count={p.ratingCount ?? 0}

@@ -145,6 +145,15 @@ test("family saves only basic fields in one form and retries without reuploading
   );
   expect(uploads).toBe(0);
   await page.getByRole("checkbox", { name: "منتجات غذائية أخرى" }).check();
+  // «انتهاء الرخصة» إلزامي مع المستند (قرار المالك 2026-11-29)، ويُرفض الحفظ قبل الرفع.
+  await page
+    .getByRole("button", { name: "حفظ وإرسال للمراجعة", exact: true })
+    .click();
+  await expect(page.locator("main").getByRole("alert")).toHaveText(
+    "اكتب تاريخ انتهاء الرخصة مع المستند.",
+  );
+  expect(uploads).toBe(0);
+  await page.getByLabel("تاريخ انتهاء الرخصة").fill("2030-06-30");
   await page
     .getByRole("button", { name: "حفظ وإرسال للمراجعة", exact: true })
     .click();
@@ -181,6 +190,7 @@ test("family saves only basic fields in one form and retries without reuploading
     workLocation: "عنوان عمل خاص لا يظهر للزوار",
     documentType: "producer_certificate",
     documentId: "00000000-0000-4000-8000-000000000002",
+    documentExpiresAt: "2030-06-30",
     pledge: false,
     // طريقة التسليم في التسجيل (قرار المالك 2026-11-27): الافتراضي تسليم مباشر.
     pickup: true,

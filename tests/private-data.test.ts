@@ -165,6 +165,8 @@ test(
           nationalId: "1234567890",
           workLocation: location,
           documentId: docIds[1],
+          // «انتهاء الرخصة» إلزامي مع المستند (قرار المالك 2026-11-29).
+          documentExpiresAt: "2030-01-01",
         }),
         { status: 400 },
       );
@@ -182,6 +184,8 @@ test(
         nationalId: "١٢٣٤٥٦٧٨٩٠",
         workLocation: location,
         categoryIds: ["12"],
+        // «انتهاء الرخصة» إلزامي مع المستند الجديد (قرار المالك 2026-11-29)؛ الحفظ اللاحق بلا التاريخ يبقيه.
+        documentExpiresAt: "2030-01-01",
       });
       producerIds.push(saved.id);
       const own = await ownProfile(users[0]);
@@ -353,6 +357,8 @@ test(
         cityId: city,
         phone: users[1].phone,
         documentId: docIds[1],
+        // «انتهاء الرخصة» إلزامي مع المستند (قرار المالك 2026-11-29).
+        documentExpiresAt: "2030-01-01",
       });
       const legacy = await ownProfile(users[1]);
       assert.equal(legacy.nationalId, null);

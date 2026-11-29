@@ -72,6 +72,8 @@ test(
         phone: user.phone,
         cityId: city,
         documentId: doc,
+        // «انتهاء الرخصة» إلزامي مع المستند (قرار المالك 2026-11-29).
+        documentExpiresAt: "2030-01-01",
         documentType: "other_document",
         nationalId: "1234567890",
         workLocation: "موقع عمل خاص للاختبار",

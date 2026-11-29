@@ -420,3 +420,44 @@ test("the general manager chooses who receives approval notifications and sees t
   expect(posted).toEqual({ id: "b", on: false });
   await expect(approver).not.toBeChecked();
 });
+
+// قرار المالك 2026-11-29: الإدارة تكتب «انتهاء الرخصة» أو تصححه في تفاصيل الأسرة.
+test("admin writes or fixes a family's license expiry from its details", async ({
+  page,
+}) => {
+  await asAdmin(page);
+  const id = "00000000-0000-4000-8000-000000000051";
+  const family: Record<string, unknown> = {
+    id,
+    name: "أم معاذ",
+    tradeName: "مطبخ ام معاذ",
+    ownerName: "أم معاذ",
+    cityName: "المجمعة",
+    status: "approved",
+    verified: true,
+    documentId: "00000000-0000-4000-8000-000000000052",
+    documentType: "producer_certificate",
+    documentExpiresAt: "2020-05-01",
+    adminVerifiedAt: null,
+  };
+  await page.route("**/api/admin/producers**", (r) =>
+    r.fulfill({ json: { producers: [family] } }),
+  );
+  let sent: unknown;
+  await page.route(`**/api/admin/producers/${id}/license`, (r) => {
+    sent = r.request().postDataJSON();
+    family.documentExpiresAt = (sent as { expiresAt: string }).expiresAt;
+    return r.fulfill({ json: sent });
+  });
+  await page.goto("/admin/producers");
+  const row = page.locator(`#family-row-${id}`);
+  await page.getByLabel("خيارات مطبخ ام معاذ").click();
+  await row.getByRole("button", { name: "تفاصيل", exact: true }).click();
+  const box = row.getByRole("group", { name: "انتهاء الرخصة" });
+  await expect(box).toContainText("تحتاج تجديد: انتهت في 2020-05-01.");
+  await box.getByLabel("تاريخ انتهاء الرخصة").fill("2031-03-15");
+  await box.getByRole("button", { name: "حفظ التاريخ" }).click();
+  await expect(box).toContainText("تم حفظ تاريخ انتهاء الرخصة.");
+  expect(sent).toEqual({ expiresAt: "2031-03-15" });
+  await expect(box).toContainText("مرخّصة، سارية حتى 2031-03-15.");
+});

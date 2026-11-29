@@ -62,9 +62,20 @@ export async function getCities(): Promise<City[]> {
     : [...cities];
   return list.sort(compareCities);
 }
+/**
+ * «مرخّصة» / «تحتاج تجديد» (قرار المالك 2026-11-29): من آخر مستند غير مرفوض للأسرة بتاريخ انتهاء.
+ * valid ما دام التاريخ اليوم أو بعده بتوقيت الرياض، وexpired بعده؛ وبلا مستند أو تاريخ: null.
+ */
+export function licenseSql(producer: string) {
+  return `(SELECT CASE WHEN lv.document_expires_at >= (now() AT TIME ZONE 'Asia/Riyadh')::date THEN 'valid' ELSE 'expired' END
+    FROM jdatna.producer_verifications lv WHERE lv.producer_id=${producer} AND lv.document_id IS NOT NULL
+      AND lv.document_type<>'exception' AND lv.decision<>'rejected' AND lv.document_expires_at IS NOT NULL
+    ORDER BY lv.created_at DESC LIMIT 1)`;
+}
 export const producerSelect = `SELECT ${notCookingTodaySql()} AS "notCookingToday",p.id,p.slug,
 (SELECT mu.member_no FROM jdatna.users mu WHERE mu.id=p.user_id) AS "memberNo",COALESCE(p.trade_name,p.name) AS name,p.description,p.city_id AS "cityId",
 c.name AS "cityName",r.name AS "regionName",p.neighborhood,p.verified,(p.admin_verified_at IS NOT NULL) AS "adminVerified",
+${licenseSql("p.id")} AS license,
 ${ratingAverageSql("family", "p.id")} AS "ratingAverage",
 ${ratingCountSql("family", "p.id")} AS "ratingCount",
 (SELECT count(*)::int FROM jdatna.order_requests o WHERE o.producer_id=p.id AND ${countedOrderSql()}) AS "orderCount",

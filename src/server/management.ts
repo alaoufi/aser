@@ -425,6 +425,16 @@ async function saveProfileRecord(user: SessionUser, input: unknown) {
       Boolean(previous) &&
       (previous.document_id ?? null) === (value.documentId ?? null) &&
       (previous.document_type ?? null) === (value.documentType ?? null);
+    // «انتهاء الرخصة» إلزامي مع كل مستند جديد (قرار المالك 2026-11-29)، ومنه «مرخّصة» أو «تحتاج تجديد».
+    if (
+      value.documentId &&
+      !sameDocument &&
+      value.documentType !== "exception" &&
+      !value.documentExpiresAt
+    )
+      throw new HttpError(400, await msg("license.expiryRequired"), {
+        field: "documentExpiresAt",
+      });
     // قرار المالك 2026-11-24: الأسرة المعتمدة تبقى ظاهرة بتعديلاتها العادية (الوصف، الجوال، الحي،
     // طرق التسليم...). تغيير الاسم التجاري أو مستند الأهلية فقط يعيدها «بانتظار الاعتماد».
     // كانت كل تعديلات الملف تعيدها للمراجعة فتختفي من الموقع حتى يعيد المشرف اعتمادها.
@@ -1406,4 +1416,36 @@ export async function producerDocsAction(
     docsHiddenAt: result.docsHiddenAt,
     hidden: result.hidden,
   };
+}
+
+/**
+ * الإدارة تكتب «انتهاء الرخصة» أو تصححه (قرار المالك 2026-11-29): على آخر مستند للأسرة.
+ * منه تظهر «مرخّصة» ما دامت سارية، و«تحتاج تجديد» بعد انتهائها.
+ */
+export async function setLicenseExpiry(user: SessionUser, input: unknown) {
+  if (!canAny(user, "producers", "approvals"))
+    throw new HttpError(403, "لا تملك صلاحية الأسر المنتجة");
+  const value = z
+    .object({ producerId: z.uuid(), expiresAt: z.iso.date().nullable() })
+    .strict()
+    .parse(input);
+  return transaction(async (client) => {
+    const row = (
+      await client.query(
+        `SELECT id FROM jdatna.producer_verifications WHERE producer_id=$1 AND document_id IS NOT NULL
+           AND document_type<>'exception' ORDER BY created_at DESC LIMIT 1 FOR UPDATE`,
+        [value.producerId],
+      )
+    ).rows[0] as { id: string } | undefined;
+    if (!row) throw new HttpError(404, await msg("license.noDocument"));
+    await client.query(
+      "UPDATE jdatna.producer_verifications SET document_expires_at=$2 WHERE id=$1",
+      [row.id, value.expiresAt],
+    );
+    await client.query(
+      "INSERT INTO jdatna.admin_audit_logs(id,actor_id,action,target_id,details) VALUES($1,$2,'producer.license',$3,$4)",
+      [randomUUID(), user.id, value.producerId, JSON.stringify(value)],
+    );
+    return value;
+  });
 }

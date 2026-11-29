@@ -147,6 +147,8 @@ test(
       const p1b = await saveProfile(pledged, {
         ...form(pledged, name1),
         documentId: doc,
+        // «انتهاء الرخصة» إلزامي مع المستند (قرار المالك 2026-11-29).
+        documentExpiresAt: "2030-01-01",
       });
       assert.equal(p1b.status, "approved", "المستند لا يُخفي الأسرة");
       assert.ok(await reached("مستند أسرة للمراجعة", name1));
@@ -155,6 +157,8 @@ test(
       const renamed = await saveProfile(pledged, {
         ...form(pledged, `${name1} الجديد`),
         documentId: doc,
+        // «انتهاء الرخصة» إلزامي مع المستند (قرار المالك 2026-11-29).
+        documentExpiresAt: "2030-01-01",
         pledge: true,
       });
       assert.equal(renamed.status, "pending");
@@ -280,6 +284,8 @@ test(
       const back = await saveProfile(late, {
         ...form(late, name3),
         documentId: doc3,
+        // «انتهاء الرخصة» إلزامي مع المستند (قرار المالك 2026-11-29).
+        documentExpiresAt: "2030-01-01",
       });
       assert.equal(back.status, "approved");
       assert.deepEqual((await state()).sort(), original.sort());

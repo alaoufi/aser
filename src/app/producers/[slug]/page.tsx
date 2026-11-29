@@ -1,4 +1,5 @@
 import { T } from "@/components/site-texts";
+import { LicenseBadge } from "@/components/public/license-badge";
 import { productStatusLabels } from "@/lib/site-texts";
 import { AdSlot } from "@/components/public/ad-slot";
 import { identityProps } from "@/lib/brand";
@@ -186,6 +187,7 @@ export default async function ProducerDetail({
                   {texts["family.verifiedBadge"]} ✓
                 </span>
               )}
+              <LicenseBadge license={p.license} />
             </h1>
             <p className="view-count">
               <span aria-hidden="true">🍲</span> {productsLabel(shown)}

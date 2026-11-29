@@ -173,7 +173,6 @@ export function ProfileForm({
           neighborhood: f.get("neighborhood"),
           whatsapp: f.get("whatsapp"),
           documentNumber: f.get("documentNumber") || null,
-          documentExpiresAt: f.get("documentExpiresAt") || null,
         };
       }
     } catch (e) {
@@ -182,6 +181,12 @@ export function ProfileForm({
     }
     // قرار المالك 2026-11-26: بلا مستند الآن يلزم التعهد بتقديمه خلال 15 يومًا.
     const file = f.get("file");
+    // «انتهاء الرخصة» إلزامي مع المستند (قرار المالك 2026-11-29).
+    const expiresAt = String(f.get("documentExpiresAt") ?? "") || null;
+    if ((documentId || (file instanceof File && file.size)) && !expiresAt) {
+      setError(tx("license.expiryRequired"));
+      return;
+    }
     if (
       pledgeShown &&
       !documentId &&
@@ -243,6 +248,7 @@ export function ProfileForm({
             : {}),
           documentType,
           documentId: savedDocument || null,
+          ...(savedDocument ? { documentExpiresAt: expiresAt } : {}),
           pledge: f.get("pledge") === "on",
         }),
       });
@@ -450,6 +456,17 @@ export function ProfileForm({
                       صورة أو PDF، حتى 10 ميجابايت. تراه الإدارة فقط.
                     </small>
                   </label>
+                  {/* «انتهاء الرخصة» إلزامي مع المستند (قرار المالك 2026-11-29). */}
+                  <label className={s.field}>
+                    {tx("license.field")}
+                    <input
+                      name="documentExpiresAt"
+                      type="date"
+                      defaultValue={profile?.documentExpiresAt?.slice(0, 10)}
+                      data-label={tx("license.field")}
+                    />
+                    <small>{tx("license.hint")}</small>
+                  </label>
                 </div>
                 {pledgeShown && (
                   <label className={s.pledge}>
@@ -560,17 +577,6 @@ export function ProfileForm({
                           name="documentNumber"
                           maxLength={100}
                           defaultValue={profile?.documentNumber}
-                        />
-                      </label>
-                      <label className={s.field}>
-                        تاريخ انتهاء المستند (إن وجد)
-                        <input
-                          name="documentExpiresAt"
-                          type="date"
-                          defaultValue={profile?.documentExpiresAt?.slice(
-                            0,
-                            10,
-                          )}
                         />
                       </label>
                       <label className={s.field}>
