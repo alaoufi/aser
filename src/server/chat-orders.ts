@@ -85,7 +85,11 @@ export async function chatOrders(user: SessionUser, id: string) {
   const receipts = new Map(
     (await pendingReceipts(user)).map((p) => [
       p.orderId,
-      p.confirmedAt ? ("rate" as const) : ("confirm" as const),
+      p.waiting
+        ? ("waiting" as const)
+        : p.confirmedAt
+          ? ("rate" as const)
+          : ("confirm" as const),
     ]),
   );
   const orders = rows.map((o) => ({

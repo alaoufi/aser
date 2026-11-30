@@ -29,7 +29,7 @@ type Order = {
   cancelUntil: string | null;
   actions: Action[];
   /** بعد الاتفاق: ما ينتظر هذا الطرف (تأكيد الاستلام أو التقييم). */
-  receipt?: "confirm" | "rate" | null;
+  receipt?: "confirm" | "rate" | "waiting" | null;
 };
 type Product = { id: string; name: string; unit: string; price: number | null };
 type Data = {
@@ -177,14 +177,15 @@ export function ChatOrders({
                     : tx("chatOrder.otherAsks")}
                 </p>
               )}
-              {x.receipt && (
+              {x.receipt === "waiting" && (
+                <p className={`${o.hint} ${o.receipt}`}>
+                  {tx("chatOrder.receiptWaiting")}
+                </p>
+              )}
+              {(x.receipt === "confirm" || x.receipt === "rate") && (
                 <div className={o.receipt}>
                   {x.receipt === "confirm" && (
-                    <p className={o.hint}>
-                      {data.side === "customer"
-                        ? tx("chatOrder.receiptHint")
-                        : tx("chatOrder.receiptHintFamily")}
-                    </p>
+                    <p className={o.hint}>{tx("chatOrder.receiptHint")}</p>
                   )}
                   <button
                     type="button"
@@ -195,11 +196,11 @@ export function ChatOrders({
                       )
                     }
                   >
-                    {x.receipt === "rate"
-                      ? tx("chatOrder.receiptRate")
+                    {x.receipt === "confirm"
+                      ? tx("chatOrder.receiptConfirm")
                       : data.side === "customer"
-                        ? tx("chatOrder.receiptConfirm")
-                        : tx("chatOrder.receiptConfirmFamily")}
+                        ? tx("chatOrder.receiptRate")
+                        : tx("chatOrder.receiptRateFamily")}
                   </button>
                 </div>
               )}

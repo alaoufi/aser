@@ -19,6 +19,7 @@ test.describe("order receipt in chat", () => {
   const conversation = randomUUID();
   const order = randomUUID();
   const token = randomBytes(32).toString("hex");
+  const familyToken = randomBytes(32).toString("hex");
   const phone = () =>
     "+9665" + String(Math.floor(Math.random() * 1e8)).padStart(8, "0");
 
@@ -65,12 +66,17 @@ test.describe("order receipt in chat", () => {
       "INSERT INTO jdatna.sessions(token_hash,user_id,expires_at) VALUES(encode(sha256(convert_to($1,'UTF8')),'hex'),$2,now()+interval '1 hour')",
       [token, customer],
     );
+    await pool.query(
+      "INSERT INTO jdatna.sessions(token_hash,user_id,expires_at) VALUES(encode(sha256(convert_to($1,'UTF8')),'hex'),$2,now()+interval '1 hour')",
+      [familyToken, familyUser],
+    );
   });
   test.afterAll(async () => {
     if (!pool) return;
-    await pool.query("DELETE FROM jdatna.sessions WHERE user_id=$1", [
-      customer,
-    ]);
+    await pool.query(
+      "DELETE FROM jdatna.sessions WHERE user_id=ANY($1::uuid[])",
+      [[customer, familyUser]],
+    );
     await pool.query("DELETE FROM jdatna.ratings WHERE order_id=$1", [order]);
     await pool.query(
       "DELETE FROM jdatna.notifications WHERE user_id=ANY($1::uuid[])",
@@ -116,6 +122,43 @@ test.describe("order receipt in chat", () => {
     await dialog.getByRole("button", { name: "نعم، استلمته" }).click();
     await expect(
       dialog.getByRole("heading", { name: "قيّم طلبك" }),
+    ).toBeVisible();
+  });
+
+  test("the family waits for the customer's receipt before rating", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await pool.query("DELETE FROM jdatna.ratings WHERE order_id=$1", [order]);
+    await pool.query("DELETE FROM jdatna.order_receipts WHERE order_id=$1", [
+      order,
+    ]);
+    await context.addCookies([
+      { name: "jdatna_session", value: familyToken, url: baseURL },
+    ]);
+    await context.addInitScript(() =>
+      sessionStorage.setItem("jdatna:push-later", "1"),
+    );
+    await page.goto(`/messages?c=${conversation}`);
+    await expect(
+      page.getByText("بانتظار تأكيد العميل للاستلام، وبعده تقيّم تعاملك معه."),
+    ).toBeVisible();
+    await expect(page.locator("dialog.order-receipt[open]")).toHaveCount(0);
+    // بعد تأكيد العميل: «قيّم العميل» يفتح التقييم مباشرة.
+    await pool.query(
+      "INSERT INTO jdatna.order_receipts(order_id,user_id,confirmed_at) VALUES($1,$2,now())",
+      [order, customer],
+    );
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+    if (await page.locator("dialog.order-receipt[open]").count())
+      await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "⭐ قيّم العميل" }).click();
+    await expect(
+      page
+        .locator("dialog.order-receipt")
+        .getByRole("heading", { name: /قيّم تعاملك مع/ }),
     ).toBeVisible();
   });
 });

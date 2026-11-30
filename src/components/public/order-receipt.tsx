@@ -22,7 +22,8 @@ const dismissed = (): string[] => {
  * و5 نجوم «ما الذي أعجبك؟» (اختياري).
  * «لم يتم» يؤجل السؤال إلى اليوم التالي ويُبلغ الطرف الآخر. كل النصوص من «نصوص الموقع».
  * تحديث 2026-11-30: يفتح أيضًا من زر بطاقة الطلب في المحادثة (RECEIPT_EVENT)، ومن رابط
- * التذكير اليومي (?receipt=<الطلب>)، ولو كان مؤجلًا أو مغلقًا.
+ * التذكير اليومي (?receipt=<الطلب>)، ولو كان مؤجلًا أو مغلقًا. العميل وحده يؤكد الاستلام، والأسرة
+ * تقيّم العميل بعد تأكيده (المالك 2026-11-30).
  */
 export function OrderReceipt() {
   const { user } = useSession();
@@ -48,7 +49,8 @@ export function OrderReceipt() {
             only
               ? r.items.filter((p) => p.orderId === only)
               : r.items.filter(
-                  (p) => !p.snoozed && !hidden.includes(p.orderId),
+                  (p) =>
+                    !p.snoozed && !p.waiting && !hidden.includes(p.orderId),
                 ),
           );
         })
@@ -204,11 +206,7 @@ export function OrderReceipt() {
           </p>
         ) : !item.confirmedAt ? (
           <>
-            <h2 id="order-receipt-title">
-              {item.side === "customer"
-                ? tx("receipt.title")
-                : tx("receipt.titleFamily")}
-            </h2>
+            <h2 id="order-receipt-title">{tx("receipt.title")}</h2>
             <div className="order-receipt-actions">
               <button
                 type="button"
@@ -218,9 +216,7 @@ export function OrderReceipt() {
                 autoFocus
                 onClick={() => answer(true)}
               >
-                {item.side === "customer"
-                  ? txb("receipt.done")
-                  : txb("receipt.doneFamily")}
+                {txb("receipt.done")}
               </button>
               <button
                 type="button"
@@ -228,9 +224,7 @@ export function OrderReceipt() {
                 disabled={busy}
                 onClick={() => answer(false)}
               >
-                {item.side === "customer"
-                  ? txb("receipt.notYet")
-                  : txb("receipt.notYetFamily")}
+                {txb("receipt.notYet")}
               </button>
             </div>
           </>

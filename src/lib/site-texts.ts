@@ -886,7 +886,8 @@ export const siteTextDefaults = {
   "msg.chat.title": "رسالة جديدة من {name}",
   "chatOrder.msg.new": "🧾 طلب: {product} × {quantity}",
   "chatOrder.msg.note": "ملاحظة: {note}",
-  "chatOrder.msg.complete": "✅ تمت الموافقة وإتمام الطلب: {product}",
+  "chatOrder.msg.complete":
+    "✅ أكّدت الأسرة الموافقة، وتم الاتفاق على الطلب: {product}",
   "chatOrder.msg.decline": "↩️ اعتذرت الأسرة عن الطلب: {product}",
   "chatOrder.msg.cancel": "✖️ أُلغي الطلب: {product}",
   "chatOrder.msg.requestCancel":
@@ -972,10 +973,10 @@ export const siteTextDefaults = {
   "chatOrder.quantity": "الكمية",
   "chatOrder.notes": "ملاحظة (اختياري)",
   "chatOrder.formHint":
-    "يصل الطلب للأسرة في المحادثة، ويُسجَّل منفّذًا عند «موافقة وإتمام».",
-  "chatOrder.send": "إرسال الطلب",
+    "ترسل موافقتك على الطلب للأسرة في المحادثة، ويتم الاتفاق حين تؤكد الأسرة الموافقة.",
+  "chatOrder.send": "موافقة وإرسال الطلب",
   "chatOrder.close": "إغلاق",
-  "chatOrder.complete": "موافقة وإتمام",
+  "chatOrder.complete": "تأكيد الموافقة",
   "chatOrder.decline": "اعتذار",
   "chatOrder.cancel": "إلغاء الطلب",
   "chatOrder.requestCancel": "طلب إلغاء",
@@ -985,14 +986,14 @@ export const siteTextDefaults = {
   "chatOrder.waitingOther": "طلبت الإلغاء، بانتظار موافقة الطرف الآخر.",
   "chatOrder.otherAsks": "الطرف الآخر يطلب إلغاء الطلب.",
   "chatOrder.receiptConfirm": "✅ تأكيد الاستلام والتقييم",
-  "chatOrder.receiptConfirmFamily": "✅ تأكيد التسليم والتقييم",
+  "chatOrder.receiptRateFamily": "⭐ قيّم العميل",
   "chatOrder.receiptRate": "⭐ قيّم الطلب",
   "chatOrder.receiptHint":
     "بعد وصول الطلب أكّد استلامه وقيّمه، وسنذكّرك كل يوم حتى تفعل.",
-  "chatOrder.receiptHintFamily":
-    "بعد التسليم أكّده وقيّم العميل، وسنذكّرك كل يوم حتى تفعل.",
+  "chatOrder.receiptWaiting":
+    "بانتظار تأكيد العميل للاستلام، وبعده تقيّم تعاملك معه.",
   "chatOrder.status.pending": "بانتظار موافقة الأسرة",
-  "chatOrder.status.completed": "منفّذ",
+  "chatOrder.status.completed": "تم الاتفاق",
   "chatOrder.status.cancelRequested": "منفّذ، وطلب إلغاء",
   "chatOrder.status.cancelled": "ملغى",
   "chatOrder.status.declined": "اعتذرت الأسرة",
@@ -1202,12 +1203,9 @@ export const siteTextDefaults = {
   "c.guide.t9": "صفحة",
   "c.guide.t10": "نصيحة:",
   "receipt.title": "هل استلمت طلبك؟",
-  "receipt.titleFamily": "هل سلّمت الطلب؟",
   "receipt.body": "{product} · {other}",
   "receipt.done": "نعم، استلمته",
-  "receipt.doneFamily": "نعم، سلّمته",
   "receipt.notYet": "لم أستلمه بعد",
-  "receipt.notYetFamily": "لم يُسلَّم بعد",
   "receipt.close": "إغلاق",
   "receipt.notYetSaved": "سنذكّرك غدًا، وأبلغنا الطرف الآخر.",
   "receipt.rateTitle": "قيّم طلبك",
@@ -1224,9 +1222,9 @@ export const siteTextDefaults = {
   "receipt.remind.customerTitle": "هل استلمت طلبك؟",
   "receipt.remind.customerBody":
     "{product} من {other}: أكّد الاستلام وقيّم طلبك.",
-  "receipt.remind.familyTitle": "هل سلّمت الطلب؟",
+  "receipt.remind.familyTitle": "قيّم تعاملك مع العميل",
   "receipt.remind.familyBody":
-    "{product} لـ{other}: أكّد التسليم وقيّم تعاملك.",
+    "{other} أكّد استلام {product}. قيّم تعاملك معه.",
   "receipt.remind.rateTitle": "قيّم طلبك",
   "receipt.remind.rateBody": "{product}: رأيك يساعد الأسر والعملاء.",
 } as const;
@@ -2224,7 +2222,7 @@ export const siteTextLabels: Record<
   "chatOrder.formHint": ["الطلب في المحادثة", "شرح تحت النموذج"],
   "chatOrder.send": ["الطلب في المحادثة", "زر الإرسال"],
   "chatOrder.close": ["الطلب في المحادثة", "زر الإغلاق"],
-  "chatOrder.complete": ["الطلب في المحادثة", "زر الأسرة للإتمام"],
+  "chatOrder.complete": ["الطلب في المحادثة", "زر الأسرة لتأكيد الموافقة"],
   "chatOrder.decline": ["الطلب في المحادثة", "زر الأسرة للاعتذار"],
   "chatOrder.cancel": ["الطلب في المحادثة", "زر الإلغاء"],
   "chatOrder.requestCancel": ["الطلب في المحادثة", "زر طلب الإلغاء بعد المهلة"],
@@ -2237,15 +2235,15 @@ export const siteTextLabels: Record<
     "الطلب في المحادثة",
     "زر تأكيد الاستلام (العميل)",
   ],
-  "chatOrder.receiptConfirmFamily": [
+  "chatOrder.receiptRateFamily": [
     "الطلب في المحادثة",
-    "زر تأكيد التسليم (الأسرة)",
+    "زر تقييم العميل (الأسرة)",
   ],
   "chatOrder.receiptRate": ["الطلب في المحادثة", "زر التقييم بعد التأكيد"],
   "chatOrder.receiptHint": ["الطلب في المحادثة", "شرح تأكيد الاستلام (العميل)"],
-  "chatOrder.receiptHintFamily": [
+  "chatOrder.receiptWaiting": [
     "الطلب في المحادثة",
-    "شرح تأكيد التسليم (الأسرة)",
+    "للأسرة قبل تأكيد العميل للاستلام",
   ],
   "chatOrder.status.pending": ["الطلب في المحادثة", "حالة: جديد"],
   "chatOrder.status.completed": ["الطلب في المحادثة", "حالة: منفّذ"],
@@ -2765,16 +2763,10 @@ export const siteTextLabels: Record<
   "ins.waForecastTitle": ["الإحصاءات (لوحة الإدارة)", "واتساب: عنوان التوقع"],
   "ins.waForecast": ["الإحصاءات (لوحة الإدارة)", "واتساب: التوقع"],
   "ins.waTips": ["الإحصاءات (لوحة الإدارة)", "واتساب: عنوان التوصيات"],
-  "receipt.title": ["تأكيد الاستلام والتقييم", "سؤال تأكيد الاستلام (العميل)"],
-  "receipt.titleFamily": [
-    "تأكيد الاستلام والتقييم",
-    "سؤال تأكيد التسليم (الأسرة)",
-  ],
+  "receipt.title": ["تأكيد الاستلام والتقييم", "سؤال تأكيد الاستلام"],
   "receipt.body": ["تأكيد الاستلام والتقييم", "سطر الطلب ({product} {other})"],
-  "receipt.done": ["تأكيد الاستلام والتقييم", "زر «تم» (العميل)"],
-  "receipt.doneFamily": ["تأكيد الاستلام والتقييم", "زر «تم» (الأسرة)"],
-  "receipt.notYet": ["تأكيد الاستلام والتقييم", "زر «لم يتم» (العميل)"],
-  "receipt.notYetFamily": ["تأكيد الاستلام والتقييم", "زر «لم يتم» (الأسرة)"],
+  "receipt.done": ["تأكيد الاستلام والتقييم", "زر «تم»"],
+  "receipt.notYet": ["تأكيد الاستلام والتقييم", "زر «لم يتم»"],
   "receipt.close": ["تأكيد الاستلام والتقييم", "زر الإغلاق (لقارئ الشاشة)"],
   "receipt.notYetSaved": ["تأكيد الاستلام والتقييم", "بعد «لم يتم»"],
   "receipt.rateTitle": ["تأكيد الاستلام والتقييم", "عنوان التقييم (العميل)"],
@@ -2807,11 +2799,11 @@ export const siteTextLabels: Record<
   ],
   "receipt.remind.familyTitle": [
     "تأكيد الاستلام والتقييم",
-    "عنوان التذكير اليومي (الأسرة)",
+    "عنوان تذكير الأسرة بتقييم العميل",
   ],
   "receipt.remind.familyBody": [
     "تأكيد الاستلام والتقييم",
-    "نص التذكير اليومي (الأسرة) ({product} {other})",
+    "نص تذكير الأسرة بتقييم العميل ({product} {other})",
   ],
   "receipt.remind.rateTitle": [
     "تأكيد الاستلام والتقييم",
