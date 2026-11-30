@@ -30,7 +30,12 @@ export default async function CertificatePage({
   if (!c) notFound();
   const t = await getSiteTexts();
   const text = (
-    k: "certificate.title" | "certificate.body" | "certificate.badge",
+    k:
+      | "certificate.title"
+      | "certificate.body"
+      | "certificate.badge"
+      | "certificate.site"
+      | "certificate.download",
   ) => t[k] || siteTextDefaults[k];
   return (
     <div className="wrap page-space">
@@ -40,9 +45,13 @@ export default async function CertificatePage({
         title={text("certificate.title")}
         body={text("certificate.body")}
         badge={text("certificate.badge")}
+        site={t["certificate.site"] ?? siteTextDefaults["certificate.site"]}
       />
       <div className={s.actions}>
-        <PrintButton label="تحميل الشهادة PDF أو طباعتها" />
+        <PrintButton
+          label={text("certificate.download")}
+          fileName={`شهادة تميز - ${c.familyName}`}
+        />
         <ShareButton title={`شهادة أسرة مميزة: ${c.familyName}`} />
         {c.producerSlug && (
           <Link

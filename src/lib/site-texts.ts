@@ -81,6 +81,8 @@ export const siteTextDefaults = {
   "certificate.body":
     "تتقدم إدارة أكلات جدتنا بخالص الشكر والتقدير للأسرة المنتجة المميزة لحصولها على 10 تقييمات كلها 5 نجوم من عملائنا الكرام",
   "certificate.badge": "أسرة مميزة",
+  "certificate.site": "jdtna.sa",
+  "certificate.download": "تحميل الشهادة باسم الأسرة (PDF) أو طباعتها",
   "certificate.announce": "مبروك! حصلت أسرة «{name}» على شهادة تميّز",
   "certificate.announceLink": "عرض الشهادة",
   "certificate.how":
@@ -2597,6 +2599,11 @@ export const siteTextLabels: Record<
   "certificate.title": ["شهادة الأسرة المميزة", "عنوان الشهادة"],
   "certificate.body": ["شهادة الأسرة المميزة", "نص الشهادة"],
   "certificate.badge": ["شهادة الأسرة المميزة", "شارة الأسرة في صفحتها"],
+  "certificate.site": [
+    "شهادة الأسرة المميزة",
+    "رابط الموقع بخط صغير في آخر الشهادة (فارغ: لا يظهر)",
+  ],
+  "certificate.download": ["شهادة الأسرة المميزة", "زر تحميل الشهادة"],
   "certificate.announce": [
     "شهادة الأسرة المميزة",
     "إعلان الرئيسية ({name} مكان اسم الأسرة)",

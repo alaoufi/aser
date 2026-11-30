@@ -64,3 +64,71 @@ test("a family with a certificate opens it from its dashboard", async ({
     card.getByRole("link", { name: "عرض الشهادة وتحميلها" }),
   ).toHaveAttribute("href", `/certificates/${id}`);
 });
+
+/* طلب المالك 2026-11-30: رابط الموقع بخط صغير في آخر الشهادة، والملف المحفوظ باسم الأسرة. */
+test("the certificate ends with the site address and downloads under the family's name", async ({
+  page,
+}) => {
+  test.skip(
+    process.env.JDATNA_TEST_DB !== "true" || !process.env.DATABASE_URL,
+    "Requires isolated database environment",
+  );
+  const { Pool } = await import("pg");
+  const { randomUUID } = await import("node:crypto");
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+  const user = randomUUID();
+  const family = randomUUID();
+  const id = randomUUID();
+  try {
+    expect(
+      (await pool.query("SELECT current_database() AS n")).rows[0].n,
+    ).toMatch(/^jdatna_test_/);
+    const city = (
+      await pool.query(
+        "SELECT id FROM jdatna.cities WHERE id !~ '^[0-9a-f]{8}-' LIMIT 1",
+      )
+    ).rows[0].id;
+    const phone =
+      "+9665" + String(Math.floor(Math.random() * 1e8)).padStart(8, "0");
+    await pool.query(
+      "INSERT INTO jdatna.users(id,name,phone,role,phone_verified_at) VALUES($1,'أسرة',$2,'producer',now())",
+      [user, phone],
+    );
+    await pool.query(
+      "INSERT INTO jdatna.producer_profiles(id,user_id,slug,name,city_id,phone,status) VALUES($1,$2,$3,'أسرة الشهادة',$4,$5,'approved')",
+      [family, user, `cert-${family}`, city, phone],
+    );
+    await pool.query(
+      "INSERT INTO jdatna.certificates(id,producer_id,family_name,ratings_count) VALUES($1,$2,'أسرة الشهادة',10)",
+      [id, family],
+    );
+    await page.goto(`/certificates/${id}`);
+    const art = page.locator("article").first();
+    await expect(art).toContainText("أسرة الشهادة");
+    await expect(art).toContainText("jdtna.sa");
+    // اسم الملف يأخذه المتصفح من عنوان الصفحة وقت الطباعة.
+    await page.evaluate(() => {
+      (window as unknown as { printed: string }).printed = "";
+      window.print = () => {
+        (window as unknown as { printed: string }).printed = document.title;
+      };
+    });
+    await page
+      .getByRole("button", {
+        name: "تحميل الشهادة باسم الأسرة (PDF) أو طباعتها",
+      })
+      .click();
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { printed: string }).printed,
+      ),
+    ).toBe("شهادة تميز - أسرة الشهادة");
+  } finally {
+    await pool.query("DELETE FROM jdatna.certificates WHERE id=$1", [id]);
+    await pool.query("DELETE FROM jdatna.producer_profiles WHERE id=$1", [
+      family,
+    ]);
+    await pool.query("DELETE FROM jdatna.users WHERE id=$1", [user]);
+    await pool.end();
+  }
+});

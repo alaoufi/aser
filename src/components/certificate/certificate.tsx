@@ -63,12 +63,15 @@ export function CertificateArt({
   title,
   body,
   badge,
+  site,
 }: {
   familyName: string;
   issuedAt: string;
   title: string;
   body: string;
   badge: string;
+  /** رابط الموقع بخط صغير في آخر الشهادة (طلب المالك 2026-11-30). */
+  site?: string;
 }) {
   const { gregorian, hijri } = formatDates(issuedAt);
   const rays = Array.from({ length: 32 }, (_, i) => {
@@ -244,6 +247,11 @@ export function CertificateArt({
             <div className={s.line} />
           </div>
         </div>
+        {site && (
+          <p className={s.site} dir="ltr">
+            {site}
+          </p>
+        )}
       </article>
     </div>
   );

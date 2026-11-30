@@ -4466,3 +4466,10 @@ button.mine-seg {
 .product-card.frame-band .badge {
   right: calc(var(--fw) + 3px);
 }
+
+/* زر «عرض الشهادة» في إعلان التميز: قاعدة روابط لاحقة كانت تجعله أحمر مسطّرًا على الزيتي فيصعب
+   قراءته (2026-11-30). */
+:root .certificate-news a {
+  color: #fff;
+  text-decoration: none;
+}
