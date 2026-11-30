@@ -5,6 +5,7 @@ import {
   numberOf,
   parseIntent,
   sameRoot,
+  stem,
   type Intent,
 } from "./arabic-intent";
 
@@ -22,6 +23,17 @@ export type FoodIntent = Intent & {
   search: string;
   /** جملة طلب لا كلمة بحث: فيها وجبة أو عدد أو ميزانية أو وقت أو مكان، أو ثلاث كلمات فأكثر. */
   isRequest: boolean;
+  /** كلمات ذات معنى لم يفهمها الموقع (لا أكلة ولا قسم ولا كلمة لهجة): تُعدّ لـ«كلمات اللهجة». */
+  unknown: string[];
+};
+
+/**
+ * «كلمات اللهجة» من الإدارة (src/server/dialect.ts): المفتاح جذر الكلمة بعد توحيد الإملاء.
+ * meaning: الكلمة تعني أكلة من الدليل (slug) أو قسمًا (id). ignored: كلمة عامة تُتجاهل في البحث.
+ */
+export type DialectWords = {
+  meaning: Map<string, { kind: "dish" | "category"; target: string }>;
+  ignored: Set<string>;
 };
 
 // كلمات لا تحمل معنى الأكلة: الطلب، وحروف الجر، والوقت، والميزانية.
@@ -137,7 +149,8 @@ export function understandFood(
   {
     cities = [],
     categories = [],
-  }: { cities?: City[]; categories?: Category[] } = {},
+    dialect,
+  }: { cities?: City[]; categories?: Category[]; dialect?: DialectWords } = {},
 ): FoodIntent {
   const intent = parseIntent(text);
   const words = intent.words;
@@ -175,24 +188,43 @@ export function understandFood(
       !FILLER.has(wordKey(w)) &&
       !MEAL_WORDS.has(w) &&
       !isNumberish(w) &&
+      !dialect?.ignored.has(stem(w)) &&
       w.length >= 3,
   );
-  const dishes = DISHES.filter((d) =>
-    [d.name, d.search].some((n) =>
+  const dishParts = (d: (typeof DISHES)[number]) =>
+    [d.name, d.search].flatMap((n) =>
       normalizeArabic(n)
         .split(" ")
-        .some(
-          (part) => part.length >= 3 && content.some((w) => sameRoot(w, part)),
-        ),
-    ),
-  );
-  const matchedCategories = categories.filter((c) =>
+        .filter((part) => part.length >= 3),
+    );
+  const categoryParts = (c: Category) =>
     normalizeArabic(c.name)
       .split(" ")
-      .some(
-        (part) => part.length >= 4 && content.some((w) => sameRoot(w, part)),
-      ),
+      .filter((part) => part.length >= 4);
+  // معنى كلمة اللهجة: «مطازيز» ← مرقوق، أو قسم.
+  const meant = content
+    .map((w) => dialect?.meaning.get(stem(w)))
+    .filter((m) => m !== undefined);
+  const dishes = DISHES.filter(
+    (d) =>
+      meant.some((m) => m.kind === "dish" && m.target === d.slug) ||
+      dishParts(d).some((part) => content.some((w) => sameRoot(w, part))),
   );
+  const matchedCategories = categories.filter(
+    (c) =>
+      meant.some((m) => m.kind === "category" && m.target === c.id) ||
+      categoryParts(c).some((part) => content.some((w) => sameRoot(w, part))),
+  );
+  const unknown = content
+    .filter(
+      (w) =>
+        !dialect?.meaning.has(stem(w)) &&
+        !DISHES.some((d) => dishParts(d).some((part) => sameRoot(w, part))) &&
+        !categories.some((c) =>
+          categoryParts(c).some((part) => sameRoot(w, part)),
+        ),
+    )
+    .map(stem);
   const search = dishes.length
     ? dishes.map((d) => d.search).join(" ")
     : matchedCategories.length
@@ -214,6 +246,7 @@ export function understandFood(
     categories: matchedCategories,
     search,
     isRequest,
+    unknown,
   };
 }
 

@@ -30,6 +30,7 @@ import { EmptyState, ProducerCard, ProductCard } from "@/components/public/ui";
 import { understandFood } from "@/lib/food-intent";
 import { UnderstoodRequest } from "@/components/public/understood-request";
 import { getSiteTexts } from "@/server/settings";
+import { dialectWords, learnUnknownWords } from "@/server/dialect";
 // عنوان التبويب يتبع القسم أو الأسرة المنتجة المفتوحة.
 export async function generateMetadata({
   searchParams,
@@ -123,17 +124,21 @@ export default async function Browse({
   // التفاهم: جملة طلب بكلام العميل («أبي غدا لعشرة بالرياض بميزانية 300») تُفهم قبل البحث:
   // الأكلة تصير كلمة البحث، والمكان يصير النطاق. الكلمة الواحدة تبقى بحثًا عاديًا.
   const asked = val("q").trim();
-  const [knownCities, knownCategories] = await Promise.all([
+  const [knownCities, knownCategories, dialect] = await Promise.all([
     getCities(),
     publicCategories(),
+    asked ? dialectWords() : null,
   ]);
   const understood =
     asked && !val("producer") && !val("category")
       ? understandFood(asked, {
           cities: knownCities,
           categories: knownCategories,
+          dialect: dialect ?? undefined,
         })
       : null;
+  // «كلمات اللهجة»: ما لم يُفهم يُعدّ جذورًا فقط للإدارة (لا يؤخر الصفحة ولا يعطلها).
+  if (understood?.unknown.length) void learnUnknownWords(understood.unknown);
   const request = understood?.isRequest ? understood : null;
   const scope = await pageMemberScope(raw.mine);
   const filters = {

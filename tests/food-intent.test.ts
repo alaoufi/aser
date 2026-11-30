@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseIntent } from "../src/lib/arabic-intent";
+import { parseIntent, stem } from "../src/lib/arabic-intent";
 import { describeFood, understandFood } from "../src/lib/food-intent";
 import type { City } from "../src/lib/types";
 
@@ -96,4 +96,40 @@ test("budget phrases and Indic digits", () => {
   assert.equal(parseIntent("تحت 150").budget, 150);
   assert.equal(parseIntent("فطور بكرة الصبح").meal, "breakfast");
   assert.equal(parseIntent("بعد بكرة").when, "after_tomorrow");
+});
+
+// «كلمات اللهجة» (2026-11-30): كلمة تعني أكلة أو قسمًا، وكلمة عامة تُتجاهل، والباقي «لم يُفهم».
+test("dialect words: a word means a dish or a category, general words are ignored", () => {
+  const dialect = {
+    meaning: new Map([
+      [stem("مصابيب"), { kind: "dish" as const, target: "معصوب" }],
+      [stem("حلا"), { kind: "category" as const, target: "sweets" }],
+    ]),
+    ignored: new Set([stem("لذيذ")]),
+  };
+  const categories = [{ id: "sweets", name: "الحلويات", slug: "sweets" }];
+  const i = understandFood("أبي مصابيب لذيذ لعشرة بالرياض", {
+    cities,
+    dialect,
+  });
+  assert.deepEqual(
+    i.dishes.map((d) => d.slug),
+    ["معصوب"],
+  );
+  assert.equal(i.search, "معصوب");
+  assert.deepEqual(i.unknown, []);
+  const sweet = understandFood("ابغى حلا وكعك سمسم", {
+    categories: categories as never,
+    dialect,
+  });
+  assert.deepEqual(
+    sweet.categories.map((c) => c.id),
+    ["sweets"],
+  );
+  // ما لم يُفهم: يُعدّ للإدارة.
+  assert.deepEqual(sweet.unknown, ["كعك", "سمسم"]);
+  // بلا كلمات اللهجة يبقى كما كان.
+  assert.deepEqual(understandFood("أبي مصابيب لعشرة", { cities }).unknown, [
+    "مصابيب",
+  ]);
 });

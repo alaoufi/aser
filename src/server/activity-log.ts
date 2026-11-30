@@ -18,7 +18,7 @@ export const ACTIVITY_GROUPS: Record<
   },
   catalog: {
     label: "المنتجات والأقسام",
-    prefixes: ["product.", "category.", "location.", "coverage."],
+    prefixes: ["product.", "category.", "location.", "coverage.", "dialect."],
   },
   members: { label: "الأعضاء والحسابات", prefixes: ["member.", "account."] },
   reports: { label: "البلاغات", prefixes: ["report."] },
@@ -43,6 +43,7 @@ export const ACTION_LABELS: Record<string, string> = {
   "category.show": "إظهار قسم",
   "location.create": "إضافة موقع",
   "coverage.curate": "تعديل التغطية",
+  "dialect.word": "تعديل كلمة لهجة",
   "member.create": "إضافة عضو",
   "member.access": "تعديل صلاحيات عضو",
   "member.suspend": "إيقاف عضو",
