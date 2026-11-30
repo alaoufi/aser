@@ -2,6 +2,10 @@
 import { useEffect, useState } from "react";
 import { api, useSiteTexts } from "./session";
 import o from "./chat-orders.module.css";
+import {
+  RECEIPT_DONE_EVENT,
+  RECEIPT_EVENT,
+} from "@/components/public/order-receipt-event";
 
 type Action =
   | "complete"
@@ -24,6 +28,8 @@ type Order = {
   cancelRequestedByMe: boolean;
   cancelUntil: string | null;
   actions: Action[];
+  /** بعد الاتفاق: ما ينتظر هذا الطرف (تأكيد الاستلام أو التقييم). */
+  receipt?: "confirm" | "rate" | "waiting" | null;
 };
 type Product = { id: string; name: string; unit: string; price: number | null };
 type Data = {
@@ -63,6 +69,7 @@ export function ChatOrders({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [now, setNow] = useState(() => Date.now());
+  const [receiptTick, setReceiptTick] = useState(0);
   const url = `/api/conversations/${encodeURIComponent(conversationId)}/orders`;
   // biome-ignore lint/correctness/useExhaustiveDependencies: refreshKey يعيد الجلب عند كل رسالة جديدة
   useEffect(() => {
@@ -73,7 +80,13 @@ export function ChatOrders({
     return () => {
       live = false;
     };
-  }, [url, refreshKey]);
+  }, [url, refreshKey, receiptTick]);
+  // بعد التأكيد أو التقييم من النافذة: يُحدَّث زر البطاقة.
+  useEffect(() => {
+    const done = () => setReceiptTick((n) => n + 1);
+    window.addEventListener(RECEIPT_DONE_EVENT, done);
+    return () => window.removeEventListener(RECEIPT_DONE_EVENT, done);
+  }, []);
   // العدّاد التنازلي لمهلة الإلغاء.
   const counting = data?.orders.some(
     (x) => x.cancelUntil && Date.parse(x.cancelUntil) > now,
@@ -163,6 +176,33 @@ export function ChatOrders({
                     ? tx("chatOrder.waitingOther")
                     : tx("chatOrder.otherAsks")}
                 </p>
+              )}
+              {x.receipt === "waiting" && (
+                <p className={`${o.hint} ${o.receipt}`}>
+                  {tx("chatOrder.receiptWaiting")}
+                </p>
+              )}
+              {(x.receipt === "confirm" || x.receipt === "rate") && (
+                <div className={o.receipt}>
+                  {x.receipt === "confirm" && (
+                    <p className={o.hint}>{tx("chatOrder.receiptHint")}</p>
+                  )}
+                  <button
+                    type="button"
+                    className={o.primary}
+                    onClick={() =>
+                      window.dispatchEvent(
+                        new CustomEvent(RECEIPT_EVENT, { detail: x.id }),
+                      )
+                    }
+                  >
+                    {x.receipt === "confirm"
+                      ? tx("chatOrder.receiptConfirm")
+                      : data.side === "customer"
+                        ? tx("chatOrder.receiptRate")
+                        : tx("chatOrder.receiptRateFamily")}
+                  </button>
+                </div>
               )}
               {x.actions.length > 0 && (
                 <div className={o.actions}>

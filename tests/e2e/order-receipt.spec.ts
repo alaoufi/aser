@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * «هل تم إنجاز الطلب؟» ثم «قيّم طلبك» (قرار المالك 2026-11-29). الواجهة وحدها بردود محاكاة، فلا
+ * «هل استلمت طلبك؟» ثم «قيّم طلبك» (قرار المالك 2026-11-29). الواجهة وحدها بردود محاكاة، فلا
  * كتابة في أي قاعدة. والخادم يختبره tests/chat-orders.test.ts.
  */
 const customer = {
@@ -17,6 +17,7 @@ const pending = {
   otherName: "مطبخ أم سعد",
   side: "customer",
   confirmedAt: null as string | null,
+  snoozed: false,
   rate: [
     { kind: "family", target: "33333333-3333-4333-8333-333333333333" },
     { kind: "product", target: "44444444-4444-4444-8444-444444444444" },
@@ -31,18 +32,22 @@ async function mock(page: Page) {
   await page.route("**/api/session", (r) =>
     r.fulfill({ json: { user: customer, registrationOpen: true } }),
   );
+  // «لم أستلمه بعد» يؤجل السؤال: الخادم يعيده بعدها snoozed حتى الغد.
+  let snoozed = false;
   await page.route("**/api/me/receipts", (r) => {
     if (r.request().method() === "POST") {
       const body = r.request().postDataJSON();
       sent.receipts.push(body);
+      snoozed = !body.done;
       return r.fulfill({
         json: {
           ...pending,
+          snoozed,
           confirmedAt: body.done ? new Date().toISOString() : null,
         },
       });
     }
-    return r.fulfill({ json: { items: [pending] } });
+    return r.fulfill({ json: { items: [{ ...pending, snoozed }] } });
   });
   await page.route("**/api/ratings**", (r) => {
     if (r.request().method() === "PUT") {
@@ -67,13 +72,13 @@ test("done → rate below 5 asks what went wrong → saved for family and produc
 }, info) => {
   const sent = await mock(page);
   await page.goto("/");
-  const dialog = page.getByRole("dialog", { name: "هل تم إنجاز الطلب؟" });
+  const dialog = page.getByRole("dialog", { name: "هل استلمت طلبك؟" });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("جريش · مطبخ أم سعد");
   await page.screenshot({
     path: `test-results/receipt-ask-${info.project.name}.png`,
   });
-  await dialog.getByRole("button", { name: "تم", exact: true }).click();
+  await dialog.getByRole("button", { name: "نعم، استلمته" }).click();
   const rateBox = page.getByRole("dialog", { name: "قيّم طلبك" });
   await expect(rateBox).toBeVisible();
   // 5 نجوم: «ما الذي أعجبك؟» اختياري. وأقل: «ما الذي لم يعجبك؟» وهو مطلوب.
@@ -114,21 +119,21 @@ test("done → rate below 5 asks what went wrong → saved for family and produc
   await expect(rateBox).toBeHidden();
 });
 
-test("not yet keeps the question for the next visit, and it shows once per visit", async ({
+test("not yet postpones the question to tomorrow and tells the other side", async ({
   page,
 }) => {
   const sent = await mock(page);
   await page.goto("/");
-  const dialog = page.getByRole("dialog", { name: "هل تم إنجاز الطلب؟" });
-  await dialog.getByRole("button", { name: "لم يتم" }).click();
-  await expect(page.getByRole("status")).toContainText("سنسألك مرة أخرى");
+  const dialog = page.getByRole("dialog", { name: "هل استلمت طلبك؟" });
+  await dialog.getByRole("button", { name: "لم أستلمه بعد" }).click();
+  await expect(page.getByRole("status")).toContainText("سنذكّرك غدًا");
   expect(sent.receipts).toEqual([{ orderId: pending.orderId, done: false }]);
   await expect(dialog).toBeHidden();
-  // التنقل في الزيارة نفسها لا يعيد السؤال.
+  // مؤجل إلى الغد: لا يعود في الصفحات التالية.
   await page.goto("/guide");
   await page.waitForTimeout(800);
   await expect(
-    page.getByRole("dialog", { name: "هل تم إنجاز الطلب؟" }),
+    page.getByRole("dialog", { name: "هل استلمت طلبك؟" }),
   ).toHaveCount(0);
 });
 
@@ -138,8 +143,8 @@ test("five stars opens «what did you like?», optional, and saves the praise", 
   const sent = await mock(page);
   await page.goto("/");
   await page
-    .getByRole("dialog", { name: "هل تم إنجاز الطلب؟" })
-    .getByRole("button", { name: "تم", exact: true })
+    .getByRole("dialog", { name: "هل استلمت طلبك؟" })
+    .getByRole("button", { name: "نعم، استلمته" })
     .click();
   const rateBox = page.getByRole("dialog", { name: "قيّم طلبك" });
   await rateBox.locator("label").filter({ hasText: "5 / 5" }).click();

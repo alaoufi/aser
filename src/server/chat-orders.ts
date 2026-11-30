@@ -80,12 +80,25 @@ export async function chatOrders(user: SessionUser, id: string) {
     cancelRequestedAt: string | null;
   })[];
   const now = Date.now();
+  // ما ينتظر هذا الطرف بعد الاتفاق: تأكيد الاستلام أو التقييم (زر واضح في بطاقة الطلب).
+  const { pendingReceipts } = await import("./order-receipts");
+  const receipts = new Map(
+    (await pendingReceipts(user)).map((p) => [
+      p.orderId,
+      p.waiting
+        ? ("waiting" as const)
+        : p.confirmedAt
+          ? ("rate" as const)
+          : ("confirm" as const),
+    ]),
+  );
   const orders = rows.map((o) => ({
     ...o,
     price: o.price === null ? null : Number(o.price),
     cancelRequestedByMe: o.cancelRequestedBy === user.id,
     cancelRequestedBy: undefined,
     actions: chatOrderActions(o, c.side, user.id, now),
+    receipt: receipts.get(o.id) ?? null,
     cancelUntil:
       o.status === "completed" && o.completedAt
         ? new Date(new Date(o.completedAt).getTime() + CANCEL_WINDOW_MS)

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /**
- * الطلب داخل المحادثة (قرار المالك 2026-11-27): زر «اطلب» للعميل، و«موافقة وإتمام» للأسرة،
+ * الطلب داخل المحادثة (قرار المالك 2026-11-27): زر «اطلب» للعميل، و«تأكيد الموافقة» للأسرة،
  * وعدّاد مهلة الإلغاء (١٠ دقائق)، والإلغاء بالاتفاق بعدها. الخادم مُحاكى؛ منطقه في tests/chat-orders.test.ts.
  */
 const id = "44444444-4444-4444-8444-444444444444";
@@ -94,7 +94,7 @@ test("the customer orders from the chat: product, quantity and a note", async ({
   await bar.getByRole("button", { name: /اطلب من هذه المحادثة/ }).click();
   await bar.getByLabel("الكمية").fill("2");
   await bar.getByLabel("ملاحظة (اختياري)").fill("بدون سمسم");
-  await bar.getByRole("button", { name: "إرسال الطلب" }).click();
+  await bar.getByRole("button", { name: "موافقة وإرسال الطلب" }).click();
   await expect(bar.getByText("كليجا × 2")).toBeVisible();
   await expect(bar.getByText("بانتظار موافقة الأسرة")).toBeVisible();
   await expect(bar.getByRole("button", { name: "إلغاء الطلب" })).toBeVisible();
@@ -145,9 +145,9 @@ test("the family approves and completes, then sees the 10-minute cancel window",
   await page.goto(`/messages?c=${id}`);
   const bar = page.getByRole("region", { name: "الطلبات في هذه المحادثة" });
   await expect(bar.getByRole("button", { name: /اطلب/ })).toHaveCount(0);
-  await bar.getByRole("button", { name: "موافقة وإتمام" }).click();
+  await bar.getByRole("button", { name: "تأكيد الموافقة" }).click();
   expect(action).toEqual({ orderId, action: "complete" });
-  await expect(bar.getByText("منفّذ", { exact: true })).toBeVisible();
+  await expect(bar.getByText("تم الاتفاق", { exact: true })).toBeVisible();
   await expect(bar.getByText(/يمكن الإلغاء خلال (9:5\d|10:00)/)).toBeVisible();
 });
 

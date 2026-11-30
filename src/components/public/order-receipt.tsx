@@ -4,14 +4,26 @@ import { api, useSession } from "@/components/forms/session";
 import { useTx } from "@/components/site-texts";
 import { starPath } from "@/components/public/stars";
 import type { PendingReceipt } from "@/server/order-receipts";
+import { RECEIPT_DONE_EVENT, RECEIPT_EVENT } from "./order-receipt-event";
 
-const SEEN = "jdatna:receipts";
+/** الطلبات التي أغلق المستخدم سؤالها في هذه الجلسة: لا تُعرض منبثقة مرة أخرى حتى الجلسة التالية. */
+const DISMISSED = "jdatna:receipts-dismissed";
+const dismissed = (): string[] => {
+  try {
+    return JSON.parse(sessionStorage.getItem(DISMISSED) || "[]");
+  } catch {
+    return [];
+  }
+};
 
 /**
  * «هل تم إنجاز الطلب؟» (قرار المالك 2026-11-29): بعد اتفاق الطلب يظهر للعميل والأسرة مرة في كل
  * دخول، مدة 3 أيام. «تم» يفتح «قيّم طلبك» مباشرة، وأقل من 5 نجوم يسأل «ما الذي لم يعجبك؟»،
  * و5 نجوم «ما الذي أعجبك؟» (اختياري).
- * «لم يتم» يُبقي السؤال للدخول التالي ويُبلغ الطرف الآخر. كل النصوص من «نصوص الموقع».
+ * «لم يتم» يؤجل السؤال إلى اليوم التالي ويُبلغ الطرف الآخر. كل النصوص من «نصوص الموقع».
+ * تحديث 2026-11-30: يفتح أيضًا من زر بطاقة الطلب في المحادثة (RECEIPT_EVENT)، ومن رابط
+ * التذكير اليومي (?receipt=<الطلب>)، ولو كان مؤجلًا أو مغلقًا. العميل وحده يؤكد الاستلام، والأسرة
+ * تقيّم العميل بعد تأكيده (المالك 2026-11-30).
  */
 export function OrderReceipt() {
   const { user } = useSession();
@@ -29,15 +41,24 @@ export function OrderReceipt() {
 
   useEffect(() => {
     if (!user) return;
-    try {
-      if (sessionStorage.getItem(SEEN) === user.id) return;
-      sessionStorage.setItem(SEEN, user.id);
-    } catch {
-      // بلا تخزين الجلسة: يظهر مرة في هذه الصفحة.
-    }
-    api<{ items: PendingReceipt[] }>("/api/me/receipts")
-      .then((r) => setItems(r.items))
-      .catch(() => null);
+    const load = (only?: string) =>
+      api<{ items: PendingReceipt[] }>("/api/me/receipts")
+        .then((r) => {
+          const hidden = dismissed();
+          setItems(
+            only
+              ? r.items.filter((p) => p.orderId === only)
+              : r.items.filter(
+                  (p) =>
+                    !p.snoozed && !p.waiting && !hidden.includes(p.orderId),
+                ),
+          );
+        })
+        .catch(() => null);
+    load(new URLSearchParams(window.location.search).get("receipt") ?? "");
+    const open = (e: Event) => load(String((e as CustomEvent).detail));
+    window.addEventListener(RECEIPT_EVENT, open);
+    return () => window.removeEventListener(RECEIPT_EVENT, open);
   }, [user]);
 
   // نص القسم من التقييم نفسه، حين يصل إلى خطوة التقييم.
@@ -58,6 +79,7 @@ export function OrderReceipt() {
   }, [item]);
 
   function next() {
+    window.dispatchEvent(new Event(RECEIPT_DONE_EVENT));
     setStars(0);
     setComment("");
     setSworn(false);
@@ -127,6 +149,14 @@ export function OrderReceipt() {
 
   if (!item) return null;
   const close = () => {
+    try {
+      sessionStorage.setItem(
+        DISMISSED,
+        JSON.stringify([...dismissed(), ...items.map((p) => p.orderId)]),
+      );
+    } catch {
+      // بلا تخزين الجلسة: يعود في الصفحة التالية، والزر في المحادثة متاح دائمًا.
+    }
     dialog.current?.close();
     setItems([]);
   };
