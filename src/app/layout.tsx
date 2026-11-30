@@ -62,6 +62,8 @@ import {
 } from "@/lib/seo";
 // القالب يُقرأ عند كل طلب حتى يسري اختيار الإدارة فورًا على كل الصفحات.
 export const dynamic = "force-dynamic";
+/** مستمع فارغ سلبي يكفي ليطبّق Safari على iOS حالة :active عند اللمس. */
+const TOUCH_ACTIVE_SCRIPT = `document.addEventListener("touchstart",function(){},{passive:true})`;
 const siteMetadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
@@ -204,6 +206,11 @@ export default async function RootLayout({
         <script
           // biome-ignore lint/security/noDangerouslySetInnerHtml: نص ثابت من الكود يقرأ اختيار الزائر من جهازه
           dangerouslySetInnerHTML={{ __html: PALETTE_SCRIPT }}
+        />
+        {/* Safari على الآيفون لا يطبّق :active («الختم الذهبي») إلا إن وُجد مستمع touchstart. */}
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: نص ثابت من الكود بلا مدخلات
+          dangerouslySetInnerHTML={{ __html: TOUCH_ACTIVE_SCRIPT }}
         />
         <SiteTextsProvider texts={texts}>
           <StarDefs />
