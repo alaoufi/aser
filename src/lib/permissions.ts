@@ -31,6 +31,7 @@ export const adminPermissions = {
   review: "مراجعة المتاجر",
   invites: "دعوات الأصدقاء",
   certificates: "شهادات التميز",
+  dialect: "كلمات اللهجة",
 } as const;
 export type AdminPermission = keyof typeof adminPermissions;
 export const ADMIN_PERMISSION_IDS = Object.keys(

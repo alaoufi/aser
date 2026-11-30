@@ -237,6 +237,19 @@
   gap: 10px;
   margin: 18px 0 0;
 }
+/* رابط الموقع بخط صغير في آخر الشهادة، تحت شريط السدو (طلب المالك 2026-11-30). */
+.site {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--u) * 34);
+  margin: 0;
+  text-align: center;
+  font-size: calc(var(--u) * 19);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #8a5a14;
+}
 @media print {
   @page {
     size: A4 landscape;

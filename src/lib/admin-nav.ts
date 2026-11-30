@@ -174,6 +174,14 @@ export const NAV_GROUPS: AdminNavGroup[] = [
         perm: "categories",
         data: ["/api/admin/categories", "/api/admin/product-fields"],
       },
+      {
+        // «كلمات اللهجة» لـ«التفاهم»: ما يكتبه العملاء في البحث ولم يفهمه الموقع.
+        to: "/admin/dialect",
+        icon: "dialect",
+        labelKey: "كلمات اللهجة",
+        perm: "dialect",
+        data: ["/api/admin/dialect"],
+      },
     ],
   },
   {
