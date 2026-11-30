@@ -4456,3 +4456,13 @@ button.mine-seg {
   display: inline-block;
   padding-block: 4px;
 }
+
+/* البرواز المزخرف يُرسم شريطًا فوق حافة البطاقة بسماكة --fw: الكتابة والشارة تبدأ بعده لا تحته
+   (بلاغ المالك 2026-11-30: أول حرف من الكلمات كان مختفيًا تحت الشريط). */
+.product-card.frame-band .card-body {
+  padding-inline: calc(var(--fw) + 2px);
+  padding-bottom: calc(var(--fw) + 3px);
+}
+.product-card.frame-band .badge {
+  right: calc(var(--fw) + 3px);
+}
