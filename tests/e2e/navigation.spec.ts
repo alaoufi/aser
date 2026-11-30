@@ -19,7 +19,8 @@ test("mobile navigation closes after selection, same-route selection, outside cl
   await expect(menu).not.toHaveAttribute("open", "");
   await expect(toggle).toBeFocused();
   await toggle.click();
-  await page.locator(".about-ticker-window").click();
+  // الضغط خارج القائمة: هامش الصفحة الفارغ يسارها (الشريط المتحرك صار تحت الرأس فتغطيه القائمة).
+  await page.mouse.click(6, 300);
   await expect(menu).not.toHaveAttribute("open", "");
   // أول القائمة: الألوان والقوالب، ثم مشاركة التطبيق، والرأس بلا أزرارهما (قرار المالك 2026-11-27).
   await expect(page.locator(".site-header > .appearance")).toBeHidden();

@@ -254,9 +254,6 @@ export default async function RootLayout({
             <T k="p.layout.t1" />
           </a>
           <SiteOnly>
-            {texts["ticker.text"] && (
-              <AboutTicker text={texts["ticker.text"]} />
-            )}
             <header className="site-header">
               <Link
                 href="/"
@@ -349,6 +346,11 @@ export default async function RootLayout({
                 }
               />
             </header>
+            {/* الشريط المتحرك بين الرأس وحزام السدو (طلب المالك 2026-11-30): كان أعلى الصفحة تحت
+                شريط حالة الجوال فلا يُقرأ. */}
+            {texts["ticker.text"] && (
+              <AboutTicker text={texts["ticker.text"]} />
+            )}
             <InviteClipboard />
             <PushSetup
               texts={{
