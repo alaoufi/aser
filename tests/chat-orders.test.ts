@@ -344,15 +344,54 @@ test(
             )
           ).rows[0].n,
         );
+      // التذكير اليومي (2026-11-30): لا شيء قبل مرور يوم على الاتفاق، ولا ليلًا.
+      const noon = new Date("2026-11-30T09:00:00Z"); // 12 ظهرًا بالرياض
+      const night = new Date("2026-11-30T21:00:00Z"); // 12 ليلًا بالرياض
+      const reminders = async (u: { id: string }) =>
+        Number(
+          (
+            await pool.query(
+              "SELECT count(*) AS n FROM jdatna.notifications WHERE user_id=$1 AND url LIKE $2",
+              [u.id, `%receipt=${orderId}`],
+            )
+          ).rows[0].n,
+        );
+      await r.remindReceipts(200, noon);
+      assert.equal(await reminders(customer), 0);
+      await pool.query(
+        "UPDATE jdatna.chat_orders SET completed_at=now()-interval '25 hours' WHERE order_id=$1",
+        [orderId],
+      );
+      assert.equal(await r.remindReceipts(200, night), 0);
+      await r.remindReceipts(200, noon);
+      assert.equal(await reminders(customer), 1);
+      assert.equal(await reminders(family), 1);
+      // مرة في اليوم فقط.
+      await r.remindReceipts(200, noon);
+      assert.equal(await reminders(customer), 1);
+      // البطاقة في المحادثة تعرض زر التأكيد لكل طرف.
+      const card = await co.chatOrders(customer, id);
+      assert.equal(card.orders[0].receipt, "confirm");
       await r.answerReceipt(customer, { orderId, done: false });
       assert.equal(await count(), 1);
       await r.answerReceipt(customer, { orderId, done: false });
       assert.equal(await count(), 1);
-      assert.equal((await r.pendingReceipts(customer))[0].confirmedAt, null);
+      const [later] = await r.pendingReceipts(customer);
+      assert.equal(later.confirmedAt, null);
+      // «لم يتم» يؤجل النافذة إلى الغد، والزر في المحادثة باقٍ.
+      assert.equal(later.snoozed, true);
+      assert.equal(
+        (await co.chatOrders(customer, id)).orders[0].receipt,
+        "confirm",
+      );
       // «تم»: يبقى التقييم، وبعده يختفي السؤال.
       const done = await r.answerReceipt(customer, { orderId, done: true });
       assert.ok(done.confirmedAt);
       assert.ok((await r.pendingReceipts(customer))[0].confirmedAt);
+      assert.equal(
+        (await co.chatOrders(customer, id)).orders[0].receipt,
+        "rate",
+      );
       for (const x of done.rate)
         await rate(customer, {
           kind: x.kind,
@@ -362,11 +401,12 @@ test(
           oath: true,
         });
       assert.deepEqual(await r.pendingReceipts(customer), []);
+      assert.equal((await co.chatOrders(customer, id)).orders[0].receipt, null);
       // الأسرة ما زالت تُسأل حتى تؤكد وتقيّم.
       assert.equal((await r.pendingReceipts(family)).length, 1);
-      // بعد 3 أيام من الاتفاق لا سؤال.
+      // بعد 14 يومًا من الاتفاق لا سؤال.
       await pool.query(
-        "UPDATE jdatna.chat_orders SET completed_at=now()-interval '4 days' WHERE order_id=$1",
+        "UPDATE jdatna.chat_orders SET completed_at=now()-interval '15 days' WHERE order_id=$1",
         [orderId],
       );
       assert.deepEqual(await r.pendingReceipts(family), []);

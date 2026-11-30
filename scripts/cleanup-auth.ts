@@ -17,6 +17,12 @@ async function main() {
     const { remindPendingDocuments } = await import("../src/server/management");
     docsReminders = await remindPendingDocuments();
   } catch {}
+  // تذكير يومي بتأكيد الاستلام والتقييم بعد اتفاق الطلب (قرار المالك 2026-11-30).
+  let receiptReminders = 0;
+  try {
+    const { remindReceipts } = await import("../src/server/order-receipts");
+    receiptReminders = await remindReceipts();
+  } catch {}
   // بصمات فتح روابط الدعوة تُحذف بعد يوم (قرار المالك 2026-11-27).
   let inviteClicks = 0;
   try {
@@ -29,6 +35,7 @@ async function main() {
       batchPerTable: batch,
       lateDocuments,
       docsReminders,
+      receiptReminders,
       inviteClicks,
     }),
   );
