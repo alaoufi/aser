@@ -4,9 +4,10 @@
 @media (prefers-reduced-motion: no-preference) {
   /* «تقديم الصحن» (اختيار المالك B من ثلاثة بدائل): البطاقة تكبر قليلًا ويظهر ظلها
      كأنها توضع على المائدة حين تدخل الشاشة. بلا JavaScript، والمتصفح الذي لا يدعم
-     الحركة المرتبطة بالتمرير يعرض البطاقات ثابتة كما كانت. */
+     الحركة المرتبطة بالتمرير يعرض البطاقات ثابتة كما كانت. محصورة في بطاقات المنتجات
+     (مراجعة Impeccable 2026-11-30): بطاقات الأسر والأقسام تبقى ثابتة. */
   @supports (animation-timeline: view()) {
-    :is(.product-card, .producer-card, .category-tile) {
+    .product-card {
       animation: fx-serve 1ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
       animation-range: entry 0% entry 60%;
       animation-timeline: view();
@@ -17,7 +18,8 @@
 @keyframes fx-serve {
   from {
     box-shadow: 0 0 0 rgba(46, 29, 18, 0);
-    opacity: 0;
+    /* تبدأ نصف ظاهرة لا مخفية، فلا يغيب المحتوى إن توقفت الحركة في منتصفها. */
+    opacity: 0.5;
     transform: scale(0.94);
   }
 }
@@ -71,7 +73,8 @@
   }
 }
 
-/* «الختم الذهبي» عند الضغط (اختيار المالك B): ينضغط الزر، وتنتشر حلقة ذهبية حول «اطلب». */
+/* «الختم الذهبي» عند الضغط (اختيار المالك B): ينضغط الزر، وتنتشر حلقة ذهبية حول «اطلب».
+   مستمع touchstart في layout يجعل Safari على الآيفون يطبّق :active. */
 @media (prefers-reduced-motion: no-preference) {
   :is(.button, .bottom-nav-plus-circle, .bottom-nav-item) {
     transition:
@@ -86,5 +89,14 @@
       0 0 0 7px rgb(201 161 74 / 0.45),
       0 4px 12px rgb(56 41 31 / 0.25);
     transform: scale(0.93);
+  }
+}
+
+/* مع تقليل الحركة تبقى الحلقة الذهبية تأكيدًا للضغط، بلا تصغير ولا انتقال. */
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav-plus:active .bottom-nav-plus-circle {
+    box-shadow:
+      0 0 0 7px rgb(201 161 74 / 0.45),
+      0 4px 12px rgb(56 41 31 / 0.25);
   }
 }
