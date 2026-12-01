@@ -89,3 +89,67 @@ test("settings tabs: general links, then edit a value and switch a toggle", asyn
     ),
   ).toBe(true);
 });
+
+/* «الرسائل النصية» (2026-12-01): حساب تقنيات الخاص بالموقع للمدير العام، والمفتاح لا يُعرض. */
+test("the SMS tab saves the site's own sender and API key without showing the key", async ({
+  page,
+}, info) => {
+  await asOwner(page);
+  await page.route("**/api/admin/site-settings", (r) =>
+    r.fulfill({
+      json: {
+        tabs: SETTING_TABS,
+        links: GENERAL_LINKS,
+        settings: Object.entries(SETTINGS).map(([key, d]) => ({ key, ...d })),
+        values: SETTING_DEFAULTS,
+      },
+    }),
+  );
+  let sms = {
+    source: "server",
+    provider: "تقنيات (Taqnyat)",
+    sender: "",
+    tokenHint: "",
+    serverSender: "Jdatna",
+  };
+  const sent: { method: string; body: unknown }[] = [];
+  await page.route("**/api/admin/sms", (r) => {
+    const method = r.request().method();
+    const body = method === "GET" ? null : r.request().postDataJSON();
+    if (method !== "GET") sent.push({ method, body });
+    if (method === "PUT")
+      sms = {
+        ...sms,
+        source: "panel",
+        sender: (body as { sender: string }).sender,
+        tokenHint: "9f3a",
+      };
+    return r.fulfill({ json: method === "POST" ? { sent: true } : sms });
+  });
+  await page.goto("/admin/settings");
+  await page.getByRole("tab", { name: "الرسائل النصية" }).click();
+  await expect(page.getByLabel("اسم المرسل (كما اعتمدته تقنيات)")).toHaveValue(
+    "Jdatna",
+  );
+  await page
+    .getByLabel("مفتاح الواجهة (API)")
+    .fill("tq_secret_key_123456789f3a");
+  await page.getByRole("button", { name: "حفظ الحساب" }).click();
+  await expect(page.getByRole("status")).toContainText("حُفظ حساب الرسائل");
+  expect(sent.at(-1)).toEqual({
+    method: "PUT",
+    body: { sender: "Jdatna", token: "tq_secret_key_123456789f3a" },
+  });
+  await expect(page.getByLabel("مفتاح الواجهة (API)")).toHaveValue("");
+  await expect(page.getByRole("tabpanel")).toContainText("ينتهي بـ 9f3a");
+  await expect(page.getByRole("tabpanel")).not.toContainText(
+    "tq_secret_key_123456789f3a",
+  );
+  await page.getByLabel("جرّب الإرسال إلى جوال").fill("0500000001");
+  await page.getByRole("button", { name: "أرسل رسالة تجربة" }).click();
+  await expect(page.getByRole("status")).toContainText("أُرسلت رسالة التجربة");
+  await page.screenshot({
+    path: `test-results/settings-sms-${info.project.name}.png`,
+    fullPage: true,
+  });
+});
