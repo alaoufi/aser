@@ -80,12 +80,12 @@ test("role destinations use server roles only", () => {
   assert.equal(roleDestination("producer"), "/dashboard");
   assert.equal(roleDestination("customer"), "/orders");
 });
-test("registration SMS has exact requested wording followed by six digits", () => {
+test("registration SMS has the owner's wording with the four-digit code", async () => {
   assert.equal(
-    otpMessage("0427"),
+    await otpMessage("0427"),
     "رمز التحقق الخاص بك هو: 0427\nلا تشارك الرمز مع شخص آخر\ntrbhh.sa",
   );
-  assert.throws(() => otpMessage("123456"));
+  await assert.rejects(otpMessage("123456"));
 });
 test(
   "isolated credentials require one-use fresh OTP, preserve roles, rotate sessions and reject conflicting identities",

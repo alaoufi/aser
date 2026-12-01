@@ -13,7 +13,7 @@ test("registration transport receives exact brand wording and four-digit OTP", a
   let delivered = "";
   await sendSms(
     "+966500000000",
-    otpMessage(createOtp()),
+    await otpMessage(createOtp()),
     env,
     async (_url, init) => {
       delivered = JSON.parse(String(init?.body)).body;
@@ -94,3 +94,40 @@ test("Provider secrets cannot be sent to a different URL or unrecognized provide
     );
   }
 });
+
+/* «نصوص الموقع» (طلب المالك 2026-12-01): رسالة الرمز تُعدَّل من اللوحة، والنص بلا {code} يعود للأصل. */
+test(
+  "the OTP SMS wording comes from the site texts and always carries the code",
+  { skip: process.env.JDATNA_TEST_DB !== "true" },
+  async () => {
+    const { db } = await import("../src/server/db");
+    const { resetMessageTexts } = await import("../src/server/messages");
+    const pool = db();
+    assert.match(
+      (await pool.query("SELECT current_database() AS n")).rows[0].n,
+      /^jdatna_test_/,
+    );
+    const set = async (value: string) => {
+      await pool.query(
+        `INSERT INTO jdatna.site_settings(key,value) VALUES('text:sms.otp',$1)
+         ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`,
+        [value],
+      );
+      resetMessageTexts();
+    };
+    try {
+      await set("رمزك {code} صالح دقائق");
+      assert.equal(await otpMessage("0815"), "رمزك 0815 صالح دقائق");
+      await set("رسالة بلا رمز");
+      assert.equal(
+        await otpMessage("0815"),
+        "رمز التحقق الخاص بك هو: 0815\nلا تشارك الرمز مع شخص آخر\ntrbhh.sa",
+      );
+    } finally {
+      await pool.query(
+        "DELETE FROM jdatna.site_settings WHERE key='text:sms.otp'",
+      );
+      resetMessageTexts();
+    }
+  },
+);
