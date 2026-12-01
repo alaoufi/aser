@@ -128,6 +128,23 @@ test("the SMS tab picks a provider, edits its settings, and saves the key withou
   });
   await page.goto("/admin/settings");
   await page.getByRole("tab", { name: "الرسائل النصية" }).click();
+  // عدد أرقام الرمز: قائمة بقيم ثابتة فقط.
+  const length = page.getByLabel(/عدد أرقام رمز التحقق/);
+  await expect(length.locator("option")).toHaveText([
+    "4 أرقام",
+    "5 أرقام",
+    "6 أرقام",
+    "7 أرقام",
+    "8 أرقام",
+  ]);
+  const savedLength = page.waitForRequest(
+    (r) => r.url().includes("/api/admin/site-settings") && r.method() === "PUT",
+  );
+  await length.selectOption("6");
+  expect((await savedLength).postDataJSON()).toEqual({
+    key: "otp.length",
+    value: 6,
+  });
   await expect(page.getByLabel("اسم المرسل (كما اعتمده المزوّد)")).toHaveValue(
     "Jdatna",
   );

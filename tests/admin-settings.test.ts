@@ -15,6 +15,8 @@ test("setting values parse within their bounds and fall back to the default", ()
   assert.equal(parseSetting("order.cancelMinutes", "abc"), 10);
   assert.equal(parseSetting("receipt.reminders", "off"), false);
   assert.equal(parseSetting("receipt.reminders", "x"), true);
+  assert.equal(parseSetting("otp.length", "6"), 6);
+  assert.equal(parseSetting("otp.length", "9"), 4);
 });
 
 test("the cancel window follows the setting", () => {
@@ -73,11 +75,22 @@ test(
         m.updateSetting(staff, { key: "receipt.remindFrom", value: 22 }),
         { status: 400 },
       );
-      // عدد أرقام الرمز في تبويب «الرسائل النصية»: للمدير العام وحده.
+      // عدد أرقام الرمز في تبويب «الرسائل النصية»: للمدير العام وحده، ومن القائمة فقط.
       await assert.rejects(
         m.updateSetting(staff, { key: "otp.length", value: 6 }),
         { status: 403 },
       );
+      const owner = await user([]);
+      await pool.query("UPDATE jdatna.users SET role='admin' WHERE id=$1", [
+        (owner as { id: string }).id,
+      ]);
+      const boss = { ...(owner as object), role: "admin" } as never;
+      await assert.rejects(
+        m.updateSetting(boss, { key: "otp.length", value: 9 }),
+        { status: 400 },
+      );
+      // القيمة نفسها (الأصل) فلا تتأثر الاختبارات المتوازية.
+      await m.updateSetting(boss, { key: "otp.length", value: 4 });
       // قيم لا تعتمد عليها الاختبارات الأخرى التي تعمل معه على القاعدة نفسها (آخر ساعة للتذكير،
       // والتذكير مفعّل كما هو): تغيير مهلة الإلغاء أو إيقاف التذكير هنا كان يربك اختبارات الطلبات المتوازية.
       await m.updateSetting(staff, { key: "receipt.remindTo", value: 22 });

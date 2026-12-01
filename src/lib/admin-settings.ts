@@ -18,7 +18,14 @@ type Def = {
   help: string;
   unit?: string;
 } & (
-  | { type: "int"; min: number; max: number; default: number }
+  | {
+      type: "int";
+      min: number;
+      max: number;
+      default: number;
+      /** قائمة منسدلة بقيم ثابتة بدل خانة الكتابة (طلب المالك 2026-12-01). */
+      choices?: number[];
+    }
   | { type: "bool"; default: boolean }
 );
 
@@ -109,6 +116,7 @@ export const SETTINGS = {
     min: 4,
     max: 8,
     default: 4,
+    choices: [4, 5, 6, 7, 8],
   },
   "otp.dailyPerPhone": {
     tab: "auth",
@@ -139,7 +147,12 @@ export function parseSetting(key: SettingKey, raw: string | null | undefined) {
   if (d.type === "bool")
     return raw === "on" ? true : raw === "off" ? false : d.default;
   const n = Number(raw);
-  return Number.isInteger(n) && n >= d.min && n <= d.max ? n : d.default;
+  return Number.isInteger(n) &&
+    n >= d.min &&
+    n <= d.max &&
+    (!d.choices || d.choices.includes(n))
+    ? n
+    : d.default;
 }
 
 /** صفحات الإعدادات القائمة: تظهر روابطها في تبويب «عام». */

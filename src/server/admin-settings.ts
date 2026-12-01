@@ -96,6 +96,9 @@ export async function updateSetting(user: SessionUser, input: unknown) {
       value > (d.max ?? Number.MAX_SAFE_INTEGER)
     )
       throw new HttpError(400, `القيمة بين ${d.min} و${d.max}`);
+    const choices = (d as { choices?: number[] }).choices;
+    if (choices && !choices.includes(value))
+      throw new HttpError(400, `اختر من: ${choices.join("، ")}`);
     stored = String(value);
   }
   const values = await settingValues();

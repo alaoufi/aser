@@ -19,6 +19,7 @@ type Setting = {
   type: "int" | "bool";
   min?: number;
   max?: number;
+  choices?: number[];
   default: number | boolean;
 };
 type Data = {
@@ -335,6 +336,32 @@ function Row({
             <span className={css.help}>{s.help}</span>
           </span>
         </label>
+      </li>
+    );
+  // قيم ثابتة: قائمة منسدلة يُحفظ اختيارها مباشرة، بلا كتابة.
+  if (s.choices)
+    return (
+      <li className={css.row}>
+        <label htmlFor={id} className={css.text}>
+          <strong>{s.label}</strong>
+          <span className={css.help}>
+            {s.help} (الأصل {String(s.default)})
+          </span>
+        </label>
+        <div className={css.edit}>
+          <select
+            id={id}
+            value={String(value)}
+            disabled={busy}
+            onChange={(e) => save(Number(e.target.value))}
+          >
+            {s.choices.map((c) => (
+              <option key={c} value={c}>
+                {c} {s.unit}
+              </option>
+            ))}
+          </select>
+        </div>
       </li>
     );
   const n = Number(draft);
