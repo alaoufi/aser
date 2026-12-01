@@ -85,9 +85,9 @@ test(
         const body = JSON.parse(String(init?.body));
         assert.match(
           body.message,
-          /^رمز التحقق للتسجيل في موقع أكلات جدتنا \d{4}$/,
+          /^رمز التحقق الخاص بك هو: \d{4}\nلا تشارك الرمز مع شخص آخر\ntrbhh\.sa$/,
         );
-        codes.set(body.to, body.message.slice(-4));
+        codes.set(body.to, /\d{4}/.exec(body.message)?.[0] ?? "");
         return Response.json({ accepted: true });
       };
       await pool.query(

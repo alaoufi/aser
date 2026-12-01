@@ -83,7 +83,7 @@ test("role destinations use server roles only", () => {
 test("registration SMS has exact requested wording followed by six digits", () => {
   assert.equal(
     otpMessage("0427"),
-    "رمز التحقق للتسجيل في موقع أكلات جدتنا 0427",
+    "رمز التحقق الخاص بك هو: 0427\nلا تشارك الرمز مع شخص آخر\ntrbhh.sa",
   );
   assert.throws(() => otpMessage("123456"));
 });

@@ -185,7 +185,8 @@ const otpHash = (id: string, code: string) =>
     .digest("hex");
 export function otpMessage(code: string) {
   if (!/^\d{4}$/.test(code)) throw new Error("Invalid OTP format");
-  return `رمز التحقق للتسجيل في موقع أكلات جدتنا ${code}`;
+  // نص المالك (2026-12-01)، وآخر سطر النطاق كما اختاره المالك.
+  return `رمز التحقق الخاص بك هو: ${code}\nلا تشارك الرمز مع شخص آخر\ntrbhh.sa`;
 }
 /**
  * source: مفتاح عنوان الطالب (sourceKey). حدود الجوال تُحسب لكل جوال مع مصدره، وبسقف أوسع للجوال كله،
