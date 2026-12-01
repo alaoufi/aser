@@ -150,3 +150,59 @@
 .advancedGrid > label:last-child {
   grid-column: 1 / -1;
 }
+/* مؤشر الربط وجدول الانقطاعات */
+.health {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.healthHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.healthHead > .text {
+  flex: 1;
+  min-width: 200px;
+}
+.dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #b9ad9c;
+  box-shadow: 0 0 0 4px rgb(185 173 156 / 0.25);
+}
+.dot[data-state="ok"] {
+  background: #3d8b3d;
+  box-shadow: 0 0 0 4px rgb(61 139 61 / 0.2);
+}
+.dot[data-state="down"] {
+  background: #b3261e;
+  box-shadow: 0 0 0 4px rgb(179 38 30 / 0.2);
+}
+.tableWrap {
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.table th,
+.table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  white-space: nowrap;
+}
+.table th {
+  color: var(--muted);
+  font-weight: 800;
+}
+.health > button {
+  justify-self: start;
+}

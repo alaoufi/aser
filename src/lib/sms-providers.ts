@@ -29,6 +29,11 @@ export type SmsConfig = {
   successValues: string;
   /** حقول ثابتة إضافية، سطر لكل حقل: الاسم=القيمة. */
   extra: string;
+  /**
+   * فحص الربط بلا إرسال رسالة (مثل استعلام الرصيد)، بالمفتاح وطريقته نفسها. فارغ: يُرصد من الإرسال الفعلي فقط.
+   */
+  healthUrl: string;
+  healthMethod: "GET" | "POST";
 };
 
 const base: Omit<SmsConfig, "provider" | "url"> = {
@@ -46,6 +51,8 @@ const base: Omit<SmsConfig, "provider" | "url"> = {
   successField: "",
   successValues: "",
   extra: "",
+  healthUrl: "",
+  healthMethod: "GET",
 };
 
 export const SMS_PROVIDERS: { id: string; label: string; preset: SmsConfig }[] =
@@ -63,6 +70,7 @@ export const SMS_PROVIDERS: { id: string; label: string; preset: SmsConfig }[] =
         senderField: "sender",
         successField: "statusCode",
         successValues: "201",
+        healthUrl: "https://api.taqnyat.sa/account/balance",
       },
     },
     {
@@ -80,6 +88,8 @@ export const SMS_PROVIDERS: { id: string; label: string; preset: SmsConfig }[] =
         senderField: "SenderID",
         successField: "success",
         successValues: "true",
+        healthUrl: "https://el.cloud.unifonic.com/rest/Account/GetBalance",
+        healthMethod: "POST",
       },
     },
     {
@@ -97,6 +107,8 @@ export const SMS_PROVIDERS: { id: string; label: string; preset: SmsConfig }[] =
         userField: "userName",
         successField: "code",
         successValues: "1,M0000",
+        healthUrl: "https://www.msegat.com/gw/Credits.php",
+        healthMethod: "POST",
       },
     },
     {

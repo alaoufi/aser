@@ -153,14 +153,105 @@ async function sendWith(
 }
 
 /** الإرسال الفعلي: حساب اللوحة إن ضُبط، وإلا إعداد الخادم كما كان. */
+/** اسم المزوّد كما يظهر في الإشعار وجدول الانقطاعات. */
+const providerName = (panel: Panel) =>
+  panel
+    ? (SMS_PROVIDERS.find((p) => p.id === panel.config.provider)?.label ??
+      panel.config.provider)
+    : `إعداد الخادم (${process.env.SMS_PROVIDER || "webhook"})`;
+const record = async (
+  ok: boolean,
+  by: "send" | "check",
+  panel: Panel,
+  reason = "",
+) =>
+  (await import("./sms-health")).recordSmsResult(
+    ok,
+    by,
+    providerName(panel),
+    reason,
+  );
+
 export async function sendSiteSms(
   to: string,
   message: string,
   transport: typeof fetch = fetch,
 ) {
+  // جوال غير صالح خطأ في الطلب لا في الخدمة: لا يُرصد.
+  if (!/^\+9665\d{8}$/.test(to)) throw new Error("SMS rejected");
   const panel = await panelAccount();
-  if (panel) return sendWith(panel, to, message, transport);
-  return sendSms(to, message, process.env, transport);
+  try {
+    if (panel) await sendWith(panel, to, message, transport);
+    else await sendSms(to, message, process.env, transport);
+  } catch (e) {
+    await record(false, "send", panel, "فشل الإرسال");
+    throw e;
+  }
+  await record(true, "send", panel);
+}
+
+/** طلب فحص الربط بلا إرسال رسالة، بالمفتاح وطريقته نفسها. */
+export function buildHealthRequest(c: SmsConfig, token: string) {
+  const headers: Record<string, string> = { accept: "application/json" };
+  const fields: Record<string, string> = {};
+  if (c.auth === "bearer") headers.authorization = `Bearer ${token}`;
+  if (c.auth === "header" && c.authName) headers[c.authName] = token;
+  if (c.auth === "body" && c.authName) fields[c.authName] = token;
+  if (c.userField && c.user) fields[c.userField] = c.user;
+  if (c.healthMethod === "GET") {
+    const url = new URL(c.healthUrl);
+    for (const [k, v] of Object.entries(fields)) url.searchParams.set(k, v);
+    return { url: url.href, init: { method: "GET", headers } };
+  }
+  if (c.format === "form") {
+    headers["content-type"] = "application/x-www-form-urlencoded";
+    return {
+      url: c.healthUrl,
+      init: {
+        method: "POST",
+        headers,
+        body: new URLSearchParams(fields).toString(),
+      },
+    };
+  }
+  headers["content-type"] = "application/json";
+  return {
+    url: c.healthUrl,
+    init: { method: "POST", headers, body: JSON.stringify(fields) },
+  };
+}
+
+/**
+ * فحص الربط مع مقدّم الخدمة (دوريًا مع الصيانة، ومن زر «افحص الربط الآن»): يستعلم بلا رسالة ويسجّل
+ * النتيجة. بلا رابط فحص (ولا إعداد خادم معروف) يُتخطّى ويبقى الرصد من الإرسال الفعلي.
+ */
+export async function checkSmsHealth(transport: typeof fetch = fetch) {
+  forgetSmsAccount();
+  const panel = await panelAccount();
+  let config: SmsConfig | null = panel?.config ?? null;
+  let token = panel?.token ?? "";
+  if (!panel && process.env.SMS_PROVIDER === "taqnyat") {
+    config = { ...presetOf("taqnyat") };
+    token = process.env.SMS_WEBHOOK_TOKEN ?? "";
+  }
+  if (!config?.healthUrl || !safeSmsUrl(config.healthUrl))
+    return { checked: false as const };
+  let ok = false;
+  let reason = "";
+  try {
+    const { url, init } = buildHealthRequest(config, token);
+    const response = await transport(url, {
+      ...init,
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+    });
+    ok = response.ok;
+    if (!ok) reason = `رد المزوّد ${response.status}`;
+  } catch {
+    reason = "لا رد من المزوّد";
+  }
+  await record(ok, "check", panel, reason);
+  return { checked: true as const, ok, reason };
 }
 
 function owner(user: SessionUser) {
@@ -202,6 +293,8 @@ const configSchema = z
     successField: field,
     successValues: z.string().trim().max(120),
     extra: z.string().max(1000),
+    healthUrl: z.string().trim().max(300),
+    healthMethod: z.enum(["GET", "POST"]),
   })
   .strict();
 const save = z
@@ -235,6 +328,8 @@ export async function saveSmsAccount(user: SessionUser, input: unknown) {
       400,
       "رابط الواجهة يجب أن يبدأ بـ https ويكون نطاقًا عامًا لمزوّد الرسائل",
     );
+  if (config.healthUrl && !safeSmsUrl(config.healthUrl))
+    throw new HttpError(400, "رابط فحص الربط يجب أن يكون https بنطاق عام");
   if ((config.auth === "header" || config.auth === "body") && !config.authName)
     throw new HttpError(400, "اكتب اسم الحقل أو الترويسة التي تحمل المفتاح");
   const current = await stored();

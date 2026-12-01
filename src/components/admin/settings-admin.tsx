@@ -38,6 +38,173 @@ type Sms = {
   tokenHint: string;
 };
 
+type Outage = {
+  id: string;
+  provider: string;
+  startedAt: string;
+  endedAt: string | null;
+  detectedBy: "send" | "check";
+  reason: string;
+  failures: number;
+  minutes: number;
+};
+type Health = {
+  health: {
+    ok: boolean | null;
+    at: string | null;
+    lastOkAt: string | null;
+    reason: string;
+  };
+  outages: Outage[];
+  month: { count: number; minutes: number };
+};
+const when = (at: string | null) =>
+  at
+    ? new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Asia/Riyadh",
+      }).format(new Date(at))
+    : "—";
+const span = (m: number) =>
+  m >= 60 ? `${Math.floor(m / 60)} ساعة ${m % 60} دقيقة` : `${m} دقيقة`;
+
+/**
+ * مؤشر الربط مع مقدّم الرسائل، وجدول الانقطاعات بمدتها لمحاسبته (قرار المالك 2026-12-01). الفحص بلا رسالة،
+ * والتوقف والعودة يصلان إشعارًا لكل أعضاء الإدارة. الجدول يُنزَّل CSV.
+ */
+function SmsHealthCard({ onError }: { onError: (t: string) => void }) {
+  const [h, setH] = useState<Health | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    api<Health>("/api/admin/sms/health")
+      .then(setH)
+      .catch(() => setH(null));
+  }, []);
+  async function check() {
+    setBusy(true);
+    onError("");
+    try {
+      setH(await api<Health>("/api/admin/sms/health", { method: "POST" }));
+    } catch (e) {
+      onError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  function csv() {
+    if (!h) return;
+    const rows = [
+      [
+        "المزوّد",
+        "بداية الانقطاع",
+        "نهايته",
+        "المدة بالدقائق",
+        "رُصد من",
+        "السبب",
+      ],
+      ...h.outages.map((o) => [
+        o.provider,
+        when(o.startedAt),
+        o.endedAt ? when(o.endedAt) : "قائم",
+        String(o.minutes),
+        o.detectedBy === "check" ? "الفحص الدوري" : "الإرسال",
+        o.reason,
+      ]),
+    ];
+    const text = rows
+      .map((r) => r.map((c) => `"${c.replaceAll('"', '""')}"`).join(","))
+      .join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([`﻿${text}`], { type: "text/csv;charset=utf-8" }),
+    );
+    // اسم لاتيني: بعض المتصفحات تتجاهل الاسم العربي للملف المنزَّل.
+    a.download = `sms-outages-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    // يُحرَّر الرابط بعد أن يبدأ المتصفح التنزيل باسمه.
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  const state = h?.health.ok;
+  return (
+    <section className={css.health} aria-labelledby="sms-health-title">
+      <div className={css.healthHead}>
+        <span
+          className={css.dot}
+          data-state={
+            state === true ? "ok" : state === false ? "down" : "unknown"
+          }
+          aria-hidden="true"
+        />
+        <span className={css.text}>
+          <strong id="sms-health-title">
+            {state === true
+              ? "الربط مع مقدّم الخدمة يعمل"
+              : state === false
+                ? "الربط مع مقدّم الخدمة متوقف"
+                : "لم يُفحص الربط بعد"}
+          </strong>
+          <span className={css.help}>
+            آخر فحص: {when(h?.health.at ?? null)}
+            {state === false && h?.health.reason ? ` · ${h.health.reason}` : ""}
+            {state === false && h?.health.lastOkAt
+              ? ` · آخر نجاح ${when(h.health.lastOkAt)}`
+              : ""}
+          </span>
+        </span>
+        <button
+          type="button"
+          className={forms.buttonSecondary}
+          disabled={busy}
+          onClick={check}
+        >
+          {busy ? "جارٍ الفحص…" : "افحص الربط الآن"}
+        </button>
+      </div>
+      <p className={css.help}>
+        يُفحص كل 15 دقيقة بلا إرسال رسالة، ويُرصد من كل إرسال. عند التوقف
+        والعودة يصل إشعار لكل أعضاء الإدارة.
+        {h &&
+          ` هذا الشهر: ${h.month.count} انقطاع، مجموعها ${span(h.month.minutes)}.`}
+      </p>
+      {h && h.outages.length > 0 && (
+        <>
+          <div className={css.tableWrap}>
+            <table className={css.table}>
+              <caption className="sr-only">جدول انقطاع الخدمة</caption>
+              <thead>
+                <tr>
+                  <th>البداية</th>
+                  <th>النهاية</th>
+                  <th>المدة</th>
+                  <th>المزوّد</th>
+                  <th>السبب</th>
+                </tr>
+              </thead>
+              <tbody>
+                {h.outages.map((o) => (
+                  <tr key={o.id}>
+                    <td>{when(o.startedAt)}</td>
+                    <td>{o.endedAt ? when(o.endedAt) : "قائم الآن"}</td>
+                    <td>{span(o.minutes)}</td>
+                    <td>{o.provider}</td>
+                    <td>{o.reason || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <button type="button" className={forms.buttonSecondary} onClick={csv}>
+            تنزيل الجدول (CSV)
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
+
 /**
  * «الرسائل النصية» (قرار المالك 2026-12-01): المزوّد وكل تجهيزاته من اللوحة بلا تدخل برمجي. قوالب جاهزة
  * (تقنيات، يونيفونك، مسجات) و«مخصص»، و«تجهيزات متقدمة» لرابط الواجهة وطريقة المفتاح وأسماء الحقول.
@@ -86,6 +253,7 @@ function SmsTab({
   );
   return (
     <div className={css.list}>
+      <SmsHealthCard onError={onError} />
       <p className={css.row}>
         <span className={css.text}>
           <strong>
@@ -226,6 +394,25 @@ function SmsTab({
                 value={c.extra}
                 onChange={(e) => set("extra", e.target.value)}
               />
+            </label>
+            {text(
+              "healthUrl",
+              "رابط فحص الربط بلا رسالة (مثل الرصيد، فارغ: من الإرسال فقط)",
+            )}
+            <label className={forms.field}>
+              طريقة فحص الربط
+              <select
+                value={c.healthMethod}
+                onChange={(e) =>
+                  set(
+                    "healthMethod",
+                    e.target.value as SmsConfig["healthMethod"],
+                  )
+                }
+              >
+                <option value="GET">GET</option>
+                <option value="POST">POST</option>
+              </select>
             </label>
           </div>
         </details>

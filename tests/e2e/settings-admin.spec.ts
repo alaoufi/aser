@@ -126,8 +126,64 @@ test("the SMS tab picks a provider, edits its settings, and saves the key withou
       };
     return r.fulfill({ json: method === "POST" ? { sent: true } : sms });
   });
+  // مؤشر الربط وجدول الانقطاعات (2026-12-01).
+  let checked = 0;
+  await page.route("**/api/admin/sms/health", (r) => {
+    if (r.request().method() === "POST") checked++;
+    return r.fulfill({
+      json: {
+        health: {
+          ok: false,
+          at: "2026-12-01T09:30:00Z",
+          lastOkAt: "2026-12-01T08:00:00Z",
+          reason: "لا رد من المزوّد",
+        },
+        outages: [
+          {
+            id: "o1",
+            provider: "تقنيات (Taqnyat)",
+            startedAt: "2026-12-01T09:00:00Z",
+            endedAt: null,
+            detectedBy: "check",
+            reason: "لا رد من المزوّد",
+            failures: 3,
+            minutes: 35,
+          },
+          {
+            id: "o2",
+            provider: "تقنيات (Taqnyat)",
+            startedAt: "2026-11-28T14:00:00Z",
+            endedAt: "2026-11-28T15:20:00Z",
+            detectedBy: "send",
+            reason: "فشل الإرسال",
+            failures: 4,
+            minutes: 80,
+          },
+        ],
+        month: { count: 1, minutes: 35 },
+      },
+    });
+  });
   await page.goto("/admin/settings");
   await page.getByRole("tab", { name: "الرسائل النصية" }).click();
+  const health = page.getByRole("region", {
+    name: "الربط مع مقدّم الخدمة متوقف",
+  });
+  await expect(health).toContainText("لا رد من المزوّد");
+  await expect(health.getByRole("row")).toHaveCount(3);
+  await expect(health).toContainText("قائم الآن");
+  await expect(health).toContainText("1 ساعة 20 دقيقة");
+  await health.getByRole("button", { name: "افحص الربط الآن" }).click();
+  await expect.poll(() => checked).toBe(1);
+  const download = page.waitForEvent("download");
+  await health.getByRole("button", { name: "تنزيل الجدول (CSV)" }).click();
+  expect((await download).suggestedFilename()).toMatch(
+    /^sms-outages-\d{4}-\d{2}-\d{2}\.csv$/,
+  );
+  await page.screenshot({
+    path: `test-results/settings-sms-health-${info.project.name}.png`,
+    fullPage: true,
+  });
   // عدد أرقام الرمز: قائمة بقيم ثابتة فقط.
   const length = page.getByLabel(/عدد أرقام رمز التحقق/);
   await expect(length.locator("option")).toHaveText([
