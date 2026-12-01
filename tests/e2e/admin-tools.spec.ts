@@ -102,8 +102,17 @@ test("integrations show connected or not, without any key", async ({
   );
   await page.goto("/admin/integrations");
   const list = page.getByRole("list", { name: "الخدمات" });
-  await expect(list.getByRole("listitem").first()).toContainText("مربوطة ✓");
+  await expect(list.getByRole("listitem").first()).toContainText("مربوطة");
   await expect(list.getByRole("listitem").nth(1)).toContainText("غير مربوطة");
+  // أخضر مربوط، وأحمر غير مربوط (طلب المالك 2026-12-01).
+  const color = (i: number) =>
+    list
+      .getByRole("listitem")
+      .nth(i)
+      .locator("span", { hasText: /مربوطة$/ })
+      .evaluate((el) => getComputedStyle(el).color);
+  expect(await color(0)).toBe("rgb(29, 107, 43)");
+  expect(await color(1)).toBe("rgb(163, 35, 26)");
   await expect(list.getByRole("listitem").nth(1)).toContainText(
     "بدونه تبقى النسخ على الخادم وحده.",
   );

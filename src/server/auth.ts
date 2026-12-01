@@ -1,6 +1,6 @@
 import { createOtp } from "./otp";
 import { z } from "zod";
-import { sendSms, smsTransportConfigured } from "./sms";
+import { smsTransportConfigured } from "./sms";
 import {
   randomBytes,
   randomUUID,
@@ -171,8 +171,12 @@ export async function rateLimit(keyName: string, max: number, seconds: number) {
     throw new HttpError(429, "محاولات كثيرة، يرجى المحاولة لاحقًا");
   }
 }
-/** حساب الرسائل من «الإعدادات» إن ضُبط، وإلا إعداد الخادم (2026-12-01). */
-const smsAccountEnv = async () => (await import("./sms-account")).smsEnv();
+/** الإرسال بحساب الرسائل من «الإعدادات» إن ضُبط، وإلا بإعداد الخادم (2026-12-01). */
+const sendSiteSms = async (to: string, message: string) =>
+  (await import("./sms-account")).sendSiteSms(to, message);
+/** عدد أرقام رمز التحقق من «الإعدادات» (الافتراضي 4). */
+const otpLength = async () =>
+  (await import("./admin-settings")).setting("otp.length");
 /** حدود محاولات رمز التحقق من «الإعدادات» (القيم الافتراضية 5 لكل رمز و15 يوميًا للجوال). */
 async function otpLimits() {
   const v = await (await import("./admin-settings")).settingValues();
@@ -190,7 +194,7 @@ const otpHash = (id: string, code: string) =>
  * إن خلا النص المعدّل من {code} أو جاوز 300 حرف تُرسل الرسالة الأصلية، فلا يصل للعضو رسالة بلا رمز.
  */
 export async function otpMessage(code: string) {
-  if (!/^\d{4}$/.test(code)) throw new Error("Invalid OTP format");
+  if (!/^\d{4,8}$/.test(code)) throw new Error("Invalid OTP format");
   const { siteTextDefaults } = await import("../lib/site-texts");
   const { fillText, siteText } = await import("./messages");
   const custom = (await siteText("sms.otp")).trim();
@@ -244,14 +248,14 @@ export async function requestOtp(
   if (purpose === "reset" && !exists)
     throw new HttpError(400, "لا يوجد حساب لهذا الجوال؛ أنشئ حسابًا جديدًا");
   const id = randomUUID(),
-    code = fixed ?? createOtp();
+    code = fixed ?? createOtp(await otpLength());
   await db().query(
     "INSERT INTO jdatna.otp_challenges(id,phone,code_hash,expires_at,purpose) VALUES($1,$2,$3,now()+interval '5 minutes',$4)",
     [id, phone, otpHash(id, code), purpose],
   );
   if (fixed) return { challengeId: id };
   try {
-    await sendSms(phone, await otpMessage(code), await smsAccountEnv());
+    await sendSiteSms(phone, await otpMessage(code));
   } catch {
     await db().query("DELETE FROM jdatna.otp_challenges WHERE id=$1", [id]);
     throw new HttpError(503, "تعذر إرسال رمز التحقق");
@@ -401,17 +405,13 @@ export async function startAdminChallenge(
   phone: string,
 ) {
   const id = randomUUID(),
-    code = createOtp();
+    code = createOtp(await otpLength());
   await client.query(
     "INSERT INTO jdatna.otp_challenges(id,phone,code_hash,expires_at,purpose) VALUES($1,$2,$3,now()+interval '5 minutes','admin')",
     [id, phone, otpHash(id, code)],
   );
   try {
-    await sendSms(
-      phone,
-      `رمز دخول إدارة أكلات جدتنا ${code}`,
-      await smsAccountEnv(),
-    );
+    await sendSiteSms(phone, `رمز دخول إدارة أكلات جدتنا ${code}`);
   } catch {
     throw new HttpError(503, "تعذر إرسال رمز دخول الإدارة");
   }

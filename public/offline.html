@@ -91,7 +91,8 @@
     busy = true;
     attempts++;
     var ctrl = "AbortController" in window ? new AbortController() : null;
-    var slow = setTimeout(function () { if (ctrl) ctrl.abort(); }, 4000);
+    // مهلة 15 ثانية: الصفحة على شبكة ضعيفة قد تتأخر وتصل (كانت 4 ثوانٍ فتُوصف الشبكة بالضعيفة مبكرًا).
+    var slow = setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
     // نتحقق من الصفحة المطلوبة نفسها: متى ردّت بلا خطأ خادم (أقل من 500) نفتحها.
     fetch(location.href, { cache: "no-store", credentials: "same-origin", signal: ctrl ? ctrl.signal : undefined })
       .then(function (r) {
@@ -102,12 +103,12 @@
       })
       .catch(function (e) {
         clearTimeout(slow);
-        if (e && e.name === "AbortError") show("weak");
+        if (e && e.name === "AbortError") show(slowNetwork() || attempts > 1 ? "weak" : "dropped");
         else if (e !== 0) show(slowNetwork() ? "weak" : "dropped");
         var secs = Math.round((Date.now() - started) / 1000);
         stateEl.lastChild.textContent = "المحاولة " + attempts + " · منذ " + secs + " ثانية";
       })
-      .then(function () { busy = false; schedule(700); });
+      .then(function () { busy = false; schedule(attempts < 5 ? 1500 : 4000); });
   }
   document.getElementById("retry").addEventListener("click", function () { schedule(0); });
   addEventListener("online", function () { schedule(0); });

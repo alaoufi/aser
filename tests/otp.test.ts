@@ -11,8 +11,15 @@ test("OTP codes are four digits", () => {
   }
   // الصفر في أوله ممكن: 10000 احتمال لا 9000.
   assert.ok(seen.has("0"));
-  for (const code of ["123", "12345", "123456", "abcd", "12 3"])
+  // الإدخال يقبل من 4 إلى 8 أرقام (عدد الأرقام من «الإعدادات»).
+  for (const code of ["123", "123456789", "abcd", "12 3"])
     assert.equal(otpCodePattern.test(code), false);
-  assert.equal(otpCodePattern.test("0427"), true);
-  assert.equal(otpCodePattern.test("1234"), true);
+  for (const code of ["0427", "1234", "123456", "12345678"])
+    assert.equal(otpCodePattern.test(code), true);
+});
+
+test("the OTP length follows the setting", () => {
+  for (const n of [4, 6, 8])
+    for (let i = 0; i < 200; i++)
+      assert.match(createOtp(n), new RegExp(`^\\d{${n}}$`));
 });

@@ -78,6 +78,9 @@ const change = z
 export async function updateSetting(user: SessionUser, input: unknown) {
   guard(user);
   const { key, value } = change.parse(input);
+  // إعدادات تبويب «الرسائل النصية» للمدير العام وحده.
+  if (SETTINGS[key].tab === "sms" && user?.role !== "admin")
+    throw new HttpError(403, "هذا الإعداد للمدير العام فقط");
   const d = SETTINGS[key] as (typeof SETTINGS)[SettingKey] & {
     min?: number;
     max?: number;
@@ -93,6 +96,9 @@ export async function updateSetting(user: SessionUser, input: unknown) {
       value > (d.max ?? Number.MAX_SAFE_INTEGER)
     )
       throw new HttpError(400, `القيمة بين ${d.min} و${d.max}`);
+    const choices = (d as { choices?: number[] }).choices;
+    if (choices && !choices.includes(value))
+      throw new HttpError(400, `اختر من: ${choices.join("، ")}`);
     stored = String(value);
   }
   const values = await settingValues();

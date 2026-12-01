@@ -3,7 +3,8 @@
  * تُعدَّل من اللوحة. كل إعداد بقيمته الافتراضية (القيمة القديمة نفسها) وحدوده، فلا يتغير شيء حتى يُعدَّل.
  * الخادم يقرؤها من src/server/admin-settings.ts.
  */
-export type SettingTab = "general" | "orders" | "ratings" | "auth";
+/** «sms» تبويب الرسائل النصية للمدير العام (يُضاف في الواجهة لمن يملكه، لا في SETTING_TABS). */
+export type SettingTab = "general" | "orders" | "ratings" | "auth" | "sms";
 export const SETTING_TABS: { id: SettingTab; label: string }[] = [
   { id: "general", label: "عام" },
   { id: "orders", label: "الطلبات والاستلام" },
@@ -17,7 +18,14 @@ type Def = {
   help: string;
   unit?: string;
 } & (
-  | { type: "int"; min: number; max: number; default: number }
+  | {
+      type: "int";
+      min: number;
+      max: number;
+      default: number;
+      /** قائمة منسدلة بقيم ثابتة بدل خانة الكتابة (طلب المالك 2026-12-01). */
+      choices?: number[];
+    }
   | { type: "bool"; default: boolean }
 );
 
@@ -99,6 +107,17 @@ export const SETTINGS = {
     max: 10,
     default: 5,
   },
+  "otp.length": {
+    tab: "sms",
+    type: "int",
+    label: "عدد أرقام رمز التحقق",
+    help: "يسري على الرموز الجديدة. الأطول أأمن من التخمين.",
+    unit: "أرقام",
+    min: 4,
+    max: 8,
+    default: 4,
+    choices: [4, 5, 6, 7, 8],
+  },
   "otp.dailyPerPhone": {
     tab: "auth",
     type: "int",
@@ -128,7 +147,12 @@ export function parseSetting(key: SettingKey, raw: string | null | undefined) {
   if (d.type === "bool")
     return raw === "on" ? true : raw === "off" ? false : d.default;
   const n = Number(raw);
-  return Number.isInteger(n) && n >= d.min && n <= d.max ? n : d.default;
+  return Number.isInteger(n) &&
+    n >= d.min &&
+    n <= d.max &&
+    (!d.choices || d.choices.includes(n))
+    ? n
+    : d.default;
 }
 
 /** صفحات الإعدادات القائمة: تظهر روابطها في تبويب «عام». */

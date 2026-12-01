@@ -15,6 +15,8 @@ test("setting values parse within their bounds and fall back to the default", ()
   assert.equal(parseSetting("order.cancelMinutes", "abc"), 10);
   assert.equal(parseSetting("receipt.reminders", "off"), false);
   assert.equal(parseSetting("receipt.reminders", "x"), true);
+  assert.equal(parseSetting("otp.length", "6"), 6);
+  assert.equal(parseSetting("otp.length", "9"), 4);
 });
 
 test("the cancel window follows the setting", () => {
@@ -73,17 +75,29 @@ test(
         m.updateSetting(staff, { key: "receipt.remindFrom", value: 22 }),
         { status: 400 },
       );
-      await m.updateSetting(staff, { key: "order.cancelMinutes", value: 30 });
-      await m.updateSetting(staff, { key: "receipt.reminders", value: false });
-      m.forgetSettings();
-      assert.equal(await m.setting("order.cancelMinutes"), 30);
-      assert.equal(await m.setting("receipt.reminders"), false);
-      // التذكير اليومي موقوف: لا يُرسل شيء ولو كان الوقت مناسبًا.
-      const { remindReceipts } = await import("../src/server/order-receipts");
-      assert.equal(
-        await remindReceipts(200, new Date("2026-11-30T09:00:00Z")),
-        0,
+      // عدد أرقام الرمز في تبويب «الرسائل النصية»: للمدير العام وحده، ومن القائمة فقط.
+      await assert.rejects(
+        m.updateSetting(staff, { key: "otp.length", value: 6 }),
+        { status: 403 },
       );
+      const owner = await user([]);
+      await pool.query("UPDATE jdatna.users SET role='admin' WHERE id=$1", [
+        (owner as { id: string }).id,
+      ]);
+      const boss = { ...(owner as object), role: "admin" } as never;
+      await assert.rejects(
+        m.updateSetting(boss, { key: "otp.length", value: 9 }),
+        { status: 400 },
+      );
+      // القيمة نفسها (الأصل) فلا تتأثر الاختبارات المتوازية.
+      await m.updateSetting(boss, { key: "otp.length", value: 4 });
+      // قيم لا تعتمد عليها الاختبارات الأخرى التي تعمل معه على القاعدة نفسها (آخر ساعة للتذكير،
+      // والتذكير مفعّل كما هو): تغيير مهلة الإلغاء أو إيقاف التذكير هنا كان يربك اختبارات الطلبات المتوازية.
+      await m.updateSetting(staff, { key: "receipt.remindTo", value: 22 });
+      await m.updateSetting(staff, { key: "receipt.reminders", value: true });
+      m.forgetSettings();
+      assert.equal(await m.setting("receipt.remindTo"), 22);
+      assert.equal(await m.setting("receipt.reminders"), true);
       const logged = (
         await pool.query(
           "SELECT count(*) AS n FROM jdatna.admin_audit_logs WHERE actor_id=$1 AND action='site.setting'",

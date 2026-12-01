@@ -23,6 +23,13 @@ async function main() {
     const { remindReceipts } = await import("../src/server/order-receipts");
     receiptReminders = await remindReceipts();
   } catch {}
+  // فحص الربط مع مقدّم الرسائل النصية ورصد الانقطاع (قرار المالك 2026-12-01).
+  let smsCheck = "skipped";
+  try {
+    const { checkSmsHealth } = await import("../src/server/sms-account");
+    const r = await checkSmsHealth();
+    smsCheck = r.checked ? (r.ok ? "ok" : "failed") : "skipped";
+  } catch {}
   // بصمات فتح روابط الدعوة تُحذف بعد يوم (قرار المالك 2026-11-27).
   let inviteClicks = 0;
   try {
@@ -36,6 +43,7 @@ async function main() {
       lateDocuments,
       docsReminders,
       receiptReminders,
+      smsCheck,
       inviteClicks,
     }),
   );

@@ -33,6 +33,23 @@ export async function integrations(user: SessionUser): Promise<Integration[]> {
       .query("SELECT 1")
       .then(() => true)
       .catch(() => false);
+  // الرسائل النصية: حساب اللوحة أو إعداد الخادم، وآخر فحص للربط (2026-12-01).
+  let smsPanel = false;
+  let smsDown = "";
+  if (database) {
+    const rows = (
+      await db().query(
+        "SELECT key,value FROM jdatna.site_settings WHERE key IN ('sms.token','sms.health')",
+      )
+    ).rows as { key: string; value: string }[];
+    smsPanel = rows.some((r) => r.key === "sms.token");
+    try {
+      const h = JSON.parse(
+        rows.find((r) => r.key === "sms.health")?.value ?? "{}",
+      );
+      if (h.ok === false) smsDown = h.reason || "تعذّر الربط";
+    } catch {}
+  }
   const prod = process.env.NODE_ENV === "production";
   const env = (k: string) => Boolean(process.env[k]?.trim());
   return [
@@ -47,8 +64,10 @@ export async function integrations(user: SessionUser): Promise<Integration[]> {
       id: "sms",
       label: "الرسائل النصية (SMS)",
       what: "رموز التحقق عند التسجيل ونسيان كلمة المرور.",
-      ok: smsConfigured(),
-      note: "بدونها يتوقف التسجيل الجديد واستعادة كلمة المرور.",
+      ok: (smsConfigured() || smsPanel) && !smsDown,
+      note: smsDown
+        ? `الربط متوقف الآن: ${smsDown}. راجع «الإعدادات» ← «الرسائل النصية».`
+        : "بدونها يتوقف التسجيل الجديد واستعادة كلمة المرور.",
     },
     {
       id: "registration",
