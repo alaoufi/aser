@@ -37,6 +37,9 @@ const icons: Record<string, string> = {
     "M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 100-4 2 2 0 000 4zM17 19a2 2 0 100-4 2 2 0 000 4",
   template: "M3 4h18v16H3zM3 9h18M9 9v11",
   texts: "M5 6h14M12 6v13M8 19h8",
+  // ترس: الإعدادات.
+  settings:
+    "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1",
   // فقاعة كلام: كلمات اللهجة.
   dialect: "M4 5h16v11H9l-5 4zM8 9h8M8 12h5",
   app: "M7 2h10v20H7zM11 18h2",

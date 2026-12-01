@@ -5,7 +5,10 @@ import { HttpError } from "./security";
 import { db, databaseConfigured } from "./db";
 
 /** عدد التقييمات المطلوبة، وكلها يجب أن تكون 5 نجوم. */
+/** القيمة الافتراضية؛ الفعلية من «الإعدادات» (certificate.ratings). */
 export const CERTIFICATE_RATINGS = 10;
+const neededRatings = async () =>
+  (await import("./admin-settings")).setting("certificate.ratings");
 
 export type Certificate = {
   id: string;
@@ -33,7 +36,7 @@ async function familyRatings(producerId: string) {
  */
 export async function awardIfEligible(producerId: string) {
   const { total, lowest } = await familyRatings(producerId);
-  if (total < CERTIFICATE_RATINGS || lowest < 5) return null;
+  if (total < (await neededRatings()) || lowest < 5) return null;
   await db().query(
     `INSERT INTO jdatna.certificates(id,producer_id,family_name,ratings_count)
      SELECT $1,p.id,COALESCE(p.trade_name,p.name),$3 FROM jdatna.producer_profiles p WHERE p.id=$2
@@ -68,7 +71,7 @@ export async function familyCertificate(user: SessionUser) {
     progress: {
       total,
       allFive: total > 0 && lowest === 5,
-      needed: CERTIFICATE_RATINGS,
+      needed: await neededRatings(),
     },
   };
 }
@@ -122,7 +125,7 @@ export async function adminCertificates(user: SessionUser) {
        JOIN jdatna.producer_profiles p ON p.id=r.target_id AND p.status='approved'
        WHERE r.kind='family' AND NOT EXISTS(SELECT 1 FROM jdatna.certificates k WHERE k.producer_id=r.target_id)
        GROUP BY r.target_id HAVING count(DISTINCT r.rater_id)>=$1 AND min(r.stars)=5`,
-      [CERTIFICATE_RATINGS],
+      [await neededRatings()],
     )
   ).rows as { id: string }[];
   for (const f of ready) await awardIfEligible(f.id);
@@ -148,5 +151,5 @@ export async function adminCertificates(user: SessionUser) {
          count(DISTINCT r.rater_id) FILTER (WHERE r.stars=5) DESC,p.id LIMIT 200`,
     )
   ).rows;
-  return { needed: CERTIFICATE_RATINGS, issued, progress };
+  return { needed: await neededRatings(), issued, progress };
 }

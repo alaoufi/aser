@@ -1,0 +1,112 @@
+/* «الإعدادات» بتبويبات */
+.page {
+  max-width: 860px;
+  display: grid;
+  gap: 14px;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+.tab {
+  min-height: 40px;
+  padding: 6px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px 10px 4px 4px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.tab[aria-selected="true"] {
+  border-color: var(--olive);
+  background: var(--olive);
+  color: #fff;
+}
+.panel {
+  display: grid;
+  gap: 10px;
+}
+.list,
+.links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.links {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+.row,
+.link {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.link {
+  color: inherit;
+  text-decoration: none;
+  min-height: 72px;
+}
+.link:hover,
+.link:focus-visible {
+  border-color: var(--olive);
+}
+.text {
+  display: grid;
+  gap: 2px;
+}
+.help {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+.edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.edit input {
+  width: 84px;
+  min-height: 40px;
+  font: inherit;
+  font-size: 16px;
+  text-align: center;
+}
+.unit {
+  color: var(--muted);
+  font-size: 13px;
+}
+.toggle {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+.toggle input {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  accent-color: var(--olive);
+}
+@media (max-width: 600px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+}
