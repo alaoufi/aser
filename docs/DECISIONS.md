@@ -3301,3 +3301,15 @@ sr-only. ينطبق على القوائم الجديدة أيضًا. لا تست
 - **الكود:** `src/lib/admin-settings.ts` (التعريفات)، و`src/server/admin-settings.ts`، و`/api/admin/site-settings`، و`settings-admin.tsx`. ترحيل 088 لصلاحية `settings`. والقيم مستعملة في `chat-orders.ts` و`order-receipts.ts` و`certificates.ts` و`auth.ts`.
 - **نقطة التراجع:** `backup/before-9.18.3.6`.
 - **اختبارات:** `tests/admin-settings.test.ts`، و`tests/e2e/settings-admin.spec.ts`، و`admin-menu.spec.ts` (30 بندًا). **صور:** `docs/screenshots/9.18.3.6/`.
+
+## 2026-12-01 — 9.18.3.7: نص رسالة رمز التحقق
+
+- **طلب المالك:** من «رمز التحقق للتسجيل في موقع أكلات جدتنا 1234» إلى:
+  ```
+  رمز التحقق الخاص بك هو: 1234
+  لا تشارك الرمز مع شخص آخر
+  trbhh.sa
+  ```
+- **النطاق `trbhh.sa`:** نطاق «تربح» لا «أكلات جدتنا» (`jdtna.sa`). سُئل المالك فاختار `trbhh.sa` كما كتب.
+- **لم يُجرَّب إرسال فعلي:** إن كان مزوّد الرسائل يشترط قالبًا معتمدًا بالنص القديم فسيفشل الإرسال، ويُتحقق بتجربة تسجيل واحدة بعد النشر.
+- **نقطة التراجع:** `backup/before-9.18.3.7`. **اختبارات:** `sms` و`credentials` و`otp-purpose` و`auth-journey` و`admin-login` و`otp-daily-cap` تستخرج الرمز من وسط الرسالة لا آخرها.
