@@ -28,6 +28,162 @@ type Data = {
 };
 
 const TAB_KEY = "jdatna:settings-tab";
+type Tab = SettingTab | "sms";
+type Sms = {
+  source: "panel" | "server";
+  provider: string;
+  sender: string;
+  tokenHint: string;
+  serverSender: string;
+};
+
+/**
+ * «الرسائل النصية» (قرار المالك 2026-12-01): حساب تقنيات الخاص بالموقع، اسم المرسل ومفتاح الواجهة.
+ * المفتاح لا يُعرض بعد حفظه (آخر 4 أحرف فقط). للمدير العام وحده: لا يظهر التبويب لغيره.
+ */
+function SmsTab({
+  sms,
+  setSms,
+  onNote,
+  onError,
+}: {
+  sms: Sms;
+  setSms: (s: Sms) => void;
+  onNote: (t: string) => void;
+  onError: (t: string) => void;
+}) {
+  const [sender, setSender] = useState(sms.sender || sms.serverSender);
+  const [token, setToken] = useState("");
+  const [phone, setPhone] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function run(fn: () => Promise<void>) {
+    setBusy(true);
+    onError("");
+    onNote("");
+    try {
+      await fn();
+    } catch (e) {
+      onError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className={css.list}>
+      <p className={css.row}>
+        <span className={css.text}>
+          <strong>المزوّد: {sms.provider}</strong>
+          <span className={css.help}>
+            {sms.source === "panel"
+              ? `يعمل الآن بحساب اللوحة: المرسل ${sms.sender}، والمفتاح ينتهي بـ ${sms.tokenHint}.`
+              : "يعمل الآن بإعداد الخادم. احفظ حساب الموقع هنا ليُستعمل بدلًا منه."}
+          </span>
+        </span>
+      </p>
+      <form
+        className={css.row}
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(async () => {
+            setSms(
+              await api<Sms>("/api/admin/sms", {
+                method: "PUT",
+                body: JSON.stringify({
+                  sender: sender.trim(),
+                  ...(token.trim() ? { token: token.trim() } : {}),
+                }),
+              }),
+            );
+            setToken("");
+            onNote("حُفظ حساب الرسائل، ويعمل خلال دقيقة.");
+          });
+        }}
+      >
+        <label className={forms.field}>
+          اسم المرسل (كما اعتمدته تقنيات)
+          <input
+            value={sender}
+            maxLength={11}
+            dir="ltr"
+            onChange={(e) => setSender(e.target.value)}
+            required
+          />
+        </label>
+        <label className={forms.field}>
+          مفتاح الواجهة (API)
+          <input
+            type="password"
+            value={token}
+            dir="ltr"
+            autoComplete="off"
+            placeholder={
+              sms.tokenHint
+                ? `محفوظ، ينتهي بـ ${sms.tokenHint}`
+                : "الصق المفتاح"
+            }
+            onChange={(e) => setToken(e.target.value)}
+          />
+        </label>
+        <div className={css.edit}>
+          <button type="submit" className={forms.button} disabled={busy}>
+            حفظ الحساب
+          </button>
+          {sms.source === "panel" && (
+            <button
+              type="button"
+              className={forms.buttonSecondary}
+              disabled={busy}
+              onClick={() =>
+                run(async () => {
+                  setSms(
+                    await api<Sms>("/api/admin/sms", { method: "DELETE" }),
+                  );
+                  onNote("رجعت الرسائل إلى إعداد الخادم.");
+                })
+              }
+            >
+              الرجوع لإعداد الخادم
+            </button>
+          )}
+        </div>
+      </form>
+      <form
+        className={css.row}
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(async () => {
+            await api("/api/admin/sms", {
+              method: "POST",
+              body: JSON.stringify({ phone }),
+            });
+            onNote("أُرسلت رسالة التجربة. تأكد من وصولها.");
+          });
+        }}
+      >
+        <label className={forms.field}>
+          جرّب الإرسال إلى جوال
+          <input
+            value={phone}
+            inputMode="tel"
+            dir="ltr"
+            placeholder="05xxxxxxxx"
+            onChange={(e) => setPhone(e.target.value)}
+            required
+          />
+        </label>
+        <div className={css.edit}>
+          <button
+            type="submit"
+            className={forms.buttonSecondary}
+            disabled={busy}
+          >
+            أرسل رسالة تجربة
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
 
 function Row({
   s,
@@ -130,23 +286,28 @@ function Row({
 
 export function SettingsAdmin() {
   const [data, setData] = useState<Data | null>(null);
-  const [tab, setTab] = useState<SettingTab>("general");
+  const [tab, setTab] = useState<Tab>("general");
+  const [sms, setSms] = useState<Sms | null>(null);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(TAB_KEY) as SettingTab | null;
+      const saved = localStorage.getItem(TAB_KEY) as Tab | null;
       if (saved) setTab(saved);
     } catch {
       // بلا تخزين: يبدأ من «عام».
     }
+    // حساب الرسائل للمدير العام وحده: غيره يُرفض فلا يظهر التبويب.
+    api<Sms>("/api/admin/sms")
+      .then(setSms)
+      .catch(() => setSms(null));
     api<Data>("/api/admin/site-settings")
       .then(setData)
       .catch((e) => setError((e as Error).message));
   }, []);
 
-  function choose(t: SettingTab) {
+  function choose(t: Tab) {
     setTab(t);
     setNote("");
     try {
@@ -173,7 +334,10 @@ export function SettingsAdmin() {
     }
   }
 
-  const tabs = data?.tabs ?? [];
+  const tabs: { id: Tab; label: string }[] = [
+    ...(data?.tabs ?? []),
+    ...(sms ? [{ id: "sms" as const, label: "الرسائل النصية" }] : []),
+  ];
   return (
     <section className={css.page} aria-labelledby="settings-title">
       <h1 id="settings-title" className="sr-only">
@@ -213,7 +377,14 @@ export function SettingsAdmin() {
           aria-labelledby={`tab-${tab}`}
           className={css.panel}
         >
-          {tab === "general" ? (
+          {tab === "sms" && sms ? (
+            <SmsTab
+              sms={sms}
+              setSms={setSms}
+              onNote={setNote}
+              onError={setError}
+            />
+          ) : tab === "general" ? (
             <ul className={css.links}>
               {data.links.map((l) => (
                 <li key={l.to}>
