@@ -183,10 +183,20 @@ const otpHash = (id: string, code: string) =>
   createHmac("sha256", process.env.OTP_HASH_SECRET!)
     .update(id + ":" + code)
     .digest("hex");
-export function otpMessage(code: string) {
+/**
+ * نص رسالة رمز التحقق من «نصوص الموقع» (sms.otp، طلب المالك 2026-12-01)، و{code} مكان الرمز.
+ * إن خلا النص المعدّل من {code} أو جاوز 300 حرف تُرسل الرسالة الأصلية، فلا يصل للعضو رسالة بلا رمز.
+ */
+export async function otpMessage(code: string) {
   if (!/^\d{4}$/.test(code)) throw new Error("Invalid OTP format");
-  // نص المالك (2026-12-01)، وآخر سطر النطاق كما اختاره المالك.
-  return `رمز التحقق الخاص بك هو: ${code}\nلا تشارك الرمز مع شخص آخر\ntrbhh.sa`;
+  const { siteTextDefaults } = await import("../lib/site-texts");
+  const { fillText, siteText } = await import("./messages");
+  const custom = (await siteText("sms.otp")).trim();
+  const template =
+    custom.includes("{code}") && custom.length <= 300
+      ? custom
+      : siteTextDefaults["sms.otp"];
+  return fillText(template, { code });
 }
 /**
  * source: مفتاح عنوان الطالب (sourceKey). حدود الجوال تُحسب لكل جوال مع مصدره، وبسقف أوسع للجوال كله،
@@ -239,7 +249,7 @@ export async function requestOtp(
   );
   if (fixed) return { challengeId: id };
   try {
-    await sendSms(phone, otpMessage(code));
+    await sendSms(phone, await otpMessage(code));
   } catch {
     await db().query("DELETE FROM jdatna.otp_challenges WHERE id=$1", [id]);
     throw new HttpError(503, "تعذر إرسال رمز التحقق");

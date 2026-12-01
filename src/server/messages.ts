@@ -37,6 +37,12 @@ export async function msg(
   return fillText(all[key] || siteTextDefaults[key], vars);
 }
 
+/** النص كما حفظته الإدارة، أو الأصلي إن لم يُعدَّل (بلا تعبئة). */
+export async function siteText(key: SiteTextKey) {
+  const all = await texts();
+  return all[key] || siteTextDefaults[key];
+}
+
 /** للاختبارات: تعديل النصوص يظهر فورًا. */
 export function resetMessageTexts() {
   cached = null;
