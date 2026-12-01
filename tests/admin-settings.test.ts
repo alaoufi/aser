@@ -73,6 +73,11 @@ test(
         m.updateSetting(staff, { key: "receipt.remindFrom", value: 22 }),
         { status: 400 },
       );
+      // عدد أرقام الرمز في تبويب «الرسائل النصية»: للمدير العام وحده.
+      await assert.rejects(
+        m.updateSetting(staff, { key: "otp.length", value: 6 }),
+        { status: 403 },
+      );
       await m.updateSetting(staff, { key: "order.cancelMinutes", value: 30 });
       await m.updateSetting(staff, { key: "receipt.reminders", value: false });
       m.forgetSettings();

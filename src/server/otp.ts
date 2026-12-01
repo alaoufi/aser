@@ -5,5 +5,7 @@ import { randomInt } from "node:crypto";
  * رمز حساب مراجعة المتاجر الثابت (store-review) أربعة أرقام أيضًا.
  */
 export const OTP_LENGTH = 4;
-export const otpCodePattern = /^\d{4}$/;
-export const createOtp = () => String(randomInt(0, 10000)).padStart(4, "0");
+/** عدد الأرقام من «الإعدادات» (otp.length، من 4 إلى 8، 2026-12-01)؛ الإدخال يقبل أي طول بينها. */
+export const otpCodePattern = /^\d{4,8}$/;
+export const createOtp = (length = OTP_LENGTH) =>
+  String(randomInt(0, 10 ** length)).padStart(length, "0");

@@ -78,6 +78,9 @@ const change = z
 export async function updateSetting(user: SessionUser, input: unknown) {
   guard(user);
   const { key, value } = change.parse(input);
+  // إعدادات تبويب «الرسائل النصية» للمدير العام وحده.
+  if (SETTINGS[key].tab === "sms" && user?.role !== "admin")
+    throw new HttpError(403, "هذا الإعداد للمدير العام فقط");
   const d = SETTINGS[key] as (typeof SETTINGS)[SettingKey] & {
     min?: number;
     max?: number;

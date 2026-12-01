@@ -3,7 +3,8 @@
  * تُعدَّل من اللوحة. كل إعداد بقيمته الافتراضية (القيمة القديمة نفسها) وحدوده، فلا يتغير شيء حتى يُعدَّل.
  * الخادم يقرؤها من src/server/admin-settings.ts.
  */
-export type SettingTab = "general" | "orders" | "ratings" | "auth";
+/** «sms» تبويب الرسائل النصية للمدير العام (يُضاف في الواجهة لمن يملكه، لا في SETTING_TABS). */
+export type SettingTab = "general" | "orders" | "ratings" | "auth" | "sms";
 export const SETTING_TABS: { id: SettingTab; label: string }[] = [
   { id: "general", label: "عام" },
   { id: "orders", label: "الطلبات والاستلام" },
@@ -98,6 +99,16 @@ export const SETTINGS = {
     min: 3,
     max: 10,
     default: 5,
+  },
+  "otp.length": {
+    tab: "sms",
+    type: "int",
+    label: "عدد أرقام رمز التحقق",
+    help: "يسري على الرموز الجديدة. الأطول أأمن من التخمين.",
+    unit: "أرقام",
+    min: 4,
+    max: 8,
+    default: 4,
   },
   "otp.dailyPerPhone": {
     tab: "auth",

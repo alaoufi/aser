@@ -85,7 +85,7 @@ test("registration SMS has the owner's wording with the four-digit code", async 
     await otpMessage("0427"),
     "رمز التحقق الخاص بك هو: 0427\nلا تشارك الرمز مع شخص آخر\ntrbhh.sa",
   );
-  await assert.rejects(otpMessage("123456"));
+  await assert.rejects(otpMessage("123456789"));
 });
 test(
   "isolated credentials require one-use fresh OTP, preserve roles, rotate sessions and reject conflicting identities",

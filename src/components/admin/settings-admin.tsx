@@ -484,12 +484,26 @@ export function SettingsAdmin() {
           className={css.panel}
         >
           {tab === "sms" && sms ? (
-            <SmsTab
-              sms={sms}
-              setSms={setSms}
-              onNote={setNote}
-              onError={setError}
-            />
+            <>
+              <ul className={css.list}>
+                {data.settings
+                  .filter((s) => s.tab === "sms")
+                  .map((s) => (
+                    <Row
+                      key={s.key}
+                      s={s}
+                      value={data.values[s.key]}
+                      onSave={(v) => save(s.key, v)}
+                    />
+                  ))}
+              </ul>
+              <SmsTab
+                sms={sms}
+                setSms={setSms}
+                onNote={setNote}
+                onError={setError}
+              />
+            </>
           ) : tab === "general" ? (
             <ul className={css.links}>
               {data.links.map((l) => (
