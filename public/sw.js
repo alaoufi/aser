@@ -2,7 +2,7 @@
  * عامل خدمة «أكلات جدتنا»: إشعارات الجوال، وصفحة «نعيد الاتصال» عند تعذّر الشبكة.
  * لا تُخزَّن صفحات الموقع (تظهر التعديلات فورًا)؛ المخزَّن صفحة الانقطاع وحدها.
  */
-const OFFLINE_CACHE = "jdatna-offline-v4";
+const OFFLINE_CACHE = "jdatna-offline-v5";
 const OFFLINE_URL = "/offline.html";
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -42,15 +42,27 @@ const offlinePage = () =>
           { headers: { "Content-Type": "text/html; charset=utf-8" } },
         ),
     );
+// الشبكة الضعيفة (بلاغ المالك 2026-12-01: تظهر صفحة الانقطاع في جدتنا والتطبيقات الأخرى تعمل): انقطاع
+// لحظي في الجوال لا يعني أن الإنترنت مقطوع، فيُعاد الطلب مرتين (بعد ثانية ثم ثانيتين) قبل صفحة الانقطاع.
+// وبلا إنترنت أصلًا تظهر الصفحة فورًا.
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+async function navigateWithRetry(request) {
+  for (let i = 0; ; i++) {
+    try {
+      const response = await fetch(request);
+      if (![502, 503, 504].includes(response.status) || i >= 2)
+        return [502, 503, 504].includes(response.status)
+          ? offlinePage()
+          : response;
+    } catch {
+      if (i >= 2 || self.navigator?.onLine === false) return offlinePage();
+    }
+    await wait(1000 * (i + 1));
+  }
+}
 self.addEventListener("fetch", (event) => {
   if (event.request.mode !== "navigate") return;
-  event.respondWith(
-    fetch(event.request)
-      .then((response) =>
-        [502, 503, 504].includes(response.status) ? offlinePage() : response,
-      )
-      .catch(offlinePage),
-  );
+  event.respondWith(navigateWithRetry(event.request));
 });
 
 self.addEventListener("push", (event) => {
