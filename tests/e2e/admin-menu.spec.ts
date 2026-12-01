@@ -52,7 +52,7 @@ test("the dashboard summary is grouped, and the sidebar lists the sections allow
     "3بانتظار الاستكمال",
     "4نشطة",
   ]);
-  // المدير الكامل يرى كل الأقسام في ثماني مجموعات (29 بندًا، منها «دعوات الأصدقاء» و«شهادات التميز» و«كلمات اللهجة»). على الجوال تُفتح القائمة بزر ☰.
+  // المدير الكامل يرى كل الأقسام في ثماني مجموعات (30 بندًا، منها «دعوات الأصدقاء» و«شهادات التميز» و«كلمات اللهجة» و«الإعدادات»). على الجوال تُفتح القائمة بزر ☰.
   const mobile = (page.viewportSize()?.width ?? 1280) < 1024;
   const openMenu = async () => {
     if (mobile)
@@ -61,7 +61,7 @@ test("the dashboard summary is grouped, and the sidebar lists the sections allow
   await openMenu();
   const menu = page.getByRole("complementary", { name: "أقسام الإدارة" });
   await expect(menu.locator("[role=group]")).toHaveCount(8);
-  await expect(menu.getByRole("navigation").getByRole("link")).toHaveCount(29);
+  await expect(menu.getByRole("navigation").getByRole("link")).toHaveCount(30);
   // رقم في الملخص يفتح قسمه بمساره.
   if (mobile) await page.keyboard.press("Escape");
   await families.getByRole("button", { name: /تنتظر الاعتماد/ }).click();

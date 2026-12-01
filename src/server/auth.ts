@@ -171,6 +171,14 @@ export async function rateLimit(keyName: string, max: number, seconds: number) {
     throw new HttpError(429, "محاولات كثيرة، يرجى المحاولة لاحقًا");
   }
 }
+/** حدود محاولات رمز التحقق من «الإعدادات» (القيم الافتراضية 5 لكل رمز و15 يوميًا للجوال). */
+async function otpLimits() {
+  const v = await (await import("./admin-settings")).settingValues();
+  return {
+    perCode: v["otp.attemptsPerCode"],
+    perPhoneDay: v["otp.dailyPerPhone"],
+  };
+}
 const otpHash = (id: string, code: string) =>
   createHmac("sha256", process.env.OTP_HASH_SECRET!)
     .update(id + ":" + code)
@@ -261,7 +269,7 @@ export async function verifyOtp(
         !challenge ||
         challenge.consumed_at ||
         new Date(challenge.expires_at).getTime() < Date.now() ||
-        challenge.attempts >= 5 ||
+        challenge.attempts >= (await otpLimits()).perCode ||
         !otpPurposeSchema.safeParse(challenge.purpose).success ||
         (purpose !== undefined && challenge.purpose !== purpose)
       )
@@ -280,7 +288,7 @@ export async function verifyOtp(
       );
       await rateLimit(
         "verify-phone-day-all:" + hash(challenge.phone),
-        15,
+        (await otpLimits()).perPhoneDay,
         86400,
       );
       if (
@@ -407,7 +415,7 @@ export async function verifyAdminLogin(id: string, code: string) {
         !challenge ||
         challenge.consumed_at ||
         new Date(challenge.expires_at).getTime() < Date.now() ||
-        challenge.attempts >= 5
+        challenge.attempts >= (await otpLimits()).perCode
       )
         return null;
       await client.query(

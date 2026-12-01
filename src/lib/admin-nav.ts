@@ -207,6 +207,14 @@ export const NAV_GROUPS: AdminNavGroup[] = [
     label: "إعدادات الموقع",
     items: [
       {
+        // «الإعدادات» بتبويبات (قرار المالك 2026-12-01): القيم القابلة للتعديل وروابط صفحات الإعدادات.
+        to: "/admin/settings",
+        icon: "settings",
+        labelKey: "الإعدادات",
+        perm: "settings",
+        data: ["/api/admin/site-settings"],
+      },
+      {
         to: "/admin/template",
         icon: "template",
         labelKey: "قالب الموقع",

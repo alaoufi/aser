@@ -17,6 +17,11 @@ import { assertOrderProduct, orderSnapshot } from "./orders";
  * كل خطوة تُكتب رسالة في المحادثة، فيصل الإشعار والتحديث اللحظي للطرفين كالرسائل.
  */
 export const CANCEL_WINDOW_MS = 10 * 60 * 1000;
+/** مهلة الإلغاء الفعلية من «الإعدادات» (القيمة الافتراضية 10 دقائق). */
+const cancelWindowMs = async () =>
+  (await (await import("./admin-settings")).setting("order.cancelMinutes")) *
+  60 *
+  1000;
 
 export type ChatOrderAction =
   | "complete"
@@ -40,12 +45,13 @@ export function chatOrderActions(
   side: "customer" | "producer",
   userId: string,
   now = Date.now(),
+  /** مهلة الإلغاء من «الإعدادات» (order.cancelMinutes). */
+  windowMs = CANCEL_WINDOW_MS,
 ): ChatOrderAction[] {
   if (OPEN.includes(o.status))
     return side === "producer" ? ["complete", "decline"] : ["cancel"];
   if (o.status !== "completed" || !o.completedAt) return [];
-  if (now - new Date(o.completedAt).getTime() < CANCEL_WINDOW_MS)
-    return ["cancel"];
+  if (now - new Date(o.completedAt).getTime() < windowMs) return ["cancel"];
   if (!o.cancelRequestedBy) return ["request-cancel"];
   return o.cancelRequestedBy === userId ? [] : ["agree-cancel", "keep"];
 }
@@ -80,6 +86,7 @@ export async function chatOrders(user: SessionUser, id: string) {
     cancelRequestedAt: string | null;
   })[];
   const now = Date.now();
+  const windowMs = await cancelWindowMs();
   // ما ينتظر هذا الطرف بعد الاتفاق: تأكيد الاستلام أو التقييم (زر واضح في بطاقة الطلب).
   const { pendingReceipts } = await import("./order-receipts");
   const receipts = new Map(
@@ -97,11 +104,11 @@ export async function chatOrders(user: SessionUser, id: string) {
     price: o.price === null ? null : Number(o.price),
     cancelRequestedByMe: o.cancelRequestedBy === user.id,
     cancelRequestedBy: undefined,
-    actions: chatOrderActions(o, c.side, user.id, now),
+    actions: chatOrderActions(o, c.side, user.id, now, windowMs),
     receipt: receipts.get(o.id) ?? null,
     cancelUntil:
       o.status === "completed" && o.completedAt
-        ? new Date(new Date(o.completedAt).getTime() + CANCEL_WINDOW_MS)
+        ? new Date(new Date(o.completedAt).getTime() + windowMs)
         : null,
   }));
   const products =
@@ -225,6 +232,7 @@ export async function actOnChatOrder(
 ) {
   const v = actSchema.parse(input);
   const c = await familyConversation(user, id);
+  const windowMs = await cancelWindowMs();
   const productName = await transaction(async (client) => {
     const o = (
       await client.query(
@@ -236,7 +244,11 @@ export async function actOnChatOrder(
       )
     ).rows[0] as (ChatOrderState & { productName: string }) | undefined;
     if (!o) throw new HttpError(404, "الطلب غير موجود");
-    if (!chatOrderActions(o, c.side, user.id).includes(v.action))
+    if (
+      !chatOrderActions(o, c.side, user.id, Date.now(), windowMs).includes(
+        v.action,
+      )
+    )
       throw new HttpError(
         409,
         v.action === "cancel" && o.status === "completed"

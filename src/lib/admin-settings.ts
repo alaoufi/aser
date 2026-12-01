@@ -1,0 +1,166 @@
+/**
+ * «الإعدادات» بتبويبات في لوحة الإدارة (قرار المالك 2026-12-01): قيم كانت مثبتة في الكود صارت
+ * تُعدَّل من اللوحة. كل إعداد بقيمته الافتراضية (القيمة القديمة نفسها) وحدوده، فلا يتغير شيء حتى يُعدَّل.
+ * الخادم يقرؤها من src/server/admin-settings.ts.
+ */
+export type SettingTab = "general" | "orders" | "ratings" | "auth";
+export const SETTING_TABS: { id: SettingTab; label: string }[] = [
+  { id: "general", label: "عام" },
+  { id: "orders", label: "الطلبات والاستلام" },
+  { id: "ratings", label: "التقييم والشهادة" },
+  { id: "auth", label: "الدخول والتحقق" },
+];
+
+type Def = {
+  tab: SettingTab;
+  label: string;
+  help: string;
+  unit?: string;
+} & (
+  | { type: "int"; min: number; max: number; default: number }
+  | { type: "bool"; default: boolean }
+);
+
+export const SETTINGS = {
+  "order.cancelMinutes": {
+    tab: "orders",
+    type: "int",
+    label: "مهلة إلغاء الطلب بعد الاتفاق",
+    help: "يستطيع العميل أو الأسرة إلغاء الطلب وحده خلالها، وبعدها بالاتفاق فقط.",
+    unit: "دقيقة",
+    min: 1,
+    max: 120,
+    default: 10,
+  },
+  "receipt.windowDays": {
+    tab: "orders",
+    type: "int",
+    label: "مدة سؤال الاستلام والتقييم",
+    help: "بعد الاتفاق يُسأل العميل «هل استلمت طلبك؟» ويُذكَّر طوال هذه المدة حتى يؤكد ويقيّم.",
+    unit: "يوم",
+    min: 1,
+    max: 60,
+    default: 14,
+  },
+  "receipt.reminders": {
+    tab: "orders",
+    type: "bool",
+    label: "التذكير اليومي بالإشعار",
+    help: "إشعار مرة في اليوم للعميل حتى يؤكد الاستلام ويقيّم، وللأسرة بعد تأكيده حتى تقيّمه.",
+    default: true,
+  },
+  "receipt.remindFrom": {
+    tab: "orders",
+    type: "int",
+    label: "أول ساعة للتذكير",
+    help: "بتوقيت الرياض. لا تُرسل التذكيرات قبلها.",
+    unit: "ساعة",
+    min: 0,
+    max: 23,
+    default: 9,
+  },
+  "receipt.remindTo": {
+    tab: "orders",
+    type: "int",
+    label: "آخر ساعة للتذكير",
+    help: "بتوقيت الرياض. لا تُرسل التذكيرات من هذه الساعة فما بعد.",
+    unit: "ساعة",
+    min: 1,
+    max: 24,
+    default: 21,
+  },
+  "receipt.snoozeHours": {
+    tab: "orders",
+    type: "int",
+    label: "تأجيل السؤال بعد «لم أستلمه بعد»",
+    help: "يعود السؤال والتذكير بعد هذه المدة.",
+    unit: "ساعة",
+    min: 1,
+    max: 72,
+    default: 20,
+  },
+  "certificate.ratings": {
+    tab: "ratings",
+    type: "int",
+    label: "تقييمات شهادة التميز",
+    help: "عدد التقييمات اللازم للشهادة، وكلها 5 نجوم. إن غيّرته فعدّل «نص الشهادة» في «نصوص الموقع» ليطابقه.",
+    unit: "تقييم",
+    min: 3,
+    max: 100,
+    default: 10,
+  },
+  "otp.attemptsPerCode": {
+    tab: "auth",
+    type: "int",
+    label: "محاولات إدخال الرمز الواحد",
+    help: "بعدها يلزم طلب رمز جديد.",
+    unit: "محاولة",
+    min: 3,
+    max: 10,
+    default: 5,
+  },
+  "otp.dailyPerPhone": {
+    tab: "auth",
+    type: "int",
+    label: "محاولات الإدخال اليومية للجوال الواحد",
+    help: "من كل الأجهزة معًا. الرمز أربعة أرقام، فالأقل أأمن من التخمين.",
+    unit: "محاولة",
+    min: 5,
+    max: 50,
+    default: 15,
+  },
+} satisfies Record<string, Def>;
+
+export type SettingKey = keyof typeof SETTINGS;
+export type SettingValues = {
+  [K in SettingKey]: (typeof SETTINGS)[K]["default"] extends boolean
+    ? boolean
+    : number;
+};
+export const SETTING_DEFAULTS = Object.fromEntries(
+  Object.entries(SETTINGS).map(([k, d]) => [k, d.default]),
+) as SettingValues;
+
+/** قيمة مخزنة (نص) إلى قيمة الإعداد، والقيمة الافتراضية إن كانت غير صالحة. */
+export function parseSetting(key: SettingKey, raw: string | null | undefined) {
+  const d = SETTINGS[key] as Def;
+  if (raw == null) return d.default;
+  if (d.type === "bool")
+    return raw === "on" ? true : raw === "off" ? false : d.default;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= d.min && n <= d.max ? n : d.default;
+}
+
+/** صفحات الإعدادات القائمة: تظهر روابطها في تبويب «عام». */
+export const GENERAL_LINKS = [
+  {
+    to: "/admin/template",
+    label: "قالب الموقع",
+    help: "الكلاسيكي أو الباب النجدي.",
+  },
+  {
+    to: "/admin/texts",
+    label: "نصوص الموقع",
+    help: "كل كلمة وجملة تظهر للزوار.",
+  },
+  {
+    to: "/admin/views",
+    label: "المشاهدات والزوار",
+    help: "إظهار عدد الزوار للعامة أو إخفاؤه.",
+  },
+  {
+    to: "/admin/app",
+    label: "تطبيق الجوال",
+    help: "روابط التطبيق في المتاجر.",
+  },
+  {
+    to: "/admin/menu-layout",
+    label: "ترتيب القوائم",
+    help: "ترتيب قوائم الموقع واللوحة.",
+  },
+  {
+    to: "/admin/product-fields",
+    label: "حقول النماذج",
+    help: "حقول نموذج المنتج.",
+  },
+];

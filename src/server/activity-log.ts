@@ -56,6 +56,7 @@ export const ACTION_LABELS: Record<string, string> = {
   "site.app-links": "روابط التطبيق",
   "site.domain-verification": "رمز إثبات ملكية النطاق",
   "site.views": "إعداد المشاهدات",
+  "site.setting": "تعديل إعداد",
   "admin.menu-layout": "ترتيب القوائم",
   "store-review.setup": "حساب مراجعة المتاجر",
   "approval.title": "نص تنبيه الاعتماد",

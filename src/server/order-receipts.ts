@@ -16,10 +16,20 @@ import { sendMessage } from "./chat";
  *   (2) الاستلام والتقييم: العميل وحده يؤكد الاستلام ثم يقيّم الأسرة، وبعد تأكيده تقيّم الأسرة العميل.
  *   الأسرة لا تُسأل عن التسليم.
  */
+/** القيمة الافتراضية؛ الفعلية من «الإعدادات» (receipt.windowDays). */
 export const RECEIPT_WINDOW_DAYS = 14;
 const NOTIFY_EVERY_HOURS = 6;
-/** «لم يتم» يؤجل السؤال المنبثق والتذكير هذه المدة. */
-const SNOOZE_HOURS = 20;
+/** مدة السؤال، والتأجيل بعد «لم يتم»، والتذكير وساعاته: من «الإعدادات» (2026-12-01). */
+const receiptSettings = async () => {
+  const v = await (await import("./admin-settings")).settingValues();
+  return {
+    days: v["receipt.windowDays"],
+    snooze: v["receipt.snoozeHours"],
+    reminders: v["receipt.reminders"],
+    from: v["receipt.remindFrom"],
+    to: v["receipt.remindTo"],
+  };
+};
 
 export type PendingReceipt = {
   orderId: string;
@@ -42,6 +52,7 @@ export type PendingReceipt = {
 export async function pendingReceipts(
   user: SessionUser,
 ): Promise<PendingReceipt[]> {
+  const cfg = await receiptSettings();
   const rows = (
     await db().query(
       `SELECT o.id AS "orderId",co.conversation_id AS "conversationId",o.snapshot->>'productName' AS "productName",
@@ -62,7 +73,7 @@ export async function pendingReceipts(
           AND co.completed_at > now() - ($2 || ' days')::interval
           AND (o.user_id=$1 OR p.user_id=$1) AND o.user_id<>p.user_id
         ORDER BY co.completed_at DESC LIMIT 20`,
-      [user.id, String(RECEIPT_WINDOW_DAYS), String(SNOOZE_HOURS)],
+      [user.id, String(cfg.days), String(cfg.snooze)],
     )
   ).rows;
   const out: PendingReceipt[] = [];
@@ -147,8 +158,9 @@ export async function answerReceipt(user: SessionUser, input: unknown) {
  */
 export async function remindReceipts(limit = 200, at = new Date()) {
   // الرياض UTC+3 بلا توقيت صيفي: لا إشعارات ليلًا.
+  const cfg = await receiptSettings();
   const hour = (at.getUTCHours() + 3) % 24;
-  if (hour < 9 || hour > 20) return 0;
+  if (!cfg.reminders || hour < cfg.from || hour >= cfg.to) return 0;
   const day = (h: number) => `${h} hours`;
   const due = (
     await db().query(
@@ -170,7 +182,7 @@ export async function remindReceipts(limit = 200, at = new Date()) {
           AND NOT (cr.confirmed_at IS NOT NULL AND EXISTS (
                 SELECT 1 FROM jdatna.ratings g WHERE g.order_id=o.id AND g.rater_id=x.uid))
         ORDER BY co.completed_at LIMIT $1`,
-      [limit, String(RECEIPT_WINDOW_DAYS), day(SNOOZE_HOURS)],
+      [limit, String(cfg.days), day(cfg.snooze)],
     )
   ).rows as {
     orderId: string;
