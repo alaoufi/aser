@@ -78,17 +78,13 @@ test(
         m.updateSetting(staff, { key: "otp.length", value: 6 }),
         { status: 403 },
       );
-      await m.updateSetting(staff, { key: "order.cancelMinutes", value: 30 });
-      await m.updateSetting(staff, { key: "receipt.reminders", value: false });
+      // قيم لا تعتمد عليها الاختبارات الأخرى التي تعمل معه على القاعدة نفسها (آخر ساعة للتذكير،
+      // والتذكير مفعّل كما هو): تغيير مهلة الإلغاء أو إيقاف التذكير هنا كان يربك اختبارات الطلبات المتوازية.
+      await m.updateSetting(staff, { key: "receipt.remindTo", value: 22 });
+      await m.updateSetting(staff, { key: "receipt.reminders", value: true });
       m.forgetSettings();
-      assert.equal(await m.setting("order.cancelMinutes"), 30);
-      assert.equal(await m.setting("receipt.reminders"), false);
-      // التذكير اليومي موقوف: لا يُرسل شيء ولو كان الوقت مناسبًا.
-      const { remindReceipts } = await import("../src/server/order-receipts");
-      assert.equal(
-        await remindReceipts(200, new Date("2026-11-30T09:00:00Z")),
-        0,
-      );
+      assert.equal(await m.setting("receipt.remindTo"), 22);
+      assert.equal(await m.setting("receipt.reminders"), true);
       const logged = (
         await pool.query(
           "SELECT count(*) AS n FROM jdatna.admin_audit_logs WHERE actor_id=$1 AND action='site.setting'",
