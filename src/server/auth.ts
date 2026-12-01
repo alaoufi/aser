@@ -1,6 +1,6 @@
 import { createOtp } from "./otp";
 import { z } from "zod";
-import { sendSms, smsTransportConfigured } from "./sms";
+import { smsTransportConfigured } from "./sms";
 import {
   randomBytes,
   randomUUID,
@@ -171,8 +171,9 @@ export async function rateLimit(keyName: string, max: number, seconds: number) {
     throw new HttpError(429, "محاولات كثيرة، يرجى المحاولة لاحقًا");
   }
 }
-/** حساب الرسائل من «الإعدادات» إن ضُبط، وإلا إعداد الخادم (2026-12-01). */
-const smsAccountEnv = async () => (await import("./sms-account")).smsEnv();
+/** الإرسال بحساب الرسائل من «الإعدادات» إن ضُبط، وإلا بإعداد الخادم (2026-12-01). */
+const sendSiteSms = async (to: string, message: string) =>
+  (await import("./sms-account")).sendSiteSms(to, message);
 /** حدود محاولات رمز التحقق من «الإعدادات» (القيم الافتراضية 5 لكل رمز و15 يوميًا للجوال). */
 async function otpLimits() {
   const v = await (await import("./admin-settings")).settingValues();
@@ -251,7 +252,7 @@ export async function requestOtp(
   );
   if (fixed) return { challengeId: id };
   try {
-    await sendSms(phone, await otpMessage(code), await smsAccountEnv());
+    await sendSiteSms(phone, await otpMessage(code));
   } catch {
     await db().query("DELETE FROM jdatna.otp_challenges WHERE id=$1", [id]);
     throw new HttpError(503, "تعذر إرسال رمز التحقق");
@@ -407,11 +408,7 @@ export async function startAdminChallenge(
     [id, phone, otpHash(id, code)],
   );
   try {
-    await sendSms(
-      phone,
-      `رمز دخول إدارة أكلات جدتنا ${code}`,
-      await smsAccountEnv(),
-    );
+    await sendSiteSms(phone, `رمز دخول إدارة أكلات جدتنا ${code}`);
   } catch {
     throw new HttpError(503, "تعذر إرسال رمز دخول الإدارة");
   }

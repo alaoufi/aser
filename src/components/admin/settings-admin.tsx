@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, s as forms } from "@/components/forms/shared";
 import type { SettingTab } from "@/lib/admin-settings";
+import type { SmsConfig } from "@/lib/sms-providers";
 import css from "./settings-admin.module.css";
 
 /**
@@ -31,14 +32,14 @@ const TAB_KEY = "jdatna:settings-tab";
 type Tab = SettingTab | "sms";
 type Sms = {
   source: "panel" | "server";
-  provider: string;
-  sender: string;
+  providers: { id: string; label: string; preset: SmsConfig }[];
+  config: SmsConfig;
   tokenHint: string;
-  serverSender: string;
 };
 
 /**
- * «الرسائل النصية» (قرار المالك 2026-12-01): حساب تقنيات الخاص بالموقع، اسم المرسل ومفتاح الواجهة.
+ * «الرسائل النصية» (قرار المالك 2026-12-01): المزوّد وكل تجهيزاته من اللوحة بلا تدخل برمجي. قوالب جاهزة
+ * (تقنيات، يونيفونك، مسجات) و«مخصص»، و«تجهيزات متقدمة» لرابط الواجهة وطريقة المفتاح وأسماء الحقول.
  * المفتاح لا يُعرض بعد حفظه (آخر 4 أحرف فقط). للمدير العام وحده: لا يظهر التبويب لغيره.
  */
 function SmsTab({
@@ -52,10 +53,14 @@ function SmsTab({
   onNote: (t: string) => void;
   onError: (t: string) => void;
 }) {
-  const [sender, setSender] = useState(sms.sender || sms.serverSender);
+  const [c, setC] = useState<SmsConfig>(sms.config);
   const [token, setToken] = useState("");
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
+  const set = <K extends keyof SmsConfig>(k: K, v: SmsConfig[K]) =>
+    setC((x) => ({ ...x, [k]: v }));
+  const label = (id: string) =>
+    sms.providers.find((p) => p.id === id)?.label ?? id;
   async function run(fn: () => Promise<void>) {
     setBusy(true);
     onError("");
@@ -68,20 +73,34 @@ function SmsTab({
       setBusy(false);
     }
   }
+  const text = (k: keyof SmsConfig, title: string, ltr = true) => (
+    <label className={forms.field}>
+      {title}
+      <input
+        value={String(c[k] ?? "")}
+        dir={ltr ? "ltr" : undefined}
+        onChange={(e) => set(k, e.target.value as never)}
+      />
+    </label>
+  );
   return (
     <div className={css.list}>
       <p className={css.row}>
         <span className={css.text}>
-          <strong>المزوّد: {sms.provider}</strong>
+          <strong>
+            {sms.source === "panel"
+              ? `يعمل الآن بحساب اللوحة: ${label(sms.config.provider)}`
+              : "يعمل الآن بإعداد الخادم"}
+          </strong>
           <span className={css.help}>
             {sms.source === "panel"
-              ? `يعمل الآن بحساب اللوحة: المرسل ${sms.sender}، والمفتاح ينتهي بـ ${sms.tokenHint}.`
-              : "يعمل الآن بإعداد الخادم. احفظ حساب الموقع هنا ليُستعمل بدلًا منه."}
+              ? `المرسل ${sms.config.sender || "—"}، والمفتاح ينتهي بـ ${sms.tokenHint || "—"}.`
+              : "احفظ حساب الموقع هنا ليُستعمل بدلًا منه."}
           </span>
         </span>
       </p>
       <form
-        className={css.row}
+        className={css.smsForm}
         onSubmit={(e) => {
           e.preventDefault();
           run(async () => {
@@ -89,26 +108,35 @@ function SmsTab({
               await api<Sms>("/api/admin/sms", {
                 method: "PUT",
                 body: JSON.stringify({
-                  sender: sender.trim(),
+                  config: c,
                   ...(token.trim() ? { token: token.trim() } : {}),
                 }),
               }),
             );
             setToken("");
-            onNote("حُفظ حساب الرسائل، ويعمل خلال دقيقة.");
+            onNote("حُفظ حساب الرسائل، ويعمل خلال دقيقة. جرّبه برسالة تجربة.");
           });
         }}
       >
         <label className={forms.field}>
-          اسم المرسل (كما اعتمدته تقنيات)
-          <input
-            value={sender}
-            maxLength={11}
-            dir="ltr"
-            onChange={(e) => setSender(e.target.value)}
-            required
-          />
+          مزوّد الخدمة
+          <select
+            value={c.provider}
+            onChange={(e) => {
+              const p = sms.providers.find((x) => x.id === e.target.value);
+              // القالب يملأ التجهيزات، ويبقى اسم المرسل والمستخدم.
+              if (p) setC({ ...p.preset, sender: c.sender, user: c.user });
+            }}
+          >
+            {sms.providers.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
         </label>
+        {text("sender", "اسم المرسل (كما اعتمده المزوّد)")}
+        {text("user", "اسم المستخدم أو الحساب (إن طلبه المزوّد)")}
         <label className={forms.field}>
           مفتاح الواجهة (API)
           <input
@@ -124,6 +152,82 @@ function SmsTab({
             onChange={(e) => setToken(e.target.value)}
           />
         </label>
+        <details
+          className={css.advanced}
+          open={c.provider === "custom" || undefined}
+        >
+          <summary>تجهيزات متقدمة (من وثائق المزوّد)</summary>
+          <div className={css.advancedGrid}>
+            {text("url", "رابط الواجهة (API URL)")}
+            <label className={forms.field}>
+              طريقة إرسال المفتاح
+              <select
+                value={c.auth}
+                onChange={(e) =>
+                  set("auth", e.target.value as SmsConfig["auth"])
+                }
+              >
+                <option value="bearer">ترويسة Authorization: Bearer</option>
+                <option value="header">ترويسة باسم خاص</option>
+                <option value="body">حقل داخل الطلب</option>
+                <option value="none">بلا مفتاح</option>
+              </select>
+            </label>
+            {(c.auth === "header" || c.auth === "body") &&
+              text("authName", "اسم الترويسة أو الحقل الذي يحمل المفتاح")}
+            <label className={forms.field}>
+              صيغة الطلب
+              <select
+                value={c.format}
+                onChange={(e) =>
+                  set("format", e.target.value as SmsConfig["format"])
+                }
+              >
+                <option value="json">JSON</option>
+                <option value="form">نموذج (form-urlencoded)</option>
+              </select>
+            </label>
+            {text("toField", "حقل رقم الجوال")}
+            <label className={css.toggle}>
+              <input
+                type="checkbox"
+                checked={c.toArray}
+                onChange={(e) => set("toArray", e.target.checked)}
+              />
+              <span>الجوال داخل قائمة (مثل تقنيات)</span>
+            </label>
+            <label className={forms.field}>
+              صيغة رقم الجوال
+              <select
+                value={c.phone}
+                onChange={(e) =>
+                  set("phone", e.target.value as SmsConfig["phone"])
+                }
+              >
+                <option value="intl">966512345678</option>
+                <option value="plus">+966512345678</option>
+                <option value="local">0512345678</option>
+              </select>
+            </label>
+            {text("messageField", "حقل نص الرسالة")}
+            {text("senderField", "حقل اسم المرسل")}
+            {text("userField", "حقل اسم المستخدم (إن وُجد)")}
+            {text(
+              "successField",
+              "حقل النجاح في الرد (فارغ: يكفي نجاح الاتصال)",
+            )}
+            {text("successValues", "قيم النجاح (مفصولة بفواصل)")}
+            <label className={forms.field}>
+              حقول ثابتة إضافية (سطر لكل حقل: الاسم=القيمة)
+              <textarea
+                rows={3}
+                dir="ltr"
+                value={c.extra}
+                onChange={(e) => set("extra", e.target.value)}
+              />
+            </label>
+          </div>
+        </details>
         <div className={css.edit}>
           <button type="submit" className={forms.button} disabled={busy}>
             حفظ الحساب
@@ -135,9 +239,11 @@ function SmsTab({
               disabled={busy}
               onClick={() =>
                 run(async () => {
-                  setSms(
-                    await api<Sms>("/api/admin/sms", { method: "DELETE" }),
-                  );
+                  const s = await api<Sms>("/api/admin/sms", {
+                    method: "DELETE",
+                  });
+                  setSms(s);
+                  setC(s.config);
                   onNote("رجعت الرسائل إلى إعداد الخادم.");
                 })
               }
@@ -148,7 +254,7 @@ function SmsTab({
         </div>
       </form>
       <form
-        className={css.row}
+        className={css.smsForm}
         onSubmit={(e) => {
           e.preventDefault();
           run(async () => {

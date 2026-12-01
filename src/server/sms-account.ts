@@ -1,20 +1,29 @@
 import { z } from "zod";
 import type { SessionUser } from "../lib/types";
+import {
+  SMS_PROVIDERS,
+  type SmsConfig,
+  parseExtra,
+  presetOf,
+  safeSmsUrl,
+} from "../lib/sms-providers";
 import { db, databaseConfigured } from "./db";
 import { decryptDocument, encryptDocument, HttpError } from "./security";
 import { sendSms } from "./sms";
 
 /**
- * حساب الرسائل النصية الخاص بالموقع في «الإعدادات» (قرار المالك 2026-12-01): الشركة نفسها (تقنيات)،
- * وحساب ومفتاح واجهة (API) لكل موقع، يُعدَّلان من اللوحة بلا تدخل برمجي.
- * - المفتاح يُحفظ مشفّرًا (AES-256-GCM بمفتاح DOCUMENT_ENCRYPTION_KEY)، ولا يُرجع أبدًا؛ تظهر آخر 4 أحرف فقط.
- * - إن لم يُضبط الحساب في اللوحة يبقى إعداد الخادم (/etc/jdatna) كما هو، فلا يتوقف شيء.
+ * حساب الرسائل النصية الخاص بالموقع في «الإعدادات» (قرار المالك 2026-12-01): المزوّد وكل تجهيزاته
+ * (رابط الواجهة، والمفتاح وطريقته، وصيغة الطلب، وأسماء الحقول، وصيغة الجوال، وعلامة النجاح) تُعدَّل من
+ * اللوحة بلا تدخل برمجي. قوالب جاهزة لتقنيات ويونيفونك ومسجات، و«مخصص» لأي شركة.
+ * - المفتاح يُحفظ مشفّرًا (AES-256-GCM بمفتاح DOCUMENT_ENCRYPTION_KEY)، ولا يُرجع أبدًا؛ آخر 4 أحرف فقط.
+ * - بلا حساب في اللوحة (أو إن تعذّر فك تشفيره) يبقى إعداد الخادم (/etc/jdatna) كما هو.
  * - للمدير العام وحده.
  */
-const TAQNYAT_URL = "https://api.taqnyat.sa/v1/messages";
-const KEY_SENDER = "sms.sender";
+const KEY_CONFIG = "sms.config";
+const KEY_SENDER = "sms.sender"; // 9.18.3.9: اسم المرسل لتقنيات قبل التجهيزات الكاملة.
 const KEY_TOKEN = "sms.token";
 const KEY_HINT = "sms.tokenHint";
+const KEYS = [KEY_CONFIG, KEY_SENDER, KEY_TOKEN, KEY_HINT];
 
 const encryptionKey = () => {
   const hex = process.env.DOCUMENT_ENCRYPTION_KEY ?? "";
@@ -23,54 +32,135 @@ const encryptionKey = () => {
   return Buffer.from(hex, "hex");
 };
 
-let cache: { at: number; env: Record<string, string | undefined> } | null =
-  null;
-const CACHE_MS = 60 * 1000;
-
 async function stored() {
   const rows = (
     await db().query(
       "SELECT key,value FROM jdatna.site_settings WHERE key=ANY($1)",
-      [[KEY_SENDER, KEY_TOKEN, KEY_HINT]],
+      [KEYS],
     )
   ).rows as { key: string; value: string }[];
   const get = (k: string) => rows.find((r) => r.key === k)?.value ?? "";
-  return {
-    sender: get(KEY_SENDER),
-    token: get(KEY_TOKEN),
-    hint: get(KEY_HINT),
-  };
+  let config: SmsConfig | null = null;
+  try {
+    const raw = get(KEY_CONFIG);
+    if (raw) config = { ...presetOf("custom"), ...JSON.parse(raw) };
+    else if (get(KEY_SENDER))
+      config = { ...presetOf("taqnyat"), sender: get(KEY_SENDER) };
+  } catch {
+    config = null;
+  }
+  return { config, token: get(KEY_TOKEN), hint: get(KEY_HINT) };
 }
 
-/** إعداد الإرسال: حساب اللوحة إن ضُبط كاملًا، وإلا إعداد الخادم. لا يرمي أبدًا. */
-export async function smsEnv(): Promise<Record<string, string | undefined>> {
-  if (cache && Date.now() - cache.at < CACHE_MS) return cache.env;
-  let env: Record<string, string | undefined> = process.env;
+type Panel = { config: SmsConfig; token: string } | null;
+let cache: { at: number; panel: Panel } | null = null;
+const CACHE_MS = 60 * 1000;
+export function forgetSmsAccount() {
+  cache = null;
+}
+/** حساب اللوحة إن ضُبط كاملًا وفُك تشفيره، وإلا null (إعداد الخادم). لا يرمي. */
+async function panelAccount(): Promise<Panel> {
+  if (cache && Date.now() - cache.at < CACHE_MS) return cache.panel;
+  let panel: Panel = null;
   if (databaseConfigured()) {
     try {
       const s = await stored();
-      if (s.sender && s.token) {
-        const token = decryptDocument(
-          Buffer.from(s.token, "base64"),
-          encryptionKey(),
-        ).toString("utf8");
-        env = {
-          ...process.env,
-          SMS_PROVIDER: "taqnyat",
-          SMS_WEBHOOK_URL: TAQNYAT_URL,
-          SMS_WEBHOOK_TOKEN: token,
-          SMS_SENDER: s.sender,
+      if (s.config && s.token && safeSmsUrl(s.config.url))
+        panel = {
+          config: s.config,
+          token: decryptDocument(
+            Buffer.from(s.token, "base64"),
+            encryptionKey(),
+          ).toString("utf8"),
         };
-      }
     } catch {
-      // تعذّر القراءة أو فك التشفير: إعداد الخادم.
+      panel = null;
     }
   }
-  cache = { at: Date.now(), env };
-  return env;
+  cache = { at: Date.now(), panel };
+  return panel;
 }
-export function forgetSmsAccount() {
-  cache = null;
+
+/** الجوال (+9665xxxxxxxx) بالصيغة التي يطلبها المزوّد. */
+export function formatPhone(to: string, style: SmsConfig["phone"]) {
+  const local = to.slice(4);
+  return style === "plus"
+    ? to
+    : style === "local"
+      ? `0${local}`
+      : `966${local}`;
+}
+
+/** الطلب كما يُرسل للمزوّد. مستقل للاختبار. */
+export function buildSmsRequest(
+  c: SmsConfig,
+  token: string,
+  to: string,
+  message: string,
+) {
+  const fields: Record<string, unknown> = { ...parseExtra(c.extra) };
+  const phone = formatPhone(to, c.phone);
+  fields[c.toField] = c.toArray ? [phone] : phone;
+  fields[c.messageField] = message;
+  if (c.senderField && c.sender) fields[c.senderField] = c.sender;
+  if (c.userField && c.user) fields[c.userField] = c.user;
+  const headers: Record<string, string> = { accept: "application/json" };
+  if (c.auth === "bearer") headers.authorization = `Bearer ${token}`;
+  if (c.auth === "header" && c.authName) headers[c.authName] = token;
+  if (c.auth === "body" && c.authName) fields[c.authName] = token;
+  let body: string;
+  if (c.format === "form") {
+    headers["content-type"] = "application/x-www-form-urlencoded";
+    body = new URLSearchParams(
+      Object.entries(fields).map(([k, v]) => [
+        k,
+        Array.isArray(v) ? v.join(",") : String(v),
+      ]),
+    ).toString();
+  } else {
+    headers["content-type"] = "application/json";
+    body = JSON.stringify(fields);
+  }
+  return { url: c.url, init: { method: "POST", headers, body } };
+}
+
+async function sendWith(
+  panel: NonNullable<Panel>,
+  to: string,
+  message: string,
+  transport: typeof fetch,
+) {
+  if (!/^\+9665\d{8}$/.test(to)) throw new Error("SMS rejected");
+  const { url, init } = buildSmsRequest(panel.config, panel.token, to, message);
+  const response = await transport(url, {
+    ...init,
+    redirect: "error",
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw new Error("SMS rejected");
+  const { successField, successValues } = panel.config;
+  if (successField) {
+    const data = (await response.json().catch(() => ({}))) as Record<
+      string,
+      unknown
+    >;
+    const ok = successValues
+      .split(",")
+      .map((v) => v.trim())
+      .includes(String(data[successField]));
+    if (!ok) throw new Error("SMS rejected");
+  }
+}
+
+/** الإرسال الفعلي: حساب اللوحة إن ضُبط، وإلا إعداد الخادم كما كان. */
+export async function sendSiteSms(
+  to: string,
+  message: string,
+  transport: typeof fetch = fetch,
+) {
+  const panel = await panelAccount();
+  if (panel) return sendWith(panel, to, message, transport);
+  return sendSms(to, message, process.env, transport);
 }
 
 function owner(user: SessionUser) {
@@ -78,22 +168,45 @@ function owner(user: SessionUser) {
     throw new HttpError(403, "حساب الرسائل النصية للمدير العام فقط");
 }
 
-/** للوحة: الحالة بلا أي سر. */
+/** للوحة: الحالة والتجهيزات بلا أي سر. */
 export async function smsAccountStatus(user: SessionUser) {
   owner(user);
   const s = await stored();
   return {
-    source: s.sender && s.token ? ("panel" as const) : ("server" as const),
-    provider: "تقنيات (Taqnyat)",
-    sender: s.sender,
+    source: s.config && s.token ? ("panel" as const) : ("server" as const),
+    providers: SMS_PROVIDERS,
+    config: s.config ?? {
+      ...presetOf("taqnyat"),
+      sender: process.env.SMS_SENDER ?? "",
+    },
     tokenHint: s.hint,
-    serverSender: process.env.SMS_SENDER ?? "",
   };
 }
 
+const field = z.string().trim().max(80);
+const configSchema = z
+  .object({
+    provider: z.enum(SMS_PROVIDERS.map((p) => p.id) as [string, ...string[]]),
+    url: z.string().trim().max(300),
+    sender: z.string().trim().max(40),
+    user: z.string().trim().max(80),
+    auth: z.enum(["bearer", "header", "body", "none"]),
+    authName: field,
+    format: z.enum(["json", "form"]),
+    toField: field.min(1),
+    toArray: z.boolean(),
+    messageField: field.min(1),
+    senderField: field,
+    userField: field,
+    phone: z.enum(["intl", "plus", "local"]),
+    successField: field,
+    successValues: z.string().trim().max(120),
+    extra: z.string().max(1000),
+  })
+  .strict();
 const save = z
   .object({
-    sender: z.string().trim().min(2).max(11),
+    config: configSchema,
     /** فارغ: يبقى المفتاح المحفوظ. */
     token: z.string().trim().max(500).optional(),
   })
@@ -116,29 +229,48 @@ const audit = (userId: string, details: object) =>
 
 export async function saveSmsAccount(user: SessionUser, input: unknown) {
   owner(user);
-  const v = save.parse(input);
-  if (!/^[A-Za-z0-9 .-]+$/.test(v.sender))
+  const { config, token } = save.parse(input);
+  if (!safeSmsUrl(config.url))
     throw new HttpError(
       400,
-      "اسم المرسل حروف إنجليزية وأرقام كما اعتمدته تقنيات",
+      "رابط الواجهة يجب أن يبدأ بـ https ويكون نطاقًا عامًا لمزوّد الرسائل",
     );
+  if ((config.auth === "header" || config.auth === "body") && !config.authName)
+    throw new HttpError(400, "اكتب اسم الحقل أو الترويسة التي تحمل المفتاح");
   const current = await stored();
-  if (!v.token && !current.token)
+  if (config.auth !== "none" && !token && !current.token)
     throw new HttpError(400, "اكتب مفتاح الواجهة (API)");
-  await put(KEY_SENDER, v.sender, user.id);
-  if (v.token) {
-    if (v.token.length < 16) throw new HttpError(400, "مفتاح الواجهة قصير");
+  await put(KEY_CONFIG, JSON.stringify(config), user.id);
+  await db().query("DELETE FROM jdatna.site_settings WHERE key=$1", [
+    KEY_SENDER,
+  ]);
+  if (token) {
+    if (token.length < 8) throw new HttpError(400, "مفتاح الواجهة قصير");
     await put(
       KEY_TOKEN,
-      encryptDocument(Buffer.from(v.token, "utf8"), encryptionKey()).toString(
+      encryptDocument(Buffer.from(token, "utf8"), encryptionKey()).toString(
         "base64",
       ),
       user.id,
     );
-    await put(KEY_HINT, v.token.slice(-4), user.id);
+    await put(KEY_HINT, token.slice(-4), user.id);
+  } else if (config.auth === "none" && !current.token) {
+    // مزوّد بلا مفتاح: علامة فارغة مشفّرة ليُعدّ الحساب مضبوطًا.
+    await put(
+      KEY_TOKEN,
+      encryptDocument(Buffer.from("-", "utf8"), encryptionKey()).toString(
+        "base64",
+      ),
+      user.id,
+    );
   }
   // لا يُكتب المفتاح في السجل.
-  await audit(user.id, { sender: v.sender, tokenChanged: Boolean(v.token) });
+  await audit(user.id, {
+    provider: config.provider,
+    url: config.url,
+    sender: config.sender,
+    tokenChanged: Boolean(token),
+  });
   forgetSmsAccount();
   return smsAccountStatus(user);
 }
@@ -147,7 +279,7 @@ export async function saveSmsAccount(user: SessionUser, input: unknown) {
 export async function clearSmsAccount(user: SessionUser) {
   owner(user);
   await db().query("DELETE FROM jdatna.site_settings WHERE key=ANY($1)", [
-    [KEY_SENDER, KEY_TOKEN, KEY_HINT],
+    KEYS,
   ]);
   await audit(user.id, { cleared: true });
   forgetSmsAccount();
@@ -155,7 +287,11 @@ export async function clearSmsAccount(user: SessionUser) {
 }
 
 /** رسالة تجربة إلى جوال يكتبه المدير، بالإعداد الفعلي (اللوحة أو الخادم). */
-export async function testSmsAccount(user: SessionUser, input: unknown) {
+export async function testSmsAccount(
+  user: SessionUser,
+  input: unknown,
+  transport: typeof fetch = fetch,
+) {
   owner(user);
   const { phone } = z
     .object({ phone: z.string().trim().max(20) })
@@ -172,15 +308,15 @@ export async function testSmsAccount(user: SessionUser, input: unknown) {
   if (!to) throw new HttpError(400, "اكتب جوالًا سعوديًا مثل 05xxxxxxxx");
   forgetSmsAccount();
   try {
-    await sendSms(
+    await sendSiteSms(
       to,
       "رسالة تجربة من لوحة الإدارة: الرسائل النصية تعمل.",
-      await smsEnv(),
+      transport,
     );
   } catch {
     throw new HttpError(
       502,
-      "لم تُرسل الرسالة. تأكد من المفتاح واسم المرسل في حساب تقنيات",
+      "لم تُرسل الرسالة. راجع رابط الواجهة والمفتاح واسم المرسل وأسماء الحقول",
     );
   }
   await audit(user.id, { test: true });
