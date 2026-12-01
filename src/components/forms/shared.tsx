@@ -734,9 +734,9 @@ export function LoginForm({
                 name="adminCode"
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                pattern="[0-9٠-٩۰-۹]{4,6}"
+                pattern="[0-9٠-٩۰-۹]{4}"
                 minLength={4}
-                maxLength={6}
+                maxLength={4}
                 required
                 autoFocus
               />
@@ -833,9 +833,9 @@ export function LoginForm({
                   name="code"
                   inputMode="numeric"
                   autoComplete="one-time-code"
-                  pattern="[0-9٠-٩۰-۹]{4,6}"
+                  pattern="[0-9٠-٩۰-۹]{4}"
                   minLength={4}
-                  maxLength={6}
+                  maxLength={4}
                   required
                   autoFocus
                 />

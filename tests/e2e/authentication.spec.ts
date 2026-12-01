@@ -109,13 +109,13 @@ async function signupUntilDone(
   await page.getByLabel("تأكيد كلمة المرور").fill("ab#1");
   await page.getByRole("button", { name: "أرسل رمز التحقق" }).click();
   expect(calls.request).toEqual({ phone: "0500000001", purpose: "signup" });
-  await page.getByLabel("رمز التحقق", { exact: true }).fill("123456");
+  await page.getByLabel("رمز التحقق", { exact: true }).fill("1234");
   await page.getByRole("button", { name: "تحقق ومتابعة" }).click();
   const done = page.getByRole("region", { name: "تم التسجيل ✓" });
   await expect(done).toBeVisible();
   expect(calls.verify).toEqual({
     challengeId: "test-challenge",
-    code: "123456",
+    code: "1234",
     purpose: "signup",
   });
   // كلمة المرور من الخطوة الأولى تُحفظ مباشرة.
