@@ -28,7 +28,8 @@ export function IntegrationsAdmin() {
       <p className={css.help}>
         الخدمات الخارجية المربوطة بالموقع: مربوطة أو لا فقط. مفاتيحها محفوظة على
         الخادم وحده ولا تظهر هنا ولا في أي مكان في الموقع. لتغيير خدمة أو
-        مفتاحها اطلبه من جلسة المطوّر.
+        مفتاحها اطلبه من جلسة المطوّر، إلا الرسائل النصية: من «الإعدادات» ←
+        «الرسائل النصية». أخضر: مربوطة، وأحمر: غير مربوطة.
       </p>
       {error && (
         <p role="alert" className={forms.error}>
@@ -39,11 +40,11 @@ export function IntegrationsAdmin() {
       {items && (
         <ul className={css.list} aria-label="الخدمات">
           {items.map((it) => (
-            <li key={it.id} className={css.row}>
+            <li key={it.id} className={css.row} data-ok={it.ok}>
               <div className={css.head}>
                 <strong>{it.label}</strong>
                 <span className={it.ok ? css.on : css.off}>
-                  {it.ok ? "مربوطة ✓" : "غير مربوطة"}
+                  {it.ok ? "مربوطة" : "غير مربوطة"}
                 </span>
               </div>
               <p className={css.who}>{it.what}</p>
