@@ -176,7 +176,7 @@ const otpHash = (id: string, code: string) =>
     .update(id + ":" + code)
     .digest("hex");
 export function otpMessage(code: string) {
-  if (!/^\d{6}$/.test(code)) throw new Error("Invalid OTP format");
+  if (!/^\d{4}$/.test(code)) throw new Error("Invalid OTP format");
   return `رمز التحقق للتسجيل في موقع أكلات جدتنا ${code}`;
 }
 /**
@@ -270,8 +270,8 @@ export async function verifyOtp(
         "UPDATE jdatna.otp_challenges SET attempts=attempts+1 WHERE id=$1",
         [id],
       );
-      // سقف يومي للمحاولات على الجوال الواحد عبر كل رموزه: 10 محاولات من 9000 احتمال يوميًا.
-      // لكل مصدر 10، وللجوال كله 30 (من مليون احتمال): لا يُفسد غريبٌ تحقق صاحب الجوال.
+      // سقف يومي للمحاولات على الجوال الواحد عبر كل رموزه (الرمز أربعة أرقام: 10000 احتمال):
+      // لكل مصدر 10، وللجوال كله 15. لا يُفسد غريبٌ تحقق صاحب الجوال من مصدره.
       await rateLimit(
         "verify-phone-day:" +
           hash(challenge.phone + "|" + (source ?? "unknown")),
@@ -280,7 +280,7 @@ export async function verifyOtp(
       );
       await rateLimit(
         "verify-phone-day-all:" + hash(challenge.phone),
-        30,
+        15,
         86400,
       );
       if (
