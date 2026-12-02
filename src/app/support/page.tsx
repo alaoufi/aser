@@ -20,6 +20,11 @@ export default async function SupportPage() {
         </p>
       ) : null}
       {t["support.hours"] && <p>{t["support.hours"]}</p>}
+      <p>
+        <Link className="button" href="/support/messages">
+          {t["support.title"] || "رسائلي للإدارة"}
+        </Link>
+      </p>
       <h2>بخصوص طلب أو منتج</h2>
       <p>
         الاتفاق على التفاصيل والسعر والاستلام يتم مع الأسرة المنتجة مباشرة. افتح

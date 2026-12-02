@@ -106,6 +106,14 @@ export const NAV_GROUPS: AdminNavGroup[] = [
         perm: "owner",
         data: ["/api/admin/members?q="],
       },
+      {
+        // «رسائل المستخدمين» (المرحلة 2، 2026-12-02): رسائل الأعضاء للإدارة وردودها، مع الأعضاء.
+        to: "/admin/support",
+        icon: "support",
+        labelKey: "رسائل المستخدمين",
+        perm: "support",
+        data: ["/api/admin/support?status=open"],
+      },
     ],
   },
   {
