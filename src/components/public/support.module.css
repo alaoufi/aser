@@ -1,0 +1,173 @@
+/* «رسائلي للإدارة» */
+.page {
+  display: grid;
+  gap: 14px;
+  max-width: 760px;
+}
+.page h1 {
+  margin: 0;
+}
+.intro,
+.note {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.error {
+  margin: 0;
+  color: var(--rust);
+  font-weight: 700;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.item {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.item:hover,
+.item:focus-visible {
+  border-color: var(--olive);
+}
+.itemHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+.unread {
+  min-width: 24px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--rust);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+}
+.status {
+  display: inline-block;
+  margin-inline-start: 6px;
+  padding: 1px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.status[data-status="open"] {
+  background: #fdf0d8;
+  color: #8a5a14;
+}
+.status[data-status="answered"] {
+  background: #e3f3e3;
+  color: #1d6b2b;
+}
+.status[data-status="closed"] {
+  background: #eceae6;
+  color: #5f5148;
+}
+.topic {
+  color: var(--muted);
+  font-size: 13px;
+}
+.thread {
+  display: grid;
+  gap: 12px;
+}
+.back {
+  justify-self: start;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--olive);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.threadHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.threadHead strong {
+  font-size: 18px;
+}
+.messages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.message {
+  max-width: 86%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.message[data-from="me"] {
+  justify-self: start;
+  background: #eef5e6;
+  border-color: #cfe2bb;
+}
+.message[data-from="admin"] {
+  justify-self: end;
+  background: #fbf3e2;
+  border-color: #ecd9ad;
+}
+.message p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  line-height: 1.7;
+}
+.who {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.form {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.form label {
+  display: grid;
+  gap: 4px;
+  font-weight: 700;
+}
+.form input,
+.form select,
+.form textarea {
+  font: inherit;
+  font-weight: 400;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong, #cbb894);
+  border-radius: 10px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
