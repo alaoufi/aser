@@ -1163,6 +1163,7 @@ export const siteTextDefaults = {
   "plates.more": "إضافات قبلها",
   "plates.rest": "إضافات أقدم",
   "plates.show": "اعرض {name}",
+  "plates.ordersTip": "{n} طلب",
   "plates.details": "التفاصيل",
   "stats.title": "إحصائيات المنصة",
   "stats.orders": "طلب منفّذ",
@@ -2455,6 +2456,10 @@ export const siteTextLabels: Record<
   "plates.more": ["الرئيسية", "الصف العلوي من الصحون"],
   "plates.rest": ["الرئيسية", "الصف الأيمن من الصحون"],
   "plates.show": ["الرئيسية", "زر الصحن ({name} اسم المنتج)"],
+  "plates.ordersTip": [
+    "الرئيسية",
+    "رسالة الضغط على رقم الصحن ({n} عدد الطلبات)",
+  ],
   "plates.details": ["الرئيسية", "رابط تفاصيل الصحن المختار"],
   "stats.title": ["الرئيسية", "عنوان مربع الإحصائيات أسفل كل صفحة"],
   "stats.orders": ["الرئيسية", "الإحصائيات: الطلبات المنفّذة"],

@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { useTx } from "@/components/site-texts";
 
 import type { Plate } from "@/lib/site-plates";
@@ -58,29 +58,55 @@ function Arrow({ dir, i }: { dir: Dir; i: number }) {
 function PlateButton({ plate }: { plate: Plate }) {
   const ctx = useContext(Ctx);
   const { txb } = useTx();
+  // رسالة تعريفية عند الضغط على رقم الطلبات (طلب المالك 2026-12-03: «1 طلب»)، تختفي بعد لحظات.
+  const [tip, setTip] = useState(false);
+  useEffect(() => {
+    if (!tip) return;
+    const t = setTimeout(() => setTip(false), 2500);
+    return () => clearTimeout(t);
+  }, [tip]);
   if (!ctx) return null;
+  const orders = plate.orders ?? 0;
+  const ordersTip = txb("plates.ordersTip", {
+    n: new Intl.NumberFormat("ar-SA-u-nu-latn").format(orders),
+  });
   const active = ctx.selected === plate.id;
   return (
     <button
       type="button"
       className={`food-dish${active ? " is-active" : ""}`}
       aria-pressed={active}
-      aria-label={txb("plates.show", { name: plate.name })}
+      aria-label={
+        orders > 0
+          ? `${txb("plates.show", { name: plate.name })} (${ordersTip})`
+          : txb("plates.show", { name: plate.name })
+      }
       onClick={() => ctx.select(plate.id)}
     >
       <span className="food-dish-visual">
         <PlateImage plate={plate} sizes="(max-width:600px) 18vw, 110px" />
-        {(plate.orders ?? 0) > 0 && (
+        {orders > 0 && (
+          // biome-ignore lint/a11y/useKeyWithClickEvents: الرقم داخل زر الصحن، ووصفه في اسم الزر لقارئ الشاشة
           <span
             className="order-badge"
-            title={txb("count.productOrders", {
-              n: plate.orders ?? 0,
-            })}
+            title={ordersTip}
+            aria-hidden="true"
+            onClick={(e) => {
+              // الضغط على الرقم يُظهر رسالته ولا يختار الصحن.
+              e.stopPropagation();
+              e.preventDefault();
+              setTip((v) => !v);
+            }}
           >
-            {new Intl.NumberFormat("ar-SA-u-nu-latn").format(plate.orders ?? 0)}
+            {new Intl.NumberFormat("ar-SA-u-nu-latn").format(orders)}
           </span>
         )}
       </span>
+      {tip && (
+        <span className="order-tip" role="status">
+          {ordersTip}
+        </span>
+      )}
     </button>
   );
 }
