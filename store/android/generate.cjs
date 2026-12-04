@@ -34,6 +34,14 @@ const TARGET_SDK = 36;
   if (!/targetSdkVersion 36\b/.test(patched))
     throw new Error("could not set targetSdkVersion in app/build.gradle");
   fs.writeFileSync(gradle, patched);
+  // سياسة Google Play «أقل نطاق للموقع» (تُطبّق 2027-01-27): لا إذن موقع في التطبيق؛ المتصفح
+  // يطلب الموقع بنفسه للموقع (قرار المالك 2026-12-04، أندرويد 1.0.3).
+  const androidManifest = fs.readFileSync(
+    path.join(out, "app", "src", "main", "AndroidManifest.xml"),
+    "utf8",
+  );
+  if (/ACCESS_(FINE|COARSE)_LOCATION/.test(androidManifest))
+    throw new Error("AndroidManifest.xml must not request location permission");
   console.log(
     `generated ${manifest.packageId} ${manifest.appVersionName} (${manifest.appVersionCode}) for https://${manifest.host}`,
   );

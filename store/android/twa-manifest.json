@@ -14,11 +14,7 @@
   "maskableIconUrl": "https://jdtna.sa/brand/app-icon-maskable-512.png",
   "webManifestUrl": "https://jdtna.sa/manifest.webmanifest",
   "fallbackType": "customtabs",
-  "features": {
-    "locationDelegation": {
-      "enabled": true
-    }
-  },
+  "features": {},
   "shortcuts": [
     {
       "name": "مائدة اليوم",
@@ -39,8 +35,8 @@
       "chosenIconUrl": "https://jdtna.sa/brand/app-icon-192.png"
     }
   ],
-  "appVersion": "1.0.2",
-  "appVersionCode": 3,
+  "appVersion": "1.0.3",
+  "appVersionCode": 4,
   "minSdkVersion": 21,
   "signingKey": {
     "path": "./android.keystore",
