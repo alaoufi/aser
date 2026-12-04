@@ -17,6 +17,8 @@ export function MapView({
   draft = [],
   marker,
   focus,
+  focusZoom = 14,
+  satellite = false,
   onPick,
 }: {
   label: string;
@@ -25,12 +27,20 @@ export function MapView({
   marker?: LatLng | null;
   /** عند تغيّره تنتقل الخريطة إليه. */
   focus?: LatLng | null;
+  /** أقل تكبير عند الانتقال إلى focus (17 لتحديد بيت). */
+  focusZoom?: number;
+  /** صور القمر الصناعي (Esri) بدل خريطة OpenStreetMap. */
+  satellite?: boolean;
   onPick?: (point: LatLng) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<import("leaflet").Map | null>(null);
   const layer = useRef<import("leaflet").LayerGroup | null>(null);
   const lib = useRef<typeof import("leaflet") | null>(null);
+  const bases = useRef<{
+    street: import("leaflet").Layer;
+    satellite: import("leaflet").LayerGroup;
+  } | null>(null);
   const pick = useRef(onPick);
   pick.current = onPick;
   const [ready, setReady] = useState(false);
@@ -45,11 +55,28 @@ export function MapView({
         defaultCenter,
         11,
       );
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      }).addTo(m);
+      const street = L.tileLayer(
+        "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+          maxZoom: 19,
+          attribution:
+            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        },
+      ).addTo(m);
+      // صور جوية مجانية من Esri مع أسماء الأماكن فوقها (2026-12-04: بديل Google Maps).
+      const esri = "https://server.arcgisonline.com/ArcGIS/rest/services/";
+      const satellite = L.layerGroup([
+        L.tileLayer(esri + "World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+          maxZoom: 19,
+          attribution: "Esri, Maxar, Earthstar Geographics",
+        }),
+        L.tileLayer(
+          esri +
+            "Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+          { maxZoom: 19 },
+        ),
+      ]);
+      bases.current = { street, satellite };
       m.on("click", (e) => pick.current?.([e.latlng.lat, e.latlng.lng]));
       layer.current = L.layerGroup().addTo(m);
       map.current = m;
@@ -97,9 +124,19 @@ export function MapView({
       }).addTo(group);
   }, [ready, shapes, draft, marker]);
   useEffect(() => {
+    const m = map.current,
+      b = bases.current;
+    if (!ready || !m || !b) return;
+    const [on, off] = satellite
+      ? [b.satellite, b.street]
+      : [b.street, b.satellite];
+    m.removeLayer(off);
+    if (!m.hasLayer(on)) on.addTo(m);
+  }, [ready, satellite]);
+  useEffect(() => {
     if (ready && focus)
-      map.current?.setView(focus, Math.max(map.current.getZoom(), 14));
-  }, [ready, focus]);
+      map.current?.setView(focus, Math.max(map.current.getZoom(), focusZoom));
+  }, [ready, focus, focusZoom]);
   // دبوس على كل منطقة محفوظة عند أول عرض.
   const fitted = useRef(false);
   useEffect(() => {
@@ -118,6 +155,7 @@ export function MapView({
       role="application"
       aria-label={label}
       data-ready={ready}
+      data-base={satellite ? "satellite" : "street"}
     />
   );
 }
