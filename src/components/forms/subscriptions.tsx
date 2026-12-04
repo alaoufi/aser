@@ -560,7 +560,6 @@ export function SubscriptionRequest({
           label="موقع التوصيل"
           hint="يصل للأسرة مع الطلب."
           required
-          autoLocate
         />
       )}
       <label>

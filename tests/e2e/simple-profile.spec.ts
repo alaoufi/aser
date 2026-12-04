@@ -240,15 +240,18 @@ test("a taken public name shows «هذا الاسم مستخدم، اختر اس
   );
 });
 
-// موقع العمل يُحدَّد تلقائيًا عند فتح التسجيل، ويبقى قابلًا للتعديل.
-test.describe("work location is detected automatically", () => {
+// لا يُطلب إذن الموقع تلقائيًا (2026-12-04): يُحدَّد بضغط «استخدم موقعي الحالي» أو بالخريطة.
+test.describe("work location is filled only on request", () => {
   test.use({
     permissions: ["geolocation"],
     geolocation: { latitude: 26.3592, longitude: 43.9818 },
   });
-  test("the family's work location fills itself and can be edited", async ({
+  test("the family's work location fills from the button and can be edited", async ({
     page,
   }) => {
+    await page.route(/tile\.openstreetmap\.org|arcgisonline\.com/, (r) =>
+      r.abort(),
+    );
     await page.route("**/api/session", (r) =>
       r.fulfill({ json: { user, registrationOpen: true } }),
     );
@@ -260,10 +263,15 @@ test.describe("work location is detected automatically", () => {
     );
     await page.goto("/register");
     const field = page.getByLabel("عنوان أو رابط موقع العمل", { exact: true });
+    await expect(
+      page.getByRole("application", { name: "خريطة تحديد الموقع" }),
+    ).toHaveAttribute("data-ready", "true");
+    await expect(field).toHaveValue("");
+    await page.getByRole("button", { name: "استخدم موقعي الحالي" }).click();
     await expect(field).toHaveValue(
       "https://maps.google.com/?q=26.359200,43.981800",
     );
-    await expect(page.getByText(/حُدد موقعك الحالي تلقائيًا ✓/)).toBeVisible();
+    await expect(page.getByText(/تم إدخال موقعك الحالي ✓/)).toBeVisible();
     await field.fill("حي الريان، شارع الأسرة");
     await expect(field).toHaveValue("حي الريان، شارع الأسرة");
   });

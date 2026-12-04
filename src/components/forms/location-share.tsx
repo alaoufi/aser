@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { MapView } from "@/components/maps/map-view";
 import { useTx } from "@/components/site-texts";
 import type { LatLng } from "@/lib/geo";
@@ -62,15 +62,12 @@ export function LocationInput({
   hint,
   defaultValue,
   required,
-  autoLocate = false,
 }: {
   name: string;
   label: string;
   hint: string;
   defaultValue?: string | null;
   required?: boolean;
-  /** يحدد الموقع تلقائيًا عند فتح النموذج إن كان الحقل فارغًا (ويبقى قابلًا للتعديل). */
-  autoLocate?: boolean;
 }) {
   const { tx, txb } = useTx();
   const [value, setValue] = useState(defaultValue ?? "");
@@ -81,13 +78,8 @@ export function LocationInput({
   const [focus, setFocus] = useState<LatLng | null>(() =>
     coordsOf(defaultValue ?? ""),
   );
-  const tried = useRef(false);
-  useEffect(() => {
-    if (!autoLocate || tried.current || (defaultValue ?? "").trim()) return;
-    tried.current = true;
-    locate(true);
-  }, [autoLocate]);
-  function locate(auto = false) {
+  // لا يُطلب إذن الموقع تلقائيًا (قرار المالك 2026-12-04): فقط عند ضغط الزر.
+  function locate() {
     if (!navigator.geolocation) {
       setState(tx("loc.noGeo"));
       return;
@@ -96,10 +88,9 @@ export function LocationInput({
     navigator.geolocation.getCurrentPosition(
       (p) => {
         const here: LatLng = [p.coords.latitude, p.coords.longitude];
-        // لا يُستبدل ما كتبه المستخدم بنفسه أثناء التحديد التلقائي.
-        setValue((v) => (auto && v.trim() ? v : linkOf(here)));
+        setValue(linkOf(here));
         setFocus(here);
-        setState(auto ? tx("loc.autoDone") : tx("loc.done"));
+        setState(tx("loc.done"));
       },
       () => setState(tx("loc.failed")),
       { enableHighAccuracy: true, timeout: 15000 },
@@ -122,11 +113,7 @@ export function LocationInput({
       />
       <small id={"loc-hint-" + name}>{hint}</small>
       <div className={s.actions}>
-        <button
-          type="button"
-          className={s.buttonSecondary}
-          onClick={() => locate()}
-        >
+        <button type="button" className={s.buttonSecondary} onClick={locate}>
           {txb("loc.useMine")}
         </button>
         <button

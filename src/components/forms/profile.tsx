@@ -566,12 +566,11 @@ export function ProfileForm({
                   label="عنوان أو رابط موقع العمل"
                   hint={
                     needsLocation
-                      ? "يُحدَّد موقعك تلقائيًا، ويمكنك تعديله أو كتابة العنوان أو لصق رابط الخرائط."
+                      ? txb("loc.hintWork")
                       : txb("fulfill.locationOptional")
                   }
                   defaultValue={profile?.workLocation || ""}
                   required={needsLocation}
-                  autoLocate={!profile?.workLocation && needsLocation}
                 />
                 <p className={s.muted}>
                   رقم الهوية والموقع الدقيق خاصان بالأسرة المنتجة والإدارة. يظهر
