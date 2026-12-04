@@ -21,7 +21,7 @@ export const ACTIVITY_GROUPS: Record<
     prefixes: ["product.", "category.", "location.", "coverage.", "dialect."],
   },
   members: { label: "الأعضاء والحسابات", prefixes: ["member.", "account."] },
-  reports: { label: "البلاغات", prefixes: ["report."] },
+  reports: { label: "البلاغات والرسائل", prefixes: ["report.", "support."] },
   site: {
     label: "إعدادات الموقع",
     prefixes: ["site.", "admin.", "store-review.", "approval."],
@@ -57,6 +57,7 @@ export const ACTION_LABELS: Record<string, string> = {
   "site.domain-verification": "رمز إثبات ملكية النطاق",
   "site.views": "إعداد المشاهدات",
   "site.setting": "تعديل إعداد",
+  "support.answer": "رد على رسالة عضو أو تغيير حالتها",
   "admin.menu-layout": "ترتيب القوائم",
   "store-review.setup": "حساب مراجعة المتاجر",
   "approval.title": "نص تنبيه الاعتماد",

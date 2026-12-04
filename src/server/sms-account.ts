@@ -24,6 +24,12 @@ const KEY_SENDER = "sms.sender"; // 9.18.3.9: اسم المرسل لتقنيات
 const KEY_TOKEN = "sms.token";
 const KEY_HINT = "sms.tokenHint";
 const KEYS = [KEY_CONFIG, KEY_SENDER, KEY_TOKEN, KEY_HINT];
+/** علامة «استعمل مفتاح الخادم» (طلب المالك 2026-12-04: «ما أعرف API»): لا مفتاح محفوظ في القاعدة. */
+const SERVER_KEY = "@server";
+/** الخادم مربوط بتقنيات بمفتاح، فيمكن لحساب اللوحة استعماله. */
+const serverKeyAvailable = () =>
+  process.env.SMS_PROVIDER === "taqnyat" &&
+  Boolean(process.env.SMS_WEBHOOK_TOKEN?.trim());
 
 const encryptionKey = () => {
   const hex = process.env.DOCUMENT_ENCRYPTION_KEY ?? "";
@@ -68,10 +74,14 @@ async function panelAccount(): Promise<Panel> {
       if (s.config && s.token && safeSmsUrl(s.config.url))
         panel = {
           config: s.config,
-          token: decryptDocument(
-            Buffer.from(s.token, "base64"),
-            encryptionKey(),
-          ).toString("utf8"),
+          // «مفتاح الخادم»: الحساب نفسه بمفتاح الخادم الحالي، فيُغيَّر المرسل بلا معرفة المفتاح.
+          token:
+            s.token === SERVER_KEY
+              ? (process.env.SMS_WEBHOOK_TOKEN ?? "")
+              : decryptDocument(
+                  Buffer.from(s.token, "base64"),
+                  encryptionKey(),
+                ).toString("utf8"),
         };
     } catch {
       panel = null;
@@ -270,7 +280,9 @@ export async function smsAccountStatus(user: SessionUser) {
       ...presetOf("taqnyat"),
       sender: process.env.SMS_SENDER ?? "",
     },
-    tokenHint: s.hint,
+    tokenHint: s.token === SERVER_KEY ? "مفتاح الخادم" : s.hint,
+    /** يمكن ترك المفتاح فارغًا لاستعمال مفتاح الخادم الحالي (تقنيات). */
+    serverKey: serverKeyAvailable(),
   };
 }
 
@@ -333,8 +345,18 @@ export async function saveSmsAccount(user: SessionUser, input: unknown) {
   if ((config.auth === "header" || config.auth === "body") && !config.authName)
     throw new HttpError(400, "اكتب اسم الحقل أو الترويسة التي تحمل المفتاح");
   const current = await stored();
-  if (config.auth !== "none" && !token && !current.token)
+  // بلا مفتاح ولا مفتاح محفوظ: مفتاح الخادم إن كان الخادم على تقنيات والحساب تقنيات.
+  const useServerKey =
+    config.auth !== "none" &&
+    !token &&
+    !current.token &&
+    config.provider === "taqnyat" &&
+    serverKeyAvailable();
+  if (config.auth !== "none" && !token && !current.token && !useServerKey)
     throw new HttpError(400, "اكتب مفتاح الواجهة (API)");
+  // مفتاح الخادم لتقنيات وحدها: الانتقال لمزوّد آخر يحتاج مفتاحه.
+  if (current.token === SERVER_KEY && !token && config.provider !== "taqnyat")
+    throw new HttpError(400, "اكتب مفتاح الواجهة (API) لهذا المزوّد");
   await put(KEY_CONFIG, JSON.stringify(config), user.id);
   await db().query("DELETE FROM jdatna.site_settings WHERE key=$1", [
     KEY_SENDER,
@@ -349,6 +371,9 @@ export async function saveSmsAccount(user: SessionUser, input: unknown) {
       user.id,
     );
     await put(KEY_HINT, token.slice(-4), user.id);
+  } else if (useServerKey) {
+    await put(KEY_TOKEN, SERVER_KEY, user.id);
+    await put(KEY_HINT, "", user.id);
   } else if (config.auth === "none" && !current.token) {
     // مزوّد بلا مفتاح: علامة فارغة مشفّرة ليُعدّ الحساب مضبوطًا.
     await put(

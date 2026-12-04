@@ -2207,6 +2207,29 @@ button.food-dish:focus-visible .food-dish-visual {
   height: 22px;
   font-size: 12px;
 }
+/* رسالة رقم الطلبات عند الضغط عليه («1 طلب»، طلب المالك 2026-12-03). */
+.food-dish .order-badge {
+  cursor: help;
+}
+button.food-dish {
+  position: relative;
+}
+.order-tip {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #2e1d12;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 4px 10px rgb(46 29 18 / 0.25);
+  pointer-events: none;
+}
 
 /* بطاقة الأسرة: بلا شعار لا شيء بدل الحروف، وعدد منتجاتها المعروضة رقمًا في زاويتها. */
 .producer-card {
@@ -3792,4 +3815,13 @@ article[id^="family-"]:focus {
   .today-table .table-top::after {
     display: none;
   }
+}
+
+/* رابط «التفاصيل» في بطاقة القوس: هدف لمس 24px على الأقل (فحص الواجهة، 2026-12-03). */
+.food-showcase-caption a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 28px;
 }
