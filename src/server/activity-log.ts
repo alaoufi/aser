@@ -21,7 +21,10 @@ export const ACTIVITY_GROUPS: Record<
     prefixes: ["product.", "category.", "location.", "coverage.", "dialect."],
   },
   members: { label: "الأعضاء والحسابات", prefixes: ["member.", "account."] },
-  reports: { label: "البلاغات والرسائل", prefixes: ["report.", "support."] },
+  reports: {
+    label: "البلاغات والرسائل والمراقبة",
+    prefixes: ["report.", "support.", "rating.", "moderation."],
+  },
   site: {
     label: "إعدادات الموقع",
     prefixes: ["site.", "admin.", "store-review.", "approval."],
@@ -58,6 +61,11 @@ export const ACTION_LABELS: Record<string, string> = {
   "site.views": "إعداد المشاهدات",
   "site.setting": "تعديل إعداد",
   "support.answer": "رد على رسالة عضو أو تغيير حالتها",
+  "rating.hide": "إخفاء تقييم",
+  "rating.show": "إرجاع تقييم مخفي",
+  "moderation.view": "فتح رسالة مشبوهة وما حولها",
+  "moderation.review": "قرار في رسالة مشبوهة",
+  "moderation.settings": "تعديل قواعد مراقبة المحادثات",
   "admin.menu-layout": "ترتيب القوائم",
   "store-review.setup": "حساب مراجعة المتاجر",
   "approval.title": "نص تنبيه الاعتماد",

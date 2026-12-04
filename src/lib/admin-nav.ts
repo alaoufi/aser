@@ -149,6 +149,14 @@ export const NAV_GROUPS: AdminNavGroup[] = [
         data: ["/api/admin/conversations"],
       },
       {
+        // «مراقبة التقييمات والمحادثات» (المرحلة 2، 2026-12-04): إخفاء التقييم بسبب، والرسائل المشبوهة فقط.
+        to: "/admin/moderation",
+        icon: "moderation",
+        labelKey: "مراقبة التقييمات والمحادثات",
+        perm: "moderation",
+        data: ["/api/admin/moderation"],
+      },
+      {
         to: "/admin/suggestions",
         icon: "suggestions",
         labelKey: "الاقتراحات",

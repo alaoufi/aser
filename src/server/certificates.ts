@@ -23,7 +23,7 @@ async function familyRatings(producerId: string) {
   const row = (
     await db().query(
       // العدد بالمقيِّمين المختلفين: حساب واحد بطلبات متكررة لا يصنع الشهادة (مراجعة أمنية 2026-11-25).
-      "SELECT count(DISTINCT rater_id)::int AS total,COALESCE(min(stars),0)::int AS lowest FROM jdatna.ratings WHERE kind='family' AND target_id=$1",
+      "SELECT count(DISTINCT rater_id)::int AS total,COALESCE(min(stars),0)::int AS lowest FROM jdatna.ratings WHERE kind='family' AND target_id=$1 AND hidden_at IS NULL",
       [producerId],
     )
   ).rows[0] as { total: number; lowest: number };
@@ -123,7 +123,7 @@ export async function adminCertificates(user: SessionUser) {
     await db().query(
       `SELECT r.target_id AS id FROM jdatna.ratings r
        JOIN jdatna.producer_profiles p ON p.id=r.target_id AND p.status='approved'
-       WHERE r.kind='family' AND NOT EXISTS(SELECT 1 FROM jdatna.certificates k WHERE k.producer_id=r.target_id)
+       WHERE r.kind='family' AND r.hidden_at IS NULL AND NOT EXISTS(SELECT 1 FROM jdatna.certificates k WHERE k.producer_id=r.target_id)
        GROUP BY r.target_id HAVING count(DISTINCT r.rater_id)>=$1 AND min(r.stars)=5`,
       [await neededRatings()],
     )
@@ -145,7 +145,7 @@ export async function adminCertificates(user: SessionUser) {
          count(DISTINCT r.rater_id)::int AS raters,
          count(DISTINCT r.rater_id) FILTER (WHERE r.stars=5)::int AS "fiveStar",
          count(DISTINCT r.rater_id) FILTER (WHERE r.stars<5)::int AS below
-       FROM jdatna.producer_profiles p JOIN jdatna.ratings r ON r.kind='family' AND r.target_id=p.id
+       FROM jdatna.producer_profiles p JOIN jdatna.ratings r ON r.kind='family' AND r.target_id=p.id AND r.hidden_at IS NULL
        WHERE p.status='approved' AND NOT EXISTS(SELECT 1 FROM jdatna.certificates k WHERE k.producer_id=p.id)
        GROUP BY p.id ORDER BY (count(DISTINCT r.rater_id) FILTER (WHERE r.stars<5)=0) DESC,
          count(DISTINCT r.rater_id) FILTER (WHERE r.stars=5) DESC,p.id LIMIT 200`,

@@ -34,6 +34,7 @@ export const adminPermissions = {
   dialect: "كلمات اللهجة",
   settings: "الإعدادات",
   support: "رسائل المستخدمين",
+  moderation: "مراقبة التقييمات والمحادثات",
 } as const;
 export type AdminPermission = keyof typeof adminPermissions;
 export const ADMIN_PERMISSION_IDS = Object.keys(

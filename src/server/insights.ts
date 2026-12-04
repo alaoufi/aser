@@ -50,8 +50,8 @@ async function periodStats(days: number, shift: number) {
         (SELECT count(*) FROM jdatna.referrals r,w WHERE r.created_at>=w.a AND r.created_at<w.b)::int AS referrals,
         (SELECT count(*) FROM jdatna.conversations c,w WHERE c.created_at>=w.a AND c.created_at<w.b)::int AS conversations,
         (SELECT count(*) FROM jdatna.messages m,w WHERE m.created_at>=w.a AND m.created_at<w.b)::int AS messages,
-        (SELECT count(*) FROM jdatna.ratings g,w WHERE g.created_at>=w.a AND g.created_at<w.b AND g.kind IN ('family','product'))::int AS ratings,
-        (SELECT round(avg(stars)::numeric,1)::float8 FROM jdatna.ratings g,w WHERE g.created_at>=w.a AND g.created_at<w.b AND g.kind IN ('family','product')) AS stars,
+        (SELECT count(*) FROM jdatna.ratings g,w WHERE g.created_at>=w.a AND g.created_at<w.b AND g.kind IN ('family','product') AND g.hidden_at IS NULL)::int AS ratings,
+        (SELECT round(avg(stars)::numeric,1)::float8 FROM jdatna.ratings g,w WHERE g.created_at>=w.a AND g.created_at<w.b AND g.kind IN ('family','product') AND g.hidden_at IS NULL) AS stars,
         (SELECT count(*) FROM jdatna.subscription_requests s,w WHERE s.created_at>=w.a AND s.created_at<w.b)::int AS subscriptions,
         (SELECT count(*) FROM jdatna.customer_requests q,w WHERE q.created_at>=w.a AND q.created_at<w.b)::int AS requests,
         (SELECT round((percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM producer_seen_at-created_at)/3600))::numeric,1)::float8
@@ -175,7 +175,7 @@ export async function adminInsights(user: SessionUser, daysInput: unknown) {
       `SELECT COALESCE(p.trade_name,p.name) AS label,round(avg(g.stars)::numeric,1)::float8 AS value,
          count(DISTINCT g.rater_id)::int AS raters
        FROM jdatna.ratings g JOIN jdatna.producer_profiles p ON p.id=g.target_id
-       WHERE g.kind='family' AND p.status='approved' AND NOT COALESCE(p.review_only,false)
+       WHERE g.kind='family' AND g.hidden_at IS NULL AND p.status='approved' AND NOT COALESCE(p.review_only,false)
        GROUP BY p.id,1 HAVING count(DISTINCT g.rater_id)>=3 ORDER BY 2 DESC,3 DESC LIMIT 5`,
     ),
   ]);
