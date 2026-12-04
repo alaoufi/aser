@@ -249,8 +249,9 @@ test.describe("work location is filled only on request", () => {
   test("the family's work location fills from the button and can be edited", async ({
     page,
   }) => {
-    await page.route(/tile\.openstreetmap\.org|arcgisonline\.com/, (r) =>
-      r.abort(),
+    await page.route(
+      /^https:\/\/(tile\.openstreetmap\.org|server\.arcgisonline\.com)\//,
+      (r) => r.abort(),
     );
     await page.route("**/api/session", (r) =>
       r.fulfill({ json: { user, registrationOpen: true } }),

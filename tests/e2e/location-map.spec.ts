@@ -21,8 +21,9 @@ test("the location field picks a pin on an internal map without location permiss
   page,
 }) => {
   // صور الخرائط لا تلزم الاختبار.
-  await page.route(/tile\.openstreetmap\.org|arcgisonline\.com/, (r) =>
-    r.abort(),
+  await page.route(
+    /^https:\/\/(tile\.openstreetmap\.org|server\.arcgisonline\.com)\//,
+    (r) => r.abort(),
   );
   await page.route("**/api/session", (r) =>
     r.fulfill({ json: { user, registrationOpen: true } }),
