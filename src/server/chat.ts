@@ -511,6 +511,10 @@ async function deliver(
       conversation: c.id,
     };
   });
+  // «مراقبة المحادثات» (2026-12-04): فحص آلي يعلّم الرسالة المشبوهة للإدارة، دون انتظار.
+  void import("./moderation").then((m) =>
+    m.flagMessage(sent.message.id, sent.conversation, sent.message.body),
+  );
   // تصل الرسالة لحظيًا للطرفين (وأي نافذة أخرى مفتوحة للمرسل).
   void publishLive([sent.to, user.id], {
     type: "message",

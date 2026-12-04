@@ -887,6 +887,12 @@ export const siteTextDefaults = {
   "admin.texts.allSections": "كل الأقسام",
   "msg.order.new.title": "طلب جديد: {product}",
   "msg.order.new.body": "{name} — {quantity} {unit}",
+  "moderation.flagTitle": "رسالة مشبوهة في محادثة",
+  "moderation.flagBody":
+    "علّم الفحص الآلي رسالة تحتاج مراجعتك في «مراقبة التقييمات والمحادثات».",
+  "moderation.warnTitle": "تنبيه من إدارة أكلات جدتنا",
+  "moderation.warnBody":
+    "لاحظت الإدارة في محادثتك ما يخالف شروط الموقع، مثل مشاركة أرقام أو روابط خارجية أو ألفاظ غير لائقة. نرجو الالتزام بالشروط حفاظًا على حسابك.",
   "msg.chat.title": "رسالة جديدة من {name}",
   "chatOrder.msg.new": "🧾 طلب: {product} × {quantity}",
   "chatOrder.msg.note": "ملاحظة: {note}",
@@ -2103,6 +2109,19 @@ export const siteTextLabels: Record<
   "msg.order.new.body": [
     "رسائل الطلبات",
     "طلب جديد للأسرة: النص ({name} {quantity} {unit})",
+  ],
+  "moderation.flagTitle": [
+    "رسائل المحادثات",
+    "عنوان إشعار المشرفين برسالة مشبوهة",
+  ],
+  "moderation.flagBody": ["رسائل المحادثات", "نص إشعار المشرفين برسالة مشبوهة"],
+  "moderation.warnTitle": [
+    "رسائل المحادثات",
+    "عنوان تنبيه الإدارة لمرسل رسالة مخالفة",
+  ],
+  "moderation.warnBody": [
+    "رسائل المحادثات",
+    "نص تنبيه الإدارة لمرسل رسالة مخالفة",
   ],
   "msg.chat.title": ["رسائل المحادثات", "إشعار رسالة جديدة ({name})"],
   "chatOrder.msg.new": [
