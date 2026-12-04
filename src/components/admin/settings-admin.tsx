@@ -36,6 +36,8 @@ type Sms = {
   providers: { id: string; label: string; preset: SmsConfig }[];
   config: SmsConfig;
   tokenHint: string;
+  /** المفتاح يُترك فارغًا لاستعمال مفتاح الخادم (تقنيات). */
+  serverKey?: boolean;
 };
 
 type Outage = {
@@ -263,7 +265,11 @@ function SmsTab({
           </strong>
           <span className={css.help}>
             {sms.source === "panel"
-              ? `المرسل ${sms.config.sender || "—"}، والمفتاح ينتهي بـ ${sms.tokenHint || "—"}.`
+              ? `المرسل ${sms.config.sender || "—"}، و${
+                  sms.tokenHint === "مفتاح الخادم"
+                    ? "بمفتاح الخادم"
+                    : `المفتاح ينتهي بـ ${sms.tokenHint || "—"}`
+                }.`
               : "احفظ حساب الموقع هنا ليُستعمل بدلًا منه."}
           </span>
         </span>
@@ -314,9 +320,13 @@ function SmsTab({
             dir="ltr"
             autoComplete="off"
             placeholder={
-              sms.tokenHint
-                ? `محفوظ، ينتهي بـ ${sms.tokenHint}`
-                : "الصق المفتاح"
+              sms.tokenHint === "مفتاح الخادم"
+                ? "يُستعمل مفتاح الخادم الحالي"
+                : sms.tokenHint
+                  ? `محفوظ، ينتهي بـ ${sms.tokenHint}`
+                  : sms.serverKey && c.provider === "taqnyat"
+                    ? "اتركه فارغًا لاستعمال مفتاح الخادم الحالي"
+                    : "الصق المفتاح"
             }
             onChange={(e) => setToken(e.target.value)}
           />

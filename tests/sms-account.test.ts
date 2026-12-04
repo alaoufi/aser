@@ -197,6 +197,42 @@ test(
       assert.ok(logs.length >= 3);
       assert.ok(logs.every((l) => !l.d.includes(token)));
       assert.equal((await a.clearSmsAccount(owner)).source, "server");
+      // «ما أعرف API» (2026-12-04): تقنيات بلا مفتاح يستعمل مفتاح الخادم، فيتغير اسم المرسل وحده.
+      const env = {
+        p: process.env.SMS_PROVIDER,
+        t: process.env.SMS_WEBHOOK_TOKEN,
+      };
+      process.env.SMS_PROVIDER = "taqnyat";
+      process.env.SMS_WEBHOOK_TOKEN = "server_" + token;
+      try {
+        assert.equal((await a.smsAccountStatus(owner)).serverKey, true);
+        const viaServer = await a.saveSmsAccount(owner, {
+          config: { ...presetOf("taqnyat"), sender: "jdtna.sa" },
+        });
+        assert.equal(viaServer.source, "panel");
+        assert.equal(viaServer.tokenHint, "مفتاح الخادم");
+        calls.length = 0;
+        await a.testSmsAccount(owner, { phone: "0512345678" }, ok);
+        const sent = calls[0].init;
+        assert.equal(
+          (sent.headers as Record<string, string>).authorization,
+          `Bearer server_${token}`,
+        );
+        assert.equal(JSON.parse(String(sent.body)).sender, "jdtna.sa");
+        // مزوّد آخر بلا مفتاح يبقى مرفوضًا.
+        await a.clearSmsAccount(owner);
+        await assert.rejects(
+          a.saveSmsAccount(owner, {
+            config: { ...presetOf("msegat"), sender: "Jdatna", user: "site" },
+          }),
+          { status: 400 },
+        );
+      } finally {
+        if (env.p === undefined) delete process.env.SMS_PROVIDER;
+        else process.env.SMS_PROVIDER = env.p;
+        if (env.t === undefined) delete process.env.SMS_WEBHOOK_TOKEN;
+        else process.env.SMS_WEBHOOK_TOKEN = env.t;
+      }
     } finally {
       await pool.query(
         "DELETE FROM jdatna.site_settings WHERE key IN ('sms.config','sms.sender','sms.token','sms.tokenHint')",
