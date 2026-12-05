@@ -238,6 +238,7 @@ test("a family with admin permissions keeps its own account and opens the panel 
   if (mobile) await page.getByRole("button", { name: "أقسام الإدارة" }).click();
   await expect(menu.getByRole("navigation").getByRole("link")).toHaveText([
     "لوحة التحكم",
+    "صندوق الإشعارات",
     "الطلبات",
     "عقود الاشتراكات",
   ]);
