@@ -47,7 +47,7 @@ export async function recordAdminAlert(
       const updated = (
         await db().query(
           `UPDATE jdatna.admin_inbox SET title=$2,body=$3,url=$4,updated_at=now(),repeats=repeats+1,
-             seen_at=NULL,seen_by=NULL
+             seen_at=NULL,seen_by=NULL,archived_at=NULL,archived_by=NULL
            WHERE tag=$1 AND handled_at IS NULL`,
           [n.tag, title, body, url],
         )
@@ -106,7 +106,7 @@ export async function inboxCount(user: SessionUser) {
   return {
     open: (
       await db().query(
-        `SELECT count(*)::int AS n FROM jdatna.admin_inbox i WHERE i.handled_at IS NULL AND ${VISIBLE}`,
+        `SELECT count(*)::int AS n FROM jdatna.admin_inbox i WHERE i.handled_at IS NULL AND i.archived_at IS NULL AND ${VISIBLE}`,
         visibleParams(user),
       )
     ).rows[0].n as number,
@@ -115,7 +115,7 @@ export async function inboxCount(user: SessionUser) {
 
 const listQuery = z
   .object({
-    status: z.enum(["open", "handled", "all"]).default("all"),
+    status: z.enum(["open", "handled", "archived", "all"]).default("all"),
     source: z.enum([...INBOX_SOURCES, "all"]).default("all"),
     before: z.iso.datetime({ offset: true }).optional(),
   })
@@ -135,6 +135,8 @@ export type InboxRow = {
   handledAt: string | null;
   handledBy: string | null;
   handledNote: string;
+  archivedAt: string | null;
+  archivedBy: string | null;
 };
 
 /** القائمة: غير المعالَج أولًا (الأحدث فالأقدم)، ثم المعالَج بالأحدث. 50 في الصفحة. */
@@ -145,12 +147,14 @@ export async function adminInbox(user: SessionUser, input: unknown) {
     await db().query<InboxRow>(
       `SELECT i.id,i.source,i.title,i.body,i.url,i.repeats,i.created_at AS "createdAt",i.updated_at AS "updatedAt",
          i.seen_at AS "seenAt",sb.name AS "seenBy",i.handled_at AS "handledAt",hb.name AS "handledBy",
-         i.handled_note AS "handledNote"
+         i.handled_note AS "handledNote",i.archived_at AS "archivedAt",ab.name AS "archivedBy"
        FROM jdatna.admin_inbox i
        LEFT JOIN jdatna.users sb ON sb.id=i.seen_by
        LEFT JOIN jdatna.users hb ON hb.id=i.handled_by
+       LEFT JOIN jdatna.users ab ON ab.id=i.archived_by
        WHERE ${VISIBLE}
-         AND ($3::text='all' OR ($3='open')=(i.handled_at IS NULL))
+         AND ($3='archived')=(i.archived_at IS NOT NULL)
+         AND ($3::text IN ('all','archived') OR ($3='open')=(i.handled_at IS NULL))
          AND ($4::text='all' OR i.source=$4)
          AND ($5::timestamptz IS NULL OR i.updated_at<$5)
        ORDER BY (i.handled_at IS NULL) DESC,i.updated_at DESC LIMIT 51`,
@@ -166,12 +170,13 @@ export async function adminInbox(user: SessionUser, input: unknown) {
 
 const actInput = z
   .object({
-    action: z.enum(["seen", "handled", "reopen"]),
+    action: z.enum(["seen", "handled", "reopen", "archive", "unarchive"]),
     note: z.string().trim().max(300).default(""),
   })
   .strict();
 
 /**
+ * «أرشفة»: يختفي من القائمة والعدد ويبقى في «المؤرشفة» (ويرجع إن تكرر). «إلغاء الأرشفة»: يرجع للقائمة.
  * «فتح»: يُسجَّل أول من اطّلع. «تمت المعالجة»: من عالجه ومتى (مع ملاحظة اختيارية). «إعادة فتح»: يرجع بالأعلى.
  * من لا يرى الإشعار لا يغيّره.
  */
@@ -190,11 +195,16 @@ export async function actOnInbox(
       : action === "handled"
         ? `handled_at=now(),handled_by=$3,handled_note=$4,
            seen_at=COALESCE(seen_at,now()),seen_by=COALESCE(seen_by,$3)`
-        : "handled_at=NULL,handled_by=NULL,handled_note=''";
-  // «إعادة فتح» لا تستعمل العضو في التحديث (المعامل غير المستعمل لا يُعرف نوعه).
+        : action === "archive"
+          ? `archived_at=now(),archived_by=$3,
+             seen_at=COALESCE(seen_at,now()),seen_by=COALESCE(seen_by,$3)`
+          : action === "unarchive"
+            ? "archived_at=NULL,archived_by=NULL"
+            : "handled_at=NULL,handled_by=NULL,handled_note='',archived_at=NULL,archived_by=NULL";
+  // ما لا يستعمل العضو في التحديث لا يمرّره (المعامل غير المستعمل لا يُعرف نوعه).
   const params: unknown[] = [
     ...visibleParams(user),
-    ...(action === "reopen" ? [] : [user.id]),
+    ...(action === "reopen" || action === "unarchive" ? [] : [user.id]),
   ];
   if (action === "handled") params.push(note);
   const found = (

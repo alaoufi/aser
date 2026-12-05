@@ -34,6 +34,8 @@ type Row = {
   handledAt: string | null;
   handledBy: string | null;
   handledNote: string;
+  archivedAt: string | null;
+  archivedBy: string | null;
 };
 const when = (at: string) =>
   new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", {
@@ -44,7 +46,9 @@ const when = (at: string) =>
 
 export function InboxAdmin() {
   const router = useRouter();
-  const [status, setStatus] = useState<"all" | "open" | "handled">("all");
+  const [status, setStatus] = useState<"all" | "open" | "handled" | "archived">(
+    "all",
+  );
   const [source, setSource] = useState<Source | "all">("all");
   const [rows, setRows] = useState<Row[] | null>(null);
   const [more, setMore] = useState(false);
@@ -75,7 +79,10 @@ export function InboxAdmin() {
   useEffect(() => {
     load();
   }, [load]);
-  async function act(id: string, action: "seen" | "handled" | "reopen") {
+  async function act(
+    id: string,
+    action: "seen" | "handled" | "reopen" | "archive" | "unarchive",
+  ) {
     setBusy(true);
     setError("");
     try {
@@ -126,6 +133,8 @@ export function InboxAdmin() {
         كل إشعار وصل للإدارة محفوظ هنا بمصدره وتاريخه. ما لم يُعالَج يبقى في
         الأعلى مميّزًا حتى يُعالَج: يُعلَّم تلقائيًا عند الرد أو القرار من
         مكانه، أو بزر «تمت المعالجة». ويظهر من اطّلع عليه ومن عالجه ومتى.
+        و«أرشفة» تُخفي الإشعار من القائمة ويبقى في «المؤرشفة»، ويبقى الإشعار في
+        جرس كل عضو وصله للرجوع إليه.
       </p>
       <div className={css.filters}>
         <label className={forms.field}>
@@ -137,6 +146,7 @@ export function InboxAdmin() {
             <option value="all">الكل (غير المعالَج أولًا)</option>
             <option value="open">بانتظار المعالجة ({open})</option>
             <option value="handled">تمت معالجتها</option>
+            <option value="archived">المؤرشفة</option>
           </select>
         </label>
         <label className={forms.field}>
@@ -193,6 +203,11 @@ export function InboxAdmin() {
                   ? `اطّلع عليه ${r.seenBy ?? "عضو محذوف"} · ${when(r.seenAt)}`
                   : "لم يطّلع عليه أحد بعد"}
             </p>
+            {r.archivedAt && (
+              <p className={css.who}>
+                أرشفه {r.archivedBy ?? "عضو محذوف"} · {when(r.archivedAt)}
+              </p>
+            )}
             {closing === r.id ? (
               <form
                 className={css.close}
@@ -256,6 +271,16 @@ export function InboxAdmin() {
                     تمت المعالجة
                   </button>
                 )}
+                <button
+                  type="button"
+                  className={forms.buttonSecondary}
+                  disabled={busy}
+                  onClick={() =>
+                    act(r.id, r.archivedAt ? "unarchive" : "archive")
+                  }
+                >
+                  {r.archivedAt ? "إلغاء الأرشفة" : "أرشفة"}
+                </button>
               </div>
             )}
           </li>
