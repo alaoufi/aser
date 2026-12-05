@@ -11,7 +11,14 @@ import css from "./inbox-admin.module.css";
  * (يُعلَّم تلقائيًا)، أو بزر «تمت المعالجة». نصوص الإدارة بالعربية في الكود (قرار المالك 2026-11-25).
  */
 type Source =
-  "approvals" | "support" | "moderation" | "security" | "sms" | "suggestions";
+  | "approvals"
+  | "support"
+  | "moderation"
+  | "security"
+  | "sms"
+  | "suggestions"
+  | "reports"
+  | "producers";
 const SOURCE: Record<Source, string> = {
   approvals: "الاعتماد",
   support: "رسائل المستخدمين",
@@ -19,6 +26,8 @@ const SOURCE: Record<Source, string> = {
   security: "التقرير الأمني",
   sms: "الرسائل النصية",
   suggestions: "الاقتراحات",
+  reports: "البلاغات",
+  producers: "الأسر المنتجة",
 };
 type Row = {
   id: string;
@@ -34,6 +43,11 @@ type Row = {
   handledAt: string | null;
   handledBy: string | null;
   handledNote: string;
+  archivedAt: string | null;
+  archivedBy: string | null;
+  direction: "in" | "out";
+  actorName: string | null;
+  partyName: string | null;
 };
 const when = (at: string) =>
   new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", {
@@ -44,8 +58,11 @@ const when = (at: string) =>
 
 export function InboxAdmin() {
   const router = useRouter();
-  const [status, setStatus] = useState<"all" | "open" | "handled">("all");
+  const [status, setStatus] = useState<"all" | "open" | "handled" | "archived">(
+    "all",
+  );
   const [source, setSource] = useState<Source | "all">("all");
+  const [direction, setDirection] = useState<"all" | "in" | "out">("all");
   const [rows, setRows] = useState<Row[] | null>(null);
   const [more, setMore] = useState(false);
   const [open, setOpen] = useState(0);
@@ -57,12 +74,13 @@ export function InboxAdmin() {
     `/api/admin/inbox?${new URLSearchParams({
       status,
       source,
+      direction,
       ...(before ? { before } : {}),
     })}`;
   const load = useCallback(
     () =>
       api<{ rows: Row[]; more: boolean; open: number }>(
-        `/api/admin/inbox?${new URLSearchParams({ status, source })}`,
+        `/api/admin/inbox?${new URLSearchParams({ status, source, direction })}`,
       )
         .then((d) => {
           setRows(d.rows);
@@ -70,12 +88,15 @@ export function InboxAdmin() {
           setOpen(d.open);
         })
         .catch((e) => setError((e as Error).message)),
-    [status, source],
+    [status, source, direction],
   );
   useEffect(() => {
     load();
   }, [load]);
-  async function act(id: string, action: "seen" | "handled" | "reopen") {
+  async function act(
+    id: string,
+    action: "seen" | "handled" | "reopen" | "archive" | "unarchive",
+  ) {
     setBusy(true);
     setError("");
     try {
@@ -125,7 +146,11 @@ export function InboxAdmin() {
       <p className={css.help}>
         كل إشعار وصل للإدارة محفوظ هنا بمصدره وتاريخه. ما لم يُعالَج يبقى في
         الأعلى مميّزًا حتى يُعالَج: يُعلَّم تلقائيًا عند الرد أو القرار من
-        مكانه، أو بزر «تمت المعالجة». ويظهر من اطّلع عليه ومن عالجه ومتى.
+        مكانه، أو بزر «تمت المعالجة». ويظهر من اطّلع عليه ومن عالجه ومتى. وفيه
+        الرسائل بين الإدارة والأعضاء والأسر في الاتجاهين: «واردة» للإدارة،
+        و«صادرة» من أحد أعضائها بمن أرسلها ولمن. و«أرشفة» تُخفي الإشعار من
+        القائمة ويبقى في «المؤرشفة»، ويبقى الإشعار في جرس كل عضو وصله للرجوع
+        إليه.
       </p>
       <div className={css.filters}>
         <label className={forms.field}>
@@ -137,6 +162,7 @@ export function InboxAdmin() {
             <option value="all">الكل (غير المعالَج أولًا)</option>
             <option value="open">بانتظار المعالجة ({open})</option>
             <option value="handled">تمت معالجتها</option>
+            <option value="archived">المؤرشفة</option>
           </select>
         </label>
         <label className={forms.field}>
@@ -151,6 +177,17 @@ export function InboxAdmin() {
                 {SOURCE[k]}
               </option>
             ))}
+          </select>
+        </label>
+        <label className={forms.field}>
+          الاتجاه
+          <select
+            value={direction}
+            onChange={(e) => setDirection(e.target.value as typeof direction)}
+          >
+            <option value="all">الوارد والصادر</option>
+            <option value="in">الوارد للإدارة</option>
+            <option value="out">الصادر من الإدارة</option>
           </select>
         </label>
       </div>
@@ -174,6 +211,9 @@ export function InboxAdmin() {
                   {r.seenAt ? "بانتظار المعالجة" : "جديد"}
                 </span>
               )}
+              <span className={css.dir} data-dir={r.direction}>
+                {r.direction === "out" ? "صادرة" : "واردة"}
+              </span>
               <span className={css.chip}>{SOURCE[r.source]}</span>
               <time className={css.muted} dateTime={r.updatedAt}>
                 {when(r.updatedAt)}
@@ -186,13 +226,27 @@ export function InboxAdmin() {
                 تكرر {r.repeats} مرات، أولها {when(r.createdAt)}
               </p>
             )}
-            <p className={css.who}>
-              {r.handledAt
-                ? `عالجه ${r.handledBy ?? "النظام"} · ${when(r.handledAt)}${r.handledNote ? ` · ${r.handledNote}` : ""}`
-                : r.seenAt
-                  ? `اطّلع عليه ${r.seenBy ?? "عضو محذوف"} · ${when(r.seenAt)}`
-                  : "لم يطّلع عليه أحد بعد"}
-            </p>
+            {r.direction === "out" ? (
+              <p className={css.party}>
+                من {r.actorName ?? "عضو محذوف"} إلى {r.partyName ?? "عضو محذوف"}
+              </p>
+            ) : (
+              r.partyName && <p className={css.party}>من {r.partyName}</p>
+            )}
+            {r.direction === "in" && (
+              <p className={css.who}>
+                {r.handledAt
+                  ? `عالجه ${r.handledBy ?? "النظام"} · ${when(r.handledAt)}${r.handledNote ? ` · ${r.handledNote}` : ""}`
+                  : r.seenAt
+                    ? `اطّلع عليه ${r.seenBy ?? "عضو محذوف"} · ${when(r.seenAt)}`
+                    : "لم يطّلع عليه أحد بعد"}
+              </p>
+            )}
+            {r.archivedAt && (
+              <p className={css.who}>
+                أرشفه {r.archivedBy ?? "عضو محذوف"} · {when(r.archivedAt)}
+              </p>
+            )}
             {closing === r.id ? (
               <form
                 className={css.close}
@@ -235,7 +289,7 @@ export function InboxAdmin() {
                 >
                   فتح المصدر
                 </button>
-                {r.handledAt ? (
+                {r.direction === "out" ? null : r.handledAt ? (
                   <button
                     type="button"
                     className={forms.buttonSecondary}
@@ -256,6 +310,16 @@ export function InboxAdmin() {
                     تمت المعالجة
                   </button>
                 )}
+                <button
+                  type="button"
+                  className={forms.buttonSecondary}
+                  disabled={busy}
+                  onClick={() =>
+                    act(r.id, r.archivedAt ? "unarchive" : "archive")
+                  }
+                >
+                  {r.archivedAt ? "إلغاء الأرشفة" : "أرشفة"}
+                </button>
               </div>
             )}
           </li>

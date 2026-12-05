@@ -62,7 +62,8 @@ function appBadge(n: number) {
 }
 
 /**
- * جرس «الإشعارات» في الرأس (قرار المالك 2026-11-27): عدد غير المقروء، وقائمة آخر الإشعارات بروابطها.
+ * جرس «الإشعارات» في الرأس (قرار المالك 2026-11-27): عدد غير المقروء، وكل غير المقروء ثم آخر ثلاثة مقروءة
+ * (2026-12-06)، ورابط «صندوق الإشعارات» لكل الإشعارات.
  * كل إشعار يصل للجوال يُحفظ هنا، فيجده العضو بعد أن يختفي من شريط الجوال.
  */
 export function NotificationsBell() {
@@ -182,6 +183,15 @@ export function NotificationsBell() {
             ))}
           </ul>
         )}
+        <Link
+          className="notif-all"
+          href="/notifications"
+          onClick={() => {
+            if (box.current) box.current.open = false;
+          }}
+        >
+          {txb("notif.boxLink")}
+        </Link>
       </div>
     </details>
   );

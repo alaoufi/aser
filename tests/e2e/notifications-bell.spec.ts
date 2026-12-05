@@ -144,3 +144,112 @@ test("reading every notification clears them from the phone tray (the app icon n
     )
     .toBe(2);
 });
+
+/**
+ * «صندوق الإشعارات» للعضو (طلب المالك 2026-12-06): رابط في القائمة وأسفل الجرس، وفيه كل الإشعارات
+ * وغير المقروء مميّز، و«إشعارات أقدم» للصفحة التالية، وفتح الإشعار يعلّمه مقروءًا.
+ */
+test("the member notifications box lists every notification and is linked from the menu and the bell", async ({
+  page,
+}, info) => {
+  await page.route("**/api/session", (r) =>
+    r.fulfill({
+      json: {
+        user: {
+          id: "c1",
+          name: "عبدالله",
+          phone: "+966500000001",
+          role: "customer",
+        },
+        registrationOpen: true,
+      },
+    }),
+  );
+  const at = (m: number) => new Date(Date.now() - m * 60000).toISOString();
+  const item = (i: number, read: boolean) => ({
+    id: `00000000-0000-4000-8000-0000000001${String(i).padStart(2, "0")}`,
+    title: i === 0 ? "ردّت الإدارة على رسالتك" : `طلبك رقم ${i} جاهز`,
+    body: i === 0 ? "تأخر الطلب: تواصلنا مع الأسرة" : "",
+    url: "/orders",
+    createdAt: at(i * 30),
+    read,
+  });
+  const posted: unknown[] = [];
+  await page.route("**/api/notifications", (r) => {
+    if (r.request().method() === "POST") {
+      posted.push(r.request().postDataJSON());
+      return r.fulfill({ json: { items: [], unread: 0, total: 6 } });
+    }
+    return r.fulfill({
+      json: {
+        unread: 1,
+        total: 6,
+        items: [item(0, false), item(1, true), item(2, true), item(3, true)],
+      },
+    });
+  });
+  await page.route("**/api/notifications/box**", (r) => {
+    const before = new URL(r.request().url()).searchParams.get("before");
+    return r.fulfill({
+      json: before
+        ? { items: [item(5, true)], more: false }
+        : {
+            items: [0, 1, 2, 3, 4].map((i) => item(i, i > 0)),
+            more: true,
+          },
+    });
+  });
+  await page.route("**/api/orders**", (r) => r.fulfill({ json: [] }));
+  await page.goto("/");
+  // الجرس: رابط الصندوق أسفله.
+  await page.locator(".site-header > .notif-bell summary").click();
+  const panel = page.getByRole("dialog", { name: "الإشعارات" });
+  await expect(panel.getByRole("listitem")).toHaveCount(4);
+  await panel.getByRole("link", { name: "كل الإشعارات في الصندوق ←" }).click();
+  await expect(page).toHaveURL(/\/notifications$/);
+  const list = page.getByRole("list", { name: "صندوق الإشعارات" });
+  await expect(list.getByRole("listitem")).toHaveCount(5);
+  await expect(list.locator("a").first()).toHaveAttribute(
+    "data-unread",
+    "true",
+  );
+  await expect(list.locator("a").nth(1)).toHaveAttribute(
+    "data-unread",
+    "false",
+  );
+  await page.getByRole("button", { name: "إشعارات أقدم" }).click();
+  await expect(list.getByRole("listitem")).toHaveCount(6);
+  await page
+    .getByRole("heading", { name: "صندوق الإشعارات" })
+    .scrollIntoViewIfNeeded();
+  await expect(page.getByRole("button", { name: "إشعارات أقدم" })).toHaveCount(
+    0,
+  );
+  await page.screenshot({
+    path: `test-results/member-box-${info.project.name}.png`,
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await list.locator("a").first().click();
+  await expect
+    .poll(() => posted)
+    .toContainEqual({
+      read: "00000000-0000-4000-8000-000000000100",
+    });
+  // القائمة الجانبية (☰ في الجوال والتابلت): رابط «صندوق الإشعارات». وفي الكمبيوتر رابطه أسفل الجرس.
+  await page.goto("/");
+  if ((page.viewportSize()?.width ?? 1280) > 850) return;
+  await page.locator(".site-header > .mobile-nav > summary").click();
+  await expect(
+    page.getByRole("navigation", { name: "التنقل للجوال" }).getByRole("link", {
+      name: "صندوق الإشعارات",
+    }),
+  ).toHaveAttribute("href", "/notifications");
+  await page.locator(".site-header > .notif-bell summary").click();
+  await page.screenshot({
+    path: `test-results/member-bell-${info.project.name}.png`,
+  });
+});

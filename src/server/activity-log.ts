@@ -68,6 +68,8 @@ export const ACTION_LABELS: Record<string, string> = {
   "moderation.settings": "تعديل قواعد مراقبة المحادثات",
   "inbox.handled": "تمت معالجة إشعار إداري",
   "inbox.reopen": "إعادة فتح إشعار إداري",
+  "inbox.archive": "أرشفة إشعار إداري",
+  "inbox.unarchive": "إلغاء أرشفة إشعار إداري",
   "admin.menu-layout": "ترتيب القوائم",
   "store-review.setup": "حساب مراجعة المتاجر",
   "approval.title": "نص تنبيه الاعتماد",

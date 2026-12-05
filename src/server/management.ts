@@ -1019,14 +1019,21 @@ export async function reviewProducer(
   // مباركة الاعتماد للأسرة (نصها من «نصوص الموقع»)، وتظهر كذلك أعلى لوحتها.
   if (result.congratulate) {
     const { getSiteTexts } = await import("./settings");
-    const { notifyUser } = await import("./push");
+    const { notifyFromAdmin } = await import("./admin-inbox");
     const texts = await getSiteTexts().catch(() => null);
-    void notifyUser(result.congratulate, {
-      title: texts?.["approval.title"] || siteTextDefaults["approval.title"],
-      body: texts?.["approval.message"] || siteTextDefaults["approval.message"],
-      url: "/dashboard",
-      tag: "family-approved",
-    });
+    void notifyFromAdmin(
+      user,
+      "approvals",
+      `/admin/producers?family=${id}`,
+      result.congratulate,
+      {
+        title: texts?.["approval.title"] || siteTextDefaults["approval.title"],
+        body:
+          texts?.["approval.message"] || siteTextDefaults["approval.message"],
+        url: "/dashboard",
+        tag: "family-approved",
+      },
+    );
   }
   return { status: result.status };
 }
@@ -1282,27 +1289,33 @@ export async function familyAdminAction(
   // الأسرة تعرف بالإخفاء وسببه، وبعودتها.
   if (v.action === "hide" || v.action === "unhide")
     try {
-      const { notifyUser } = await import("./push");
-      await notifyUser(result.userId, {
-        title: await msg(
-          v.action === "hide"
-            ? "msg.family.hidden.title"
-            : "msg.family.shown.title",
-        ),
-        body: await msg(
-          v.action === "hide"
-            ? "msg.family.hidden.body"
-            : "msg.family.shown.body",
-          {
-            reason:
-              v.action === "hide" && v.reason
-                ? await msg("msg.family.hidden.reason", { reason: v.reason })
-                : "",
-          },
-        ),
-        url: "/dashboard",
-        tag: "family-hidden",
-      });
+      const { notifyFromAdmin } = await import("./admin-inbox");
+      await notifyFromAdmin(
+        user,
+        "producers",
+        `/admin/producers?family=${id}`,
+        result.userId,
+        {
+          title: await msg(
+            v.action === "hide"
+              ? "msg.family.hidden.title"
+              : "msg.family.shown.title",
+          ),
+          body: await msg(
+            v.action === "hide"
+              ? "msg.family.hidden.body"
+              : "msg.family.shown.body",
+            {
+              reason:
+                v.action === "hide" && v.reason
+                  ? await msg("msg.family.hidden.reason", { reason: v.reason })
+                  : "",
+            },
+          ),
+          url: "/dashboard",
+          tag: "family-hidden",
+        },
+      );
     } catch {}
   return result.row as {
     status: string;
@@ -1391,31 +1404,37 @@ export async function producerDocsAction(
     return { userId: producer.user_id, hidden, ...after };
   });
   try {
-    const { notifyUser } = await import("./push");
+    const { notifyFromAdmin } = await import("./admin-inbox");
     const due = result.docsDueAt
       ? new Date(result.docsDueAt).toLocaleDateString("ar-SA-u-nu-latn", {
           timeZone: "Asia/Riyadh",
         })
       : "";
-    await notifyUser(result.userId, {
-      title: await msg(
-        v.action === "extend"
-          ? "msg.docs.extend.title"
-          : v.action === "hide"
-            ? "msg.docs.hide.title"
-            : "msg.docs.show.title",
-      ),
-      body: await msg(
-        v.action === "extend"
-          ? "msg.docs.extend.body"
-          : v.action === "hide"
-            ? "msg.docs.hide.body"
-            : "msg.docs.show.body",
-        { due },
-      ),
-      url: "/dashboard/identity",
-      tag: "family-docs",
-    });
+    await notifyFromAdmin(
+      user,
+      "approvals",
+      `/admin/producers?family=${id}`,
+      result.userId,
+      {
+        title: await msg(
+          v.action === "extend"
+            ? "msg.docs.extend.title"
+            : v.action === "hide"
+              ? "msg.docs.hide.title"
+              : "msg.docs.show.title",
+        ),
+        body: await msg(
+          v.action === "extend"
+            ? "msg.docs.extend.body"
+            : v.action === "hide"
+              ? "msg.docs.hide.body"
+              : "msg.docs.show.body",
+          { due },
+        ),
+        url: "/dashboard/identity",
+        tag: "family-docs",
+      },
+    );
   } catch {}
   return {
     docsDueAt: result.docsDueAt,

@@ -620,13 +620,19 @@ export async function reviewCourier(
     };
   });
   if (result.congratulate) {
-    const { notifyUser } = await import("./push");
-    void notifyUser(result.congratulate, {
-      title: await msg("msg.courier.approved.title"),
-      body: await msg("msg.courier.approved.body"),
-      url: "/courier",
-      tag: "courier-approved",
-    });
+    const { notifyFromAdmin } = await import("./admin-inbox");
+    void notifyFromAdmin(
+      user,
+      "approvals",
+      "/admin/approvals",
+      result.congratulate,
+      {
+        title: await msg("msg.courier.approved.title"),
+        body: await msg("msg.courier.approved.body"),
+        url: "/courier",
+        tag: "courier-approved",
+      },
+    );
   }
   return { status: result.status };
 }

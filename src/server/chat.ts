@@ -572,7 +572,8 @@ export async function moderateConversation(
         .strict(),
     ])
     .parse(input);
-  return transaction(async (client) => {
+  let report: { id: string; reason: string } | null = null;
+  const result = await transaction(async (client) => {
     const c = await participant(client, user, id, true);
     if (value.action === "unblock") {
       if (c.blocked_by && c.blocked_by !== user.id)
@@ -584,14 +585,18 @@ export async function moderateConversation(
       return { blocked: false, blockedByMe: false };
     }
     if (value.action === "report") {
+      report = {
+        id: randomUUID(),
+        reason: `بلاغ محادثة (${c.id}) مع ${c.kind === "family" ? "أسرة" : c.kind === "courier" ? "مندوب" : "عميل"}: ${value.reason}`,
+      };
       await client.query(
         // المبلَّغ عنه هو الطرف الآخر في المحادثة، لتراه الإدارة باسمه.
         "INSERT INTO jdatna.reports(id,reporter_id,producer_id,reason,reported_user_id) VALUES($1,$2,$3,$4,$5)",
         [
-          randomUUID(),
+          report.id,
           user.id,
           c.producer_id,
-          `بلاغ محادثة (${c.id}) مع ${c.kind === "family" ? "أسرة" : c.kind === "courier" ? "مندوب" : "عميل"}: ${value.reason}`,
+          report.reason,
           c.side === "customer" ? c.producer_user : c.customer_id,
         ],
       );
@@ -613,6 +618,13 @@ export async function moderateConversation(
       blockedByMe: !c.blocked_by || c.blocked_by === user.id,
     };
   });
+  // البلاغ «واردة» في «صندوق الإشعارات» بعد حفظه.
+  const saved = report as { id: string; reason: string } | null;
+  if (saved) {
+    const { recordReport } = await import("./reports");
+    await recordReport(user, saved.id, saved.reason);
+  }
+  return result;
 }
 
 /**

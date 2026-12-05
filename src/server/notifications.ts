@@ -29,10 +29,10 @@ export async function saveNotification(
         n.tag ?? null,
       ],
     );
-    // آخر ٢٠٠ فقط.
+    // آخر ٥٠٠ فقط (كانت ٢٠٠؛ رُفعت مع «صندوق الإشعارات» للعضو، 9.18.4.6).
     await db().query(
       `DELETE FROM jdatna.notifications WHERE user_id=$1 AND id NOT IN
-         (SELECT id FROM jdatna.notifications WHERE user_id=$1 ORDER BY created_at DESC LIMIT 200)`,
+         (SELECT id FROM jdatna.notifications WHERE user_id=$1 ORDER BY created_at DESC LIMIT 500)`,
       [userId],
     );
   } catch {
@@ -47,31 +47,59 @@ function safeUrl(url: string) {
     : "/";
 }
 
-/** غير المقروء أولًا (الأحدث فالأقدم) حتى يُطّلع عليه، ثم المقروء (طلب المالك 2026-12-05). */
+type Item = {
+  id: string;
+  title: string;
+  body: string;
+  url: string;
+  createdAt: string;
+  read: boolean;
+};
+const COLUMNS = `id,title,body,url,created_at AS "createdAt",(read_at IS NOT NULL) AS read`;
+
+/**
+ * الجرس: كل غير المقروء (الأحدث فالأقدم) بالأعلى، ثم آخر ثلاثة مقروءة فقط؛ والباقي في «صندوق الإشعارات»
+ * (طلبا المالك 2026-12-05 و2026-12-06). total عدد الكل لرابط الصندوق.
+ */
 export async function myNotifications(user: SessionUser) {
-  const [items, unread] = await Promise.all([
+  const [items, counts] = await Promise.all([
     db().query(
-      `SELECT id,title,body,url,created_at AS "createdAt",(read_at IS NOT NULL) AS read
-         FROM jdatna.notifications WHERE user_id=$1
-         ORDER BY (read_at IS NULL) DESC,created_at DESC LIMIT 50`,
+      `(SELECT ${COLUMNS},created_at AS at FROM jdatna.notifications WHERE user_id=$1 AND read_at IS NULL)
+       UNION ALL
+       (SELECT ${COLUMNS},created_at AS at FROM jdatna.notifications WHERE user_id=$1 AND read_at IS NOT NULL
+         ORDER BY created_at DESC LIMIT 3)
+       ORDER BY read,at DESC`,
       [user.id],
     ),
     db().query(
-      "SELECT count(*)::int AS n FROM jdatna.notifications WHERE user_id=$1 AND read_at IS NULL",
+      `SELECT count(*) FILTER (WHERE read_at IS NULL)::int AS unread,count(*)::int AS total
+         FROM jdatna.notifications WHERE user_id=$1`,
       [user.id],
     ),
   ]);
   return {
-    items: items.rows as {
-      id: string;
-      title: string;
-      body: string;
-      url: string;
-      createdAt: string;
-      read: boolean;
-    }[],
-    unread: unread.rows[0].n as number,
+    items: items.rows.map(({ at: _at, ...n }) => n) as Item[],
+    unread: counts.rows[0].unread as number,
+    total: counts.rows[0].total as number,
   };
+}
+
+const boxQuery = z
+  .object({ before: z.iso.datetime({ offset: true }).optional() })
+  .strict();
+
+/** «صندوق الإشعارات» للعضو: كل إشعاراته الأحدث فالأقدم، ٣٠ في الصفحة. */
+export async function notificationsBox(user: SessionUser, input: unknown) {
+  const { before } = boxQuery.parse(input);
+  const rows = (
+    await db().query(
+      `SELECT ${COLUMNS} FROM jdatna.notifications
+        WHERE user_id=$1 AND ($2::timestamptz IS NULL OR created_at<$2)
+        ORDER BY created_at DESC,id DESC LIMIT 31`,
+      [user.id, before ?? null],
+    )
+  ).rows as Item[];
+  return { items: rows.slice(0, 30), more: rows.length > 30 };
 }
 
 const readSchema = z.union([

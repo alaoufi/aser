@@ -428,19 +428,25 @@ export async function reviewFlag(
   if (!row) throw new HttpError(404, "الرسالة غير موجودة");
   if (decision === "warned") {
     try {
-      const { notifyUser } = await import("./push");
+      const { notifyFromAdmin } = await import("./admin-inbox");
       const { getSiteTexts } = await import("./settings");
       const texts = (await getSiteTexts()) as Record<string, string>;
-      await notifyUser(row.sender_id, {
-        title:
-          texts["moderation.warnTitle"] ||
-          siteTextDefaults["moderation.warnTitle"],
-        body:
-          texts["moderation.warnBody"] ||
-          siteTextDefaults["moderation.warnBody"],
-        url: `/messages?c=${row.conversation_id}`,
-        tag: `moderation-warn-${row.conversation_id}`,
-      });
+      await notifyFromAdmin(
+        user,
+        "moderation",
+        "/admin/moderation?tab=flags",
+        row.sender_id,
+        {
+          title:
+            texts["moderation.warnTitle"] ||
+            siteTextDefaults["moderation.warnTitle"],
+          body:
+            texts["moderation.warnBody"] ||
+            siteTextDefaults["moderation.warnBody"],
+          url: `/messages?c=${row.conversation_id}`,
+          tag: `moderation-warn-${row.conversation_id}`,
+        },
+      );
     } catch {}
   }
   await audit(user.id, "moderation.review", messageId, { decision, note });

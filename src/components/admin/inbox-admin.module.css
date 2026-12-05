@@ -73,6 +73,23 @@
   font-size: 12px;
   font-weight: 800;
 }
+.dir {
+  padding: 1px 10px;
+  border-radius: 999px;
+  border: 1px solid #c9bfb4;
+  color: #5f5148;
+  font-size: 12px;
+  font-weight: 800;
+}
+.dir[data-dir="out"] {
+  border-color: var(--olive);
+  color: var(--olive);
+}
+.party {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
 .title {
   margin: 0;
   font-weight: 600;

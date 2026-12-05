@@ -14,7 +14,7 @@ export const submissionSchema = z
   });
 export async function submitReport(user: SessionUser, input: unknown) {
   const value = submissionSchema.parse(input);
-  return transaction(async (client) => {
+  const saved = await transaction(async (client) => {
     const target = value.productId
       ? (
           await client.query(
@@ -41,5 +41,23 @@ export async function submitReport(user: SessionUser, input: unknown) {
       ],
     );
     return { id };
+  });
+  await recordReport(user, saved.id, value.reason);
+  return saved;
+}
+
+/** البلاغ «واردة» في «صندوق الإشعارات» حتى يُراجَع (طلب المالك 2026-12-06). لا يُفشل البلاغ. */
+export async function recordReport(
+  user: SessionUser,
+  id: string,
+  reason: string,
+) {
+  const { recordAdminAlert } = await import("./admin-inbox");
+  await recordAdminAlert("reports", {
+    title: `بلاغ من ${user.name}`,
+    body: reason,
+    url: "/admin/reports",
+    tag: `report-${id}`,
+    partyId: user.id,
   });
 }

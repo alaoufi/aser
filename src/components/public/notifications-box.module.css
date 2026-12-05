@@ -1,0 +1,84 @@
+/* «صندوق الإشعارات» للعضو */
+.page {
+  display: grid;
+  gap: 14px;
+  max-width: 760px;
+}
+.page h1 {
+  margin: 0;
+}
+.help {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.link {
+  background: none;
+  border: 0;
+  color: var(--olive);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.item {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  text-decoration: none;
+}
+.item[data-unread="true"] {
+  background: #f4ead9;
+  border-inline-start: 4px solid var(--rust);
+}
+.item strong {
+  font-weight: 500;
+  color: var(--muted);
+}
+.item[data-unread="true"] strong {
+  font-weight: 800;
+  color: var(--ink);
+}
+.item[data-unread="true"] strong::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: var(--rust);
+  vertical-align: middle;
+}
+.item span,
+.item small,
+.empty {
+  color: var(--muted);
+  margin: 0;
+}
+.item span {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.item small {
+  font-size: 12px;
+}
+.more {
+  justify-self: center;
+}

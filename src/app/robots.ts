@@ -14,6 +14,7 @@ export default function robots(): MetadataRoute.Robots {
         "/register",
         "/me",
         "/messages",
+        "/notifications",
         "/orders",
         "/my-subscriptions",
         "/courier",
