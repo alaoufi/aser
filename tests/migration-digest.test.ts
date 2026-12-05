@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { digestMatches, migrationSha256 } from "../src/lib/migration-digest";
 
 const sql = "BEGIN;\nCREATE TABLE x(a int);\nCOMMIT;\n";
@@ -70,3 +70,20 @@ test(
     }
   },
 );
+
+// حساب الترحيل في الإنتاج لا يملك صلاحية الجداول المؤقتة (infra/provision.py يسحب كل صلاحيات القاعدة
+// من PUBLIC ويعطي CONNECT فقط)، فترحيل فيه جدول مؤقت ينجح في قاعدة الاختبار ويفشل في النشر (9.18.4.6).
+test("migrations never create temporary tables (the production migrator has no TEMP privilege)", () => {
+  const offenders = readdirSync("migrations")
+    .filter((n) => n.endsWith(".sql"))
+    .filter((n) =>
+      /CREATE\s+(?:GLOBAL\s+|LOCAL\s+)?TEMP(?:ORARY)?\s+TABLE/i.test(
+        readFileSync(`migrations/${n}`, "utf8"),
+      ),
+    );
+  assert.deepEqual(
+    offenders,
+    [],
+    "استعمل جدولًا عاديًا في المخطط واحذفه في آخر الترحيل",
+  );
+});

@@ -19,7 +19,8 @@ ALTER TABLE jdatna.admin_inbox ADD COLUMN IF NOT EXISTS actor_id uuid REFERENCES
 ALTER TABLE jdatna.admin_inbox ADD COLUMN IF NOT EXISTS party_id uuid REFERENCES jdatna.users(id) ON DELETE SET NULL;
 
 -- 1) إشعارات الإدارة في أجراس الأعضاء قبل أول ما سُجّل في الصندوق (ما بعده مسجّل أصلًا).
-CREATE TEMP TABLE inbox_old ON COMMIT DROP AS
+-- جداول عمل عادية في المخطط (حساب الترحيل في الإنتاج لا يملك صلاحية الجداول المؤقتة)، تُحذف في آخر الترحيل.
+CREATE TABLE jdatna.inbox_backfill_old AS
 SELECT n.title, n.body, n.url, n.tag, n.created_at, n.read_at, n.user_id,
   CASE
     WHEN n.url LIKE '/admin/support%' THEN 'support'
@@ -35,10 +36,10 @@ JOIN jdatna.users u ON u.id = n.user_id
 WHERE u.role IN ('admin', 'staff')
   AND n.url LIKE '/admin%'
   AND n.created_at < COALESCE((SELECT min(created_at) FROM jdatna.admin_inbox), now());
-DELETE FROM inbox_old WHERE source IS NULL;
+DELETE FROM jdatna.inbox_backfill_old WHERE source IS NULL;
 
 -- 2) تجميع: رسائل المستخدمين والمراقبة بوسمها (التذكرة أو المحادثة)، وغيرها بالنص نفسه في نافذة دقيقتين.
-CREATE TEMP TABLE inbox_keyed ON COMMIT DROP AS
+CREATE TABLE jdatna.inbox_backfill_keyed AS
 SELECT *,
   CASE WHEN source IN ('support', 'moderation') AND tag IS NOT NULL THEN source || ':' || tag
   ELSE source || ':' || md5(title || '|' || body || '|' || url) || ':' ||
@@ -48,10 +49,10 @@ FROM (
   SELECT *,
     CASE WHEN created_at - lag(created_at) OVER (PARTITION BY source, title, body, url ORDER BY created_at)
       <= interval '2 minutes' THEN 0 ELSE 1 END AS brk
-  FROM inbox_old
+  FROM jdatna.inbox_backfill_old
 ) x;
 
-CREATE TEMP TABLE inbox_new ON COMMIT DROP AS
+CREATE TABLE jdatna.inbox_backfill_new AS
 SELECT
   (array_agg(source ORDER BY created_at DESC))[1] AS source,
   (array_agg(title ORDER BY created_at DESC))[1] AS title,
@@ -66,16 +67,16 @@ SELECT
   true AS still_open,
   NULL::timestamptz AS handled_at,
   NULL::uuid AS handled_by
-FROM inbox_keyed
+FROM jdatna.inbox_backfill_keyed
 GROUP BY k;
 
 -- 3) الحالة الفعلية لكل مصدر.
 -- رسائل المستخدمين: مفتوحة إن بقيت التذكرة «open»، ومن عالجها آخر من ردّ من الإدارة.
-UPDATE inbox_new i SET
+UPDATE jdatna.inbox_backfill_new i SET
   still_open = COALESCE(t.status = 'open', false),
   handled_at = r.created_at,
   handled_by = r.sender_id
-FROM inbox_new j
+FROM jdatna.inbox_backfill_new j
 LEFT JOIN jdatna.support_tickets t
   ON t.id::text = substring(j.url FROM 't=([0-9a-fA-F-]{36})')
 LEFT JOIN LATERAL (
@@ -85,7 +86,7 @@ LEFT JOIN LATERAL (
 WHERE i.ctid = j.ctid AND i.source = 'support';
 
 -- المراقبة: مفتوحة إن بقيت في المحادثة رسالة مشبوهة بلا قرار، ومن عالجها آخر من قرّر.
-UPDATE inbox_new i SET
+UPDATE jdatna.inbox_backfill_new i SET
   still_open = EXISTS (
     SELECT 1 FROM jdatna.message_flags f
     WHERE f.conversation_id::text = substring(i.tag FROM '^moderation-(.*)$') AND f.reviewed_at IS NULL),
@@ -99,7 +100,7 @@ UPDATE inbox_new i SET
 WHERE i.source = 'moderation';
 
 -- اعتماد أسرة برابطها: مفتوح إن بقيت الأسرة أو أحد مستنداتها بانتظار القرار.
-UPDATE inbox_new i SET
+UPDATE jdatna.inbox_backfill_new i SET
   still_open = EXISTS (
     SELECT 1 FROM jdatna.producer_profiles p
     WHERE p.id::text = substring(i.url FROM 'family=([0-9a-fA-F-]{36})')
@@ -112,7 +113,7 @@ UPDATE inbox_new i SET
 WHERE i.source = 'approvals' AND i.url LIKE '/admin/producers?family=%';
 
 -- اعتماد مندوب: مفتوح إن بقي مندوب بالاسم المذكور بانتظار الاعتماد، ومن عالجه آخر من راجعه.
-UPDATE inbox_new i SET
+UPDATE jdatna.inbox_backfill_new i SET
   still_open = EXISTS (
     SELECT 1 FROM jdatna.courier_profiles c WHERE c.status = 'pending' AND position(c.name IN i.body) > 0),
   handled_at = (
@@ -125,13 +126,13 @@ UPDATE inbox_new i SET
 WHERE i.source = 'approvals' AND i.url LIKE '/admin/approvals%';
 
 -- اعتماد أسرة بلا رابط (قائمة الاعتماد): مفتوح إن بقيت أسرة بالاسم المذكور بانتظار الاعتماد.
-UPDATE inbox_new i SET
+UPDATE jdatna.inbox_backfill_new i SET
   still_open = EXISTS (
     SELECT 1 FROM jdatna.producer_profiles p WHERE p.status = 'pending' AND position(p.name IN i.body) > 0)
 WHERE i.source = 'approvals' AND i.url LIKE '/admin?tab=approvals%';
 
 -- التقرير الأمني والاقتراحات والرسائل النصية: إشعارات سابقة لا تبقى معلّقة.
-UPDATE inbox_new SET still_open = false WHERE source IN ('security', 'suggestions', 'sms');
+UPDATE jdatna.inbox_backfill_new SET still_open = false WHERE source IN ('security', 'suggestions', 'sms');
 
 -- 4) الإدراج. المعالَج: وقته ما عُرف، وإلا وقت الاطلاع أو آخر تكرار. الوسم يبقى للمفتوح فقط ليُعلَّم
 -- تلقائيًا عند الرد أو القرار، ولا يُكرَّر وسم مفتوح موجود في الصندوق.
@@ -151,7 +152,7 @@ SELECT gen_random_uuid(), i.source,
   CASE WHEN i.still_open THEN '' ELSE 'إشعار سابق نُقل إلى الصندوق' END,
   CASE WHEN i.source = 'support' THEN (SELECT t.user_id FROM jdatna.support_tickets t
     WHERE t.id::text = substring(i.url FROM 't=([0-9a-fA-F-]{36})')) END
-FROM inbox_new i
+FROM jdatna.inbox_backfill_new i
 WHERE NOT (i.still_open AND i.tag IS NOT NULL AND i.source IN ('support', 'moderation') AND EXISTS (
   SELECT 1 FROM jdatna.admin_inbox a WHERE a.tag = i.tag AND a.handled_at IS NULL));
 
@@ -177,3 +178,5 @@ SELECT gen_random_uuid(), 'reports', 'reports', left('بلاغ من ' || COALESC
   r.reporter_id
 FROM jdatna.reports r
 LEFT JOIN jdatna.users u ON u.id = r.reporter_id;
+
+DROP TABLE jdatna.inbox_backfill_new, jdatna.inbox_backfill_keyed, jdatna.inbox_backfill_old;
