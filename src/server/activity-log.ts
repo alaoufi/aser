@@ -23,7 +23,7 @@ export const ACTIVITY_GROUPS: Record<
   members: { label: "الأعضاء والحسابات", prefixes: ["member.", "account."] },
   reports: {
     label: "البلاغات والرسائل والمراقبة",
-    prefixes: ["report.", "support.", "rating.", "moderation."],
+    prefixes: ["report.", "support.", "rating.", "moderation.", "inbox."],
   },
   site: {
     label: "إعدادات الموقع",
@@ -66,6 +66,8 @@ export const ACTION_LABELS: Record<string, string> = {
   "moderation.view": "فتح رسالة مشبوهة وما حولها",
   "moderation.review": "قرار في رسالة مشبوهة",
   "moderation.settings": "تعديل قواعد مراقبة المحادثات",
+  "inbox.handled": "تمت معالجة إشعار إداري",
+  "inbox.reopen": "إعادة فتح إشعار إداري",
   "admin.menu-layout": "ترتيب القوائم",
   "store-review.setup": "حساب مراجعة المتاجر",
   "approval.title": "نص تنبيه الاعتماد",

@@ -52,7 +52,7 @@ test("the dashboard summary is grouped, and the sidebar lists the sections allow
     "3بانتظار الاستكمال",
     "4نشطة",
   ]);
-  // المدير الكامل يرى كل الأقسام في ثماني مجموعات (32 بندًا، منها «مراقبة التقييمات والمحادثات» و«دعوات الأصدقاء» و«شهادات التميز» و«كلمات اللهجة» و«الإعدادات» و«رسائل المستخدمين»). على الجوال تُفتح القائمة بزر ☰.
+  // المدير الكامل يرى كل الأقسام في ثماني مجموعات (33 بندًا، منها «صندوق الإشعارات» و«مراقبة التقييمات والمحادثات» و«دعوات الأصدقاء» و«شهادات التميز» و«كلمات اللهجة» و«الإعدادات» و«رسائل المستخدمين»). على الجوال تُفتح القائمة بزر ☰.
   const mobile = (page.viewportSize()?.width ?? 1280) < 1024;
   const openMenu = async () => {
     if (mobile)
@@ -61,7 +61,7 @@ test("the dashboard summary is grouped, and the sidebar lists the sections allow
   await openMenu();
   const menu = page.getByRole("complementary", { name: "أقسام الإدارة" });
   await expect(menu.locator("[role=group]")).toHaveCount(8);
-  await expect(menu.getByRole("navigation").getByRole("link")).toHaveCount(32);
+  await expect(menu.getByRole("navigation").getByRole("link")).toHaveCount(33);
   // رقم في الملخص يفتح قسمه بمساره.
   if (mobile) await page.keyboard.press("Escape");
   await families.getByRole("button", { name: /تنتظر الاعتماد/ }).click();
@@ -76,12 +76,13 @@ test("the dashboard summary is grouped, and the sidebar lists the sections allow
     ),
   ).toBe(true);
 
-  // مدير مخصص بقسم الطلبات وحده: لوحة التحكم وقسمه فقط، وقسم غيره يُرفض بوضوح.
+  // مدير مخصص بقسم الطلبات وحده: لوحة التحكم و«صندوق الإشعارات» (لما يخصه) وقسمه فقط، وقسم غيره يُرفض بوضوح.
   user = { ...user, role: "customer", permissions: ["orders"] };
   await page.goto("/admin/orders");
   await openMenu();
   await expect(menu.getByRole("navigation").getByRole("link")).toHaveText([
     "لوحة التحكم",
+    "صندوق الإشعارات",
     "الطلبات",
   ]);
   await page.goto("/admin/members");

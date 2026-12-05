@@ -102,6 +102,13 @@ async function alertOnBurst(kind: SecurityEventKind) {
     )
   ).rows as { id: string }[];
   const { notifyUser } = await import("./push");
+  const { recordAdminAlert } = await import("./admin-inbox");
+  await recordAdminAlert("security", {
+    title: await msg("alert.security.title"),
+    body: await msg("alert.security.body", { count: recent }),
+    url: "/admin?tab=security",
+    tag: "security-alert",
+  });
   await Promise.all(
     admins.map(async (a) =>
       notifyUser(a.id, {

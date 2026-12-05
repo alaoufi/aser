@@ -47,11 +47,13 @@ function safeUrl(url: string) {
     : "/";
 }
 
+/** غير المقروء أولًا (الأحدث فالأقدم) حتى يُطّلع عليه، ثم المقروء (طلب المالك 2026-12-05). */
 export async function myNotifications(user: SessionUser) {
   const [items, unread] = await Promise.all([
     db().query(
       `SELECT id,title,body,url,created_at AS "createdAt",(read_at IS NOT NULL) AS read
-         FROM jdatna.notifications WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50`,
+         FROM jdatna.notifications WHERE user_id=$1
+         ORDER BY (read_at IS NULL) DESC,created_at DESC LIMIT 50`,
       [user.id],
     ),
     db().query(

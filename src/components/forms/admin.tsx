@@ -655,12 +655,16 @@ export function Admin({ section }: { section?: string } = {}) {
     card.scrollIntoView({ block: "start" });
     card.focus({ preventScroll: true });
   }, [loaded, section]);
+  // قائمة الأسر كاملة لا تُحمَّل إلا حيث تُعرض: لوحة التحكم (عدد المنتظرة) و«الاعتماد» و«الأسر المنتجة».
+  // كانت تُحمَّل مع كل قسم (الطلبات والأعضاء…) فتُبطئ اللوحة (ملاحظة المالك 2026-12-05).
+  const needsFamilies =
+    !section || active === "approvals" || active === "producers";
   useEffect(() => {
-    if (canAny(session.user, "approvals", "producers"))
+    if (needsFamilies && canAny(session.user, "approvals", "producers"))
       load()
         .catch((e) => setError(e.message))
         .finally(() => setLoaded(true));
-  }, [session.user]);
+  }, [session.user, needsFamilies]);
   return (
     // داخل إطار اللوحة (AdminFrame): القائمة الجانبية تتنقل بين الأقسام.
     <>
