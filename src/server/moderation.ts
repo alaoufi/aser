@@ -165,6 +165,13 @@ async function notifyModerators(conversationId: string) {
     const texts = (await getSiteTexts()) as Record<string, string>;
     const text = (k: "moderation.flagTitle" | "moderation.flagBody") =>
       texts[k] || siteTextDefaults[k];
+    const { recordAdminAlert } = await import("./admin-inbox");
+    await recordAdminAlert("moderation", {
+      title: text("moderation.flagTitle"),
+      body: text("moderation.flagBody"),
+      url: "/admin/moderation?tab=flags",
+      tag: `moderation-${conversationId}`,
+    });
     const managers = (
       await db().query(
         `SELECT id FROM jdatna.users WHERE (role='admin' OR 'moderation'=ANY(permissions))
@@ -437,6 +444,21 @@ export async function reviewFlag(
     } catch {}
   }
   await audit(user.id, "moderation.review", messageId, { decision, note });
+  // لا رسائل مشبوهة أخرى مفتوحة في المحادثة: يُعلَّم إشعارها في «صندوق الإشعارات» بمن عالجه.
+  const open = (
+    await db().query(
+      "SELECT 1 FROM jdatna.message_flags WHERE conversation_id=$1 AND reviewed_at IS NULL LIMIT 1",
+      [row.conversation_id],
+    )
+  ).rowCount;
+  if (!open) {
+    const { handleAdminAlert } = await import("./admin-inbox");
+    await handleAdminAlert(
+      `moderation-${row.conversation_id}`,
+      user,
+      decision === "warned" ? "نبّه المرسل" : "لا مشكلة",
+    );
+  }
   return { id: messageId, decision };
 }
 

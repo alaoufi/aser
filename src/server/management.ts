@@ -245,6 +245,12 @@ export async function notifyApprovers(
     const defaultBody = await msg("alert.family.pending.body", {
       name: familyName,
     });
+    const { recordAdminAlert } = await import("./admin-inbox");
+    await recordAdminAlert("approvals", {
+      title: title ?? defaultTitle,
+      body: body ?? defaultBody,
+      url: link,
+    });
     const approvers = (
       await db().query(
         // من حددته الإدارة لاستقبال إشعارات الموافقات (قرار المالك 2026-11-28).

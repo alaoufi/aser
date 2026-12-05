@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { api } from "@/components/forms/shared";
+import { fetchAdmin } from "@/components/forms/admin-cache";
 import { useTx } from "@/components/site-texts";
 import css from "./pending-families.module.css";
 
@@ -20,7 +20,7 @@ export function PendingFamiliesNotice() {
     try {
       if (sessionStorage.getItem(SEEN)) return;
     } catch {}
-    api<{ families?: Family[] }>("/api/admin/producers/pending")
+    fetchAdmin<{ families?: Family[] }>("/api/admin/producers/pending")
       .then((d) => setFamilies(d.families ?? []))
       .catch(() => {});
   }, []);

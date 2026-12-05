@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api, s as forms, useSession } from "@/components/forms/shared";
 import { SectionIcon } from "@/components/forms/section-icon";
-import { prefetchAdmin } from "@/components/forms/admin-cache";
+import { fetchAdmin, prefetchAdmin } from "@/components/forms/admin-cache";
 import { canAny, isManager } from "@/lib/permissions";
 import { currentLabel, groupTitle, visibleGroups } from "@/lib/admin-nav";
 import { useMenuLayout } from "./menu-layout-store";
@@ -15,6 +15,8 @@ import css from "./admin-frame.module.css";
 
 /** يُطلق بعد قرار اعتماد، فيتحدّث عدد «تنتظر الاعتماد» في القائمة. */
 export const APPROVALS_CHANGED = "jdatna:approvals-changed";
+/** يُطلق بعد معالجة إشعار في «صندوق الإشعارات»، فيتحدّث عدده في القائمة. */
+export const INBOX_CHANGED = "jdatna:inbox-changed";
 const POLL_MS = 60_000;
 
 /**
@@ -29,6 +31,7 @@ export function AdminFrame({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState({ families: 0, couriers: 0 });
   const [leaving, setLeaving] = useState(false);
+  const [inbox, setInbox] = useState(0);
   const reviews = canAny(user, "approvals", "producers");
   // ترتيب «ترتيب القوائم» المحفوظ، لكل أعضاء الإدارة.
   const layout = useMenuLayout(isManager(user));
@@ -40,7 +43,8 @@ export function AdminFrame({ children }: { children: React.ReactNode }) {
   const check = useCallback(async () => {
     if (document.visibilityState !== "visible") return;
     try {
-      const d = await api<{
+      // طلب واحد مشترك مع نافذة «أسر تنتظر الموافقة» عند فتح اللوحة.
+      const d = await fetchAdmin<{
         count: number;
         familiesCount?: number;
         couriersCount?: number;
@@ -63,6 +67,24 @@ export function AdminFrame({ children }: { children: React.ReactNode }) {
       window.removeEventListener(APPROVALS_CHANGED, check);
     };
   }, [reviews, check]);
+  // عدد غير المعالَج في «صندوق الإشعارات»، لكل أعضاء الإدارة.
+  const manager = isManager(user);
+  useEffect(() => {
+    if (!manager) return;
+    const count = () => {
+      if (document.visibilityState !== "visible") return;
+      api<{ open: number }>("/api/admin/inbox/count")
+        .then((d) => setInbox(d.open))
+        .catch(() => {});
+    };
+    count();
+    const timer = window.setInterval(count, POLL_MS);
+    window.addEventListener(INBOX_CHANGED, count);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener(INBOX_CHANGED, count);
+    };
+  }, [manager]);
   // تغيّر الصفحة يغلق قائمة الجوال، وEsc يغلقها.
   useEffect(() => setOpen(false), [path]);
   useEffect(() => {
@@ -156,19 +178,23 @@ export function AdminFrame({ children }: { children: React.ReactNode }) {
                     >
                       <SectionIcon name={it.icon} />
                       <span>{it.labelKey}</span>
-                      {/* الأسر المنتظرة في «الأسر المنتجة»، والمندوبون في «اعتماد المندوبين». */}
-                      {(it.to === "/admin/producers"
-                        ? pending.families
-                        : it.to === "/admin/approvals"
-                          ? pending.couriers
-                          : 0) > 0 && (
-                        <span className={css.badge}>
-                          {it.to === "/admin/producers"
-                            ? pending.families
-                            : pending.couriers}
-                          <span className="sr-only"> تنتظر الاعتماد</span>
-                        </span>
-                      )}
+                      {/* الأسر المنتظرة في «الأسر المنتجة»، والمندوبون في «اعتماد المندوبين»، وغير المعالَج في «صندوق الإشعارات». */}
+                      {(() => {
+                        const [n, label] =
+                          it.to === "/admin/producers"
+                            ? [pending.families, " تنتظر الاعتماد"]
+                            : it.to === "/admin/approvals"
+                              ? [pending.couriers, " تنتظر الاعتماد"]
+                              : it.to === "/admin/inbox"
+                                ? [inbox, " لم تُعالَج"]
+                                : [0, ""];
+                        return n > 0 ? (
+                          <span className={css.badge}>
+                            {n}
+                            <span className="sr-only">{label}</span>
+                          </span>
+                        ) : null;
+                      })()}
                     </Link>
                   );
                 })}

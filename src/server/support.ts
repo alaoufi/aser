@@ -38,6 +38,13 @@ function guardAdmin(user: SessionUser) {
 async function notifyManagers(title: string, text: string, ticketId: string) {
   try {
     const { notifyUser } = await import("./push");
+    const { recordAdminAlert } = await import("./admin-inbox");
+    await recordAdminAlert("support", {
+      title,
+      body: text.length > 300 ? `${text.slice(0, 300)}…` : text,
+      url: `/admin/support?t=${ticketId}`,
+      tag: `support-${ticketId}`,
+    });
     const managers = (
       await db().query(
         `SELECT id FROM jdatna.users WHERE (role='admin' OR 'support'=ANY(permissions))
@@ -271,6 +278,14 @@ export async function adminAnswer(
       [user.id, id, JSON.stringify({ replied: Boolean(v.body), status })],
     )
     .catch(() => {});
+  if (v.body || status === "closed") {
+    const { handleAdminAlert } = await import("./admin-inbox");
+    await handleAdminAlert(
+      `support-${id}`,
+      user,
+      v.body ? "ردّ على الرسالة" : "أغلق الرسالة",
+    );
+  }
   if (v.body) {
     try {
       const { notifyUser } = await import("./push");

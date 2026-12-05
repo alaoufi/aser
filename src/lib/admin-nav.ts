@@ -31,6 +31,14 @@ export const NAV_GROUPS: AdminNavGroup[] = [
         data: ["/api/admin/summary"],
       },
       {
+        // «صندوق الإشعارات» (طلب المالك 2026-12-05): كل إشعار إداري بمصدره ومن عالجه، وغير المعالَج بالأعلى.
+        to: "/admin/inbox",
+        icon: "inbox",
+        labelKey: "صندوق الإشعارات",
+        perm: null,
+        data: ["/api/admin/inbox?status=all&source=all"],
+      },
+      {
         to: "/admin/views",
         icon: "views",
         labelKey: "المشاهدات والزوار",

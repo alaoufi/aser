@@ -87,8 +87,8 @@ test("the saved order moves groups and pages, hides pages, and never loses a new
   );
   assert.deepEqual(
     laid[1].items.map((it) => it.to),
-    // «الإعلانات الترويجية» أُضيفت بعد حفظ الترتيب: تظهر في مجموعتها الأصلية.
-    ["/admin", "/admin/views", "/admin/ads"],
+    // «صندوق الإشعارات» و«الإعلانات الترويجية» أُضيفا بعد حفظ الترتيب: يظهران في مجموعتهما الأصلية.
+    ["/admin", "/admin/inbox", "/admin/views", "/admin/ads"],
   );
   // المجموعات التي لا يعرفها الترتيب تظهر كاملة بعده، بترتيبها الأصلي.
   assert.deepEqual(
@@ -115,7 +115,7 @@ test("the saved order moves groups and pages, hides pages, and never loses a new
   assert.deepEqual(
     staff.map((g) => g.items.map((it) => it.to)),
     // كل قسم صلاحية مستقلة: «عقود الاشتراكات» لا تأتي مع «الطلبات».
-    [["/admin/orders"], ["/admin"]],
+    [["/admin/orders"], ["/admin", "/admin/inbox"]],
   );
 });
 

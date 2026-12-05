@@ -10,10 +10,12 @@ import { NAV_GROUPS } from "../src/lib/admin-nav";
  * صلاحيات بالأقسام (قرار المالك 2026-11-22): «مدير عام» له كل شيء، و«مدير مخصص» ما اختير له من أقسام
  * القائمة الجانبية فقط. الخادم يفرضها قسمًا قسمًا، والمشرفون الحاليون حُوّلوا لما يكافئ مجموعاتهم القديمة.
  */
-test("every sidebar section (but the dashboard and members) is its own permission", () => {
+test("every sidebar section (but the dashboard, the inbox and members) is its own permission", () => {
   const items = NAV_GROUPS.flatMap((g) => g.items);
   for (const it of items) {
-    if (it.to === "/admin") assert.equal(it.perm, null);
+    // «صندوق الإشعارات» لكل أعضاء الإدارة، ويعرض لكل منهم ما يخص صلاحياته فقط (الخادم يصفّي).
+    if (it.to === "/admin" || it.to === "/admin/inbox")
+      assert.equal(it.perm, null);
     else if (it.to === "/admin/members") assert.equal(it.perm, "owner");
     else assert.equal(it.perm, it.to.split("/").at(-1), it.to);
   }

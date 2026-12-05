@@ -32,9 +32,24 @@ const EMPTY: SmsHealth = {
   by: null,
 };
 
-async function notifyManagers(title: string, body: string) {
+async function notifyManagers(title: string, body: string, restored = false) {
   try {
     const { notifyUser } = await import("./push");
+    const { recordAdminAlert } = await import("./admin-inbox");
+    if (restored)
+      // العودة تُغلق إشعار التوقف المفتوح في «صندوق الإشعارات» (بلا عضو: عادت الخدمة وحدها).
+      await db().query(
+        `UPDATE jdatna.admin_inbox SET handled_at=now(),handled_note=$1
+         WHERE tag='sms-outage' AND handled_at IS NULL`,
+        [body.slice(0, 300)],
+      );
+    else
+      await recordAdminAlert("sms", {
+        title,
+        body,
+        url: "/admin/settings",
+        tag: "sms-outage",
+      });
     const managers = (
       await db().query(
         `SELECT id FROM jdatna.users WHERE (role='admin' OR cardinality(permissions)>0)
@@ -191,6 +206,7 @@ export async function recordSmsResult(
       await notifyManagers(
         "عادت خدمة الرسائل النصية",
         `عادت الخدمة عبر ${provider} بعد انقطاع ${events.closed} دقيقة.`,
+        true,
       );
   } catch {
     // الرصد لا يعطّل شيئًا.

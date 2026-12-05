@@ -1,0 +1,108 @@
+/* «صندوق الإشعارات»: غير المعالَج بإطار ولون مميّز وبالأعلى، والمعالَج هادئ. */
+.page {
+  max-width: 860px;
+  display: grid;
+  gap: 12px;
+}
+.help {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  align-items: end;
+  gap: 10px;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.card {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f7f4ef;
+  color: #5f5148;
+}
+.card[data-open="true"] {
+  background: #fff;
+  color: inherit;
+  border-inline-start: 4px solid var(--olive);
+  box-shadow: 0 1px 4px rgb(60 40 20 / 8%);
+}
+.card[data-unseen="true"] {
+  border-inline-start-color: var(--rust);
+  background: #fffaf2;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.head time {
+  margin-inline-start: auto;
+}
+.state {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--olive);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.card[data-unseen="true"] .state {
+  background: var(--rust);
+}
+.chip {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: #eceae6;
+  color: #5f5148;
+  font-size: 12px;
+  font-weight: 800;
+}
+.title {
+  margin: 0;
+  font-weight: 600;
+}
+.card[data-open="true"] .title {
+  font-weight: 800;
+}
+.body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+.who,
+.muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.close {
+  display: grid;
+  gap: 8px;
+}
+.empty {
+  margin: 0;
+  color: var(--muted);
+}

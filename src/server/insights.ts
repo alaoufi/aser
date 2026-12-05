@@ -90,35 +90,39 @@ export async function adminInsights(user: SessionUser, daysInput: unknown) {
     periodStats(days, 0),
     periodStats(days, days),
   ]);
-  const totals = (
-    await q(
+  // الاستعلامات الثلاثة مستقلة فتُرسل معًا (كانت متتابعة).
+  const [totalsRows, repeatRows, weekly] = await Promise.all([
+    q(
       `WITH ${REAL_USERS} SELECT
         (SELECT count(*) FROM real_users WHERE role='customer')::int AS customers,
         (SELECT count(*) FROM jdatna.producer_profiles WHERE status='approved' AND NOT COALESCE(review_only,false))::int AS families,
         (SELECT count(*) FROM jdatna.products WHERE visible AND deleted_at IS NULL AND status<>'unavailable')::int AS products,
         (SELECT count(*) FROM jdatna.courier_profiles WHERE status='approved' AND active)::int AS couriers`,
-    )
-  )[0];
-  // العملاء العائدون: من طلب في الفترة وله طلبان أو أكثر في كل تاريخه.
-  const repeat = (
-    await q<{ rate: number | null }>(
+    ),
+    // العملاء العائدون: من طلب في الفترة وله طلبان أو أكثر في كل تاريخه. عدّ واحد لكل عميل
+    // (كان استعلامًا فرعيًا يعيد عدّ كل الطلبات لكل عميل، فيبطؤ مع نمو الطلبات: بطء لوحة التحكم 2026-12-05).
+    q<{ rate: number | null }>(
       `WITH ${ORDERS}, buyers AS (
-         SELECT COALESCE(user_id::text,phone) AS who FROM orders WHERE created_at>=now()-$1::int*interval '1 day' GROUP BY 1)
-       SELECT round(100.0*count(*) FILTER (WHERE n>=2)/NULLIF(count(*),0),0)::float8 AS rate
-       FROM (SELECT b.who,(SELECT count(*) FROM orders o WHERE COALESCE(o.user_id::text,o.phone)=b.who) AS n FROM buyers b) t`,
+         SELECT count(*) AS n FROM orders GROUP BY COALESCE(user_id::text,phone)
+         HAVING max(created_at)>=now()-$1::int*interval '1 day')
+       SELECT round(100.0*count(*) FILTER (WHERE n>=2)/NULLIF(count(*),0),0)::float8 AS rate FROM buyers`,
       [days],
-    )
-  )[0]?.rate;
-  // آخر 12 أسبوعًا (بتوقيت الرياض): الطلبات والأعضاء الجدد، للرسم والتوقع.
-  const weekly = await q<{ week: string; orders: number; members: number }>(
-    `WITH ${ORDERS}, ${REAL_USERS},
-       weeks AS (SELECT generate_series(date_trunc('week',(now() AT TIME ZONE 'Asia/Riyadh'))-interval '11 weeks',
-                  date_trunc('week',(now() AT TIME ZONE 'Asia/Riyadh')),interval '1 week') AS w)
-     SELECT to_char(w,'YYYY-MM-DD') AS week,
-       (SELECT count(*) FROM orders o WHERE date_trunc('week',o.created_at AT TIME ZONE 'Asia/Riyadh')=w)::int AS orders,
-       (SELECT count(*) FROM real_users u WHERE date_trunc('week',u.created_at AT TIME ZONE 'Asia/Riyadh')=w)::int AS members
-     FROM weeks ORDER BY w`,
-  );
+    ),
+    // آخر 12 أسبوعًا (بتوقيت الرياض): الطلبات والأعضاء الجدد، للرسم والتوقع. تجميع واحد لكل جدول.
+    q<{ week: string; orders: number; members: number }>(
+      `WITH ${ORDERS}, ${REAL_USERS},
+         weeks AS (SELECT generate_series(date_trunc('week',(now() AT TIME ZONE 'Asia/Riyadh'))-interval '11 weeks',
+                    date_trunc('week',(now() AT TIME ZONE 'Asia/Riyadh')),interval '1 week') AS w),
+         o AS (SELECT date_trunc('week',created_at AT TIME ZONE 'Asia/Riyadh') AS w,count(*)::int AS n
+               FROM orders WHERE created_at>=now()-interval '13 weeks' GROUP BY 1),
+         m AS (SELECT date_trunc('week',created_at AT TIME ZONE 'Asia/Riyadh') AS w,count(*)::int AS n
+               FROM real_users WHERE created_at>=now()-interval '13 weeks' GROUP BY 1)
+       SELECT to_char(weeks.w,'YYYY-MM-DD') AS week,COALESCE(o.n,0) AS orders,COALESCE(m.n,0) AS members
+       FROM weeks LEFT JOIN o ON o.w=weeks.w LEFT JOIN m ON m.w=weeks.w ORDER BY weeks.w`,
+    ),
+  ]);
+  const totals = totalsRows[0];
+  const repeat = repeatRows[0]?.rate;
   const window = "created_at>=now()-$1::int*interval '1 day'";
   const [regions, categories, meals, weekdays, hours] = await Promise.all([
     q<Row>(

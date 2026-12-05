@@ -38,7 +38,7 @@ test("a personal order reorders groups and pages but never shows what is not all
   const mine = visibleGroups(staff, null, order);
   assert.deepEqual(
     mine.flatMap((g) => g.items.map((it) => it.to)).sort(),
-    ["/admin", "/admin/orders"].sort(),
+    ["/admin", "/admin/inbox", "/admin/orders"].sort(),
   );
   // ما أخفاه «ترتيب القوائم» العام يبقى مخفيًا.
   const hidden = visibleGroups(

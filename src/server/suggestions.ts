@@ -43,6 +43,12 @@ export async function submitSuggestion(
   // تنبيه المدير بالاقتراح الجديد (لا يُفشل الإرسال إن تعذر).
   try {
     const { notifyUser } = await import("./push");
+    const { recordAdminAlert } = await import("./admin-inbox");
+    await recordAdminAlert("suggestions", {
+      title: await msg("alert.suggestion.title"),
+      body: value.body.slice(0, 1000),
+      url: "/admin?tab=suggestions",
+    });
     const admins = (
       await db().query("SELECT id FROM jdatna.users WHERE role='admin'")
     ).rows as { id: string }[];
