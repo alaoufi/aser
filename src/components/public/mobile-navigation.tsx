@@ -112,6 +112,9 @@ export function MobileNavigation({
         <Link href="/support/messages">
           <T k="c.mobileNav.t11" />
         </Link>
+        <Link href="/notifications">
+          <T k="c.mobileNav.t12" />
+        </Link>
         {switcher}
         {/* آخر القائمة: «تسجيل الدخول» لغير المسجّل، و«حسابي» ثم «خروج» للمسجّل. */}
         <AccountLink />

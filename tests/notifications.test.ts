@@ -73,6 +73,45 @@ test(
       mine = await n.readNotifications(a, { read: "all" });
       assert.equal(mine.unread, 0);
       await assert.rejects(n.readNotifications(a, { read: "bad" }));
+
+      // الجرس: كل غير المقروء ثم آخر ثلاثة مقروءة فقط، والباقي في «صندوق الإشعارات» (2026-12-06).
+      for (let i = 0; i < 33; i++)
+        await pool.query(
+          `INSERT INTO jdatna.notifications(id,user_id,title,body,url,created_at,read_at)
+           VALUES(gen_random_uuid(),$1,$2,'','/',now()-make_interval(mins=>$3),CASE WHEN $3>1 THEN now() END)`,
+          [b.id, `إشعار ${i}`, i],
+        );
+      const bell = await n.myNotifications(b);
+      assert.equal(bell.unread, 2);
+      assert.equal(bell.total, 33);
+      assert.deepEqual(
+        bell.items.map((x) => [x.title, x.read]),
+        [
+          ["إشعار 0", false],
+          ["إشعار 1", false],
+          ["إشعار 2", true],
+          ["إشعار 3", true],
+          ["إشعار 4", true],
+        ],
+      );
+      const page1 = await n.notificationsBox(b, {});
+      assert.equal(page1.items.length, 30);
+      assert.equal(page1.more, true);
+      assert.equal(page1.items[0].title, "إشعار 0");
+      const page2 = await n.notificationsBox(b, {
+        before: new Date(page1.items[29].createdAt).toISOString(),
+      });
+      assert.deepEqual(
+        page2.items.map((x) => x.title),
+        ["إشعار 30", "إشعار 31", "إشعار 32"],
+      );
+      assert.equal(page2.more, false);
+      // الصندوق لا يُظهر إشعارات عضو آخر.
+      assert.ok(
+        (await n.notificationsBox(a, {})).items.every(
+          (x) => !x.title.startsWith("إشعار "),
+        ),
+      );
     } finally {
       push.setPushTransport(null);
       await pool.query("DELETE FROM jdatna.users WHERE id=ANY($1::uuid[])", [
