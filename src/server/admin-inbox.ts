@@ -17,6 +17,8 @@ export const INBOX_SOURCES = [
   "security",
   "sms",
   "suggestions",
+  "reports",
+  "producers",
 ] as const;
 export type InboxSource = (typeof INBOX_SOURCES)[number];
 
@@ -28,19 +30,28 @@ const SOURCE_PERM: Record<InboxSource, string | null> = {
   security: null,
   sms: "*",
   suggestions: null,
+  reports: "reports",
+  producers: "producers",
 };
+
+const safeUrl = (url: string) =>
+  url.startsWith("/") && !url.startsWith("//") ? url.slice(0, 500) : "/admin";
 
 /** يُسجَّل الإشعار الإداري. الوسم نفسه قبل معالجته يحدّث الصف ويزيد العدد بدل التكرار. لا يُفشل العملية. */
 export async function recordAdminAlert(
   source: InboxSource,
-  n: { title: string; body?: string; url: string; tag?: string },
+  n: {
+    title: string;
+    body?: string;
+    url: string;
+    tag?: string;
+    /** العضو أو الأسرة المرسِل، إن كان الإشعار رسالة منه للإدارة. */
+    partyId?: string | null;
+  },
 ) {
   if (!databaseConfigured()) return;
   try {
-    const url =
-      n.url.startsWith("/") && !n.url.startsWith("//")
-        ? n.url.slice(0, 500)
-        : "/admin";
+    const url = safeUrl(n.url);
     const title = n.title.slice(0, 200);
     const body = (n.body ?? "").slice(0, 1000);
     if (n.tag) {
@@ -55,7 +66,7 @@ export async function recordAdminAlert(
       if (updated) return;
     }
     await db().query(
-      "INSERT INTO jdatna.admin_inbox(id,source,perm,title,body,url,tag) VALUES($1,$2,$3,$4,$5,$6,$7)",
+      "INSERT INTO jdatna.admin_inbox(id,source,perm,title,body,url,tag,party_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",
       [
         randomUUID(),
         source,
@@ -64,11 +75,59 @@ export async function recordAdminAlert(
         body,
         url,
         n.tag ?? null,
+        n.partyId ?? null,
       ],
     );
   } catch {
     // سجل الصندوق لا يوقف الإشعار ولا العملية.
   }
+}
+
+/** إشعار من عضو إدارة لعضو أو أسرة: يُرسل كالمعتاد، ويُحفظ «صادرة» في الصندوق برابط مكانه في الإدارة. */
+export async function notifyFromAdmin(
+  actor: SessionUser,
+  source: InboxSource,
+  adminUrl: string,
+  userId: string,
+  payload: { title: string; body: string; url: string; tag?: string },
+) {
+  await recordAdminSent(source, actor, userId, {
+    title: payload.title,
+    body: payload.body,
+    url: adminUrl,
+  });
+  const { notifyUser } = await import("./push");
+  return notifyUser(userId, payload);
+}
+
+/**
+ * رسالة «صادرة» من عضو إدارة لعضو أو أسرة (رد، قرار، تنبيه): تُحفظ في الصندوق معالَجة بمرسلها،
+ * للمرجعية، ولا تُحسب في «بانتظار المعالجة». url رابط مكانها في لوحة الإدارة. لا يُفشل العملية.
+ */
+export async function recordAdminSent(
+  source: InboxSource,
+  actor: SessionUser,
+  partyId: string,
+  n: { title: string; body?: string; url: string },
+) {
+  if (!databaseConfigured()) return;
+  try {
+    await db().query(
+      `INSERT INTO jdatna.admin_inbox(id,source,perm,direction,title,body,url,actor_id,party_id,
+         seen_at,seen_by,handled_at,handled_by,handled_note)
+       VALUES($1,$2,$3,'out',$4,$5,$6,$7,$8,now(),$7,now(),$7,'أُرسل')`,
+      [
+        randomUUID(),
+        source,
+        SOURCE_PERM[source],
+        n.title.slice(0, 200),
+        (n.body ?? "").slice(0, 1000),
+        safeUrl(n.url),
+        actor.id,
+        partyId,
+      ],
+    );
+  } catch {}
 }
 
 /**
@@ -117,6 +176,7 @@ const listQuery = z
   .object({
     status: z.enum(["open", "handled", "archived", "all"]).default("all"),
     source: z.enum([...INBOX_SOURCES, "all"]).default("all"),
+    direction: z.enum(["in", "out", "all"]).default("all"),
     before: z.iso.datetime({ offset: true }).optional(),
   })
   .strict();
@@ -137,28 +197,35 @@ export type InboxRow = {
   handledNote: string;
   archivedAt: string | null;
   archivedBy: string | null;
+  direction: "in" | "out";
+  actorName: string | null;
+  partyName: string | null;
 };
 
 /** القائمة: غير المعالَج أولًا (الأحدث فالأقدم)، ثم المعالَج بالأحدث. 50 في الصفحة. */
 export async function adminInbox(user: SessionUser, input: unknown) {
   guard(user);
-  const { status, source, before } = listQuery.parse(input);
+  const { status, source, direction, before } = listQuery.parse(input);
   const rows = (
     await db().query<InboxRow>(
       `SELECT i.id,i.source,i.title,i.body,i.url,i.repeats,i.created_at AS "createdAt",i.updated_at AS "updatedAt",
          i.seen_at AS "seenAt",sb.name AS "seenBy",i.handled_at AS "handledAt",hb.name AS "handledBy",
-         i.handled_note AS "handledNote",i.archived_at AS "archivedAt",ab.name AS "archivedBy"
+         i.handled_note AS "handledNote",i.archived_at AS "archivedAt",ab.name AS "archivedBy",
+         i.direction,ac.name AS "actorName",pa.name AS "partyName"
        FROM jdatna.admin_inbox i
        LEFT JOIN jdatna.users sb ON sb.id=i.seen_by
        LEFT JOIN jdatna.users hb ON hb.id=i.handled_by
        LEFT JOIN jdatna.users ab ON ab.id=i.archived_by
+       LEFT JOIN jdatna.users ac ON ac.id=i.actor_id
+       LEFT JOIN jdatna.users pa ON pa.id=i.party_id
        WHERE ${VISIBLE}
          AND ($3='archived')=(i.archived_at IS NOT NULL)
          AND ($3::text IN ('all','archived') OR ($3='open')=(i.handled_at IS NULL))
          AND ($4::text='all' OR i.source=$4)
          AND ($5::timestamptz IS NULL OR i.updated_at<$5)
+         AND ($6::text='all' OR i.direction=$6)
        ORDER BY (i.handled_at IS NULL) DESC,i.updated_at DESC LIMIT 51`,
-      [...visibleParams(user), status, source, before ?? null],
+      [...visibleParams(user), status, source, before ?? null, direction],
     )
   ).rows;
   return {

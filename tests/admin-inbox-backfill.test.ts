@@ -74,6 +74,22 @@ test(
          VALUES(gen_random_uuid(),$1,true,$2,'تم الرد عليك','2020-01-02T10:00:00Z')`,
         [answered, staff],
       );
+      // بلاغان سابقان: جديد، ومحلول بمن راجعه.
+      const newReport = randomUUID(),
+        doneReport = randomUUID();
+      await client.query(
+        `INSERT INTO jdatna.reports(id,reporter_id,producer_id,reason,status,resolution_reason,resolved_by)
+         VALUES($1,$3,$4,$5,'new',NULL,NULL),($2,$3,$4,$6,'resolved','تم التواصل مع الأسرة',$7)`,
+        [
+          newReport,
+          doneReport,
+          member,
+          approved,
+          `بلاغ جديد ${mark}`,
+          `بلاغ محلول ${mark}`,
+          admin,
+        ],
+      );
       // إشعارات قديمة في أجراس الأعضاء (قبل الصندوق).
       const notes: [
         string,
@@ -153,7 +169,7 @@ test(
 
       const rows = (
         await client.query(
-          `SELECT i.source,i.perm,i.title,i.tag,i.seen_by,i.handled_at,i.handled_by,i.handled_note,i.archived_at
+          `SELECT i.source,i.perm,i.title,i.tag,i.seen_by,i.handled_at,i.handled_by,i.handled_note,i.archived_at,i.party_id
            FROM jdatna.admin_inbox i WHERE i.title LIKE $1 ORDER BY i.created_at`,
           [`%${mark}%`],
         )
@@ -190,6 +206,43 @@ test(
       assert.equal(by("اقتراح").perm, null, "الاقتراحات للمدير الكامل");
       assert.ok(by("اقتراح").handled_at);
       assert.ok(rows.every((r) => r.archived_at === null));
+      assert.equal(open.party_id, member, "الوارد من العضو صاحب الرسالة");
+
+      // ردود الإدارة السابقة «صادرة»: من أرسلها ولمن.
+      const replies = (
+        await client.query(
+          `SELECT direction,title,body,actor_id,party_id,handled_at FROM jdatna.admin_inbox
+           WHERE url=$1 AND direction='out'`,
+          [`/admin/support?t=${answered}`],
+        )
+      ).rows;
+      assert.equal(replies.length, 1);
+      assert.equal(replies[0].title, "ردّ على: سؤال مجاب");
+      assert.equal(replies[0].body, "تم الرد عليك");
+      assert.equal(replies[0].actor_id, staff);
+      assert.equal(replies[0].party_id, member);
+      assert.ok(replies[0].handled_at, "الصادرة لا تُحسب بانتظار المعالجة");
+
+      // البلاغات السابقة «واردة»: الجديد مفتوح بوسمه، والمحلول بمن راجعه وسببه.
+      const reports = (
+        await client.query(
+          `SELECT body,tag,party_id,handled_by,handled_note,perm FROM jdatna.admin_inbox
+           WHERE source='reports' AND body LIKE $1 ORDER BY body`,
+          [`%${mark}%`],
+        )
+      ).rows;
+      assert.equal(reports.length, 2);
+      const [fresh, solved] = [
+        reports.find((x) => x.body.startsWith("بلاغ جديد")),
+        reports.find((x) => x.body.startsWith("بلاغ محلول")),
+      ];
+      assert.equal(fresh.tag, `report-${newReport}`);
+      assert.equal(fresh.handled_by, null);
+      assert.equal(fresh.party_id, member);
+      assert.equal(fresh.perm, "reports");
+      assert.equal(solved.tag, null);
+      assert.equal(solved.handled_by, admin);
+      assert.equal(solved.handled_note, "تم التواصل مع الأسرة");
 
       // الإشعارات تبقى في أجراس الأعضاء كما هي.
       assert.equal(
@@ -291,6 +344,136 @@ test(
         [admin.id],
       );
       await pool.query("DELETE FROM jdatna.users WHERE id=$1", [admin.id]);
+    }
+  },
+);
+
+test(
+  "isolated admin messages both ways: رسالة العضو «واردة» منه، ورد المشرف «صادرة» منه إليه، والبلاغ واردًا حتى يُحل",
+  { skip },
+  async () => {
+    const { db } = await import("../src/server/db");
+    const support = await import("../src/server/support");
+    const reports = await import("../src/server/reports");
+    const admin = await import("../src/server/admin");
+    const inbox = await import("../src/server/admin-inbox");
+    const pool = db();
+    const mark = randomUUID().slice(0, 8);
+    const mk = (role: string, name: string) => ({
+      id: randomUUID(),
+      name: `${name} ${mark}`,
+      phone: "+9665" + String(Math.floor(Math.random() * 1e8)).padStart(8, "0"),
+      role,
+      permissions: [] as string[],
+    });
+    const manager = mk("admin", "المشرف"),
+      member = mk("customer", "العضوة"),
+      family = mk("producer", "الأسرة");
+    const users = [manager, member, family];
+    const producer = randomUUID();
+    let ticket = "";
+    try {
+      for (const u of users)
+        await pool.query(
+          "INSERT INTO jdatna.users(id,name,phone,role,phone_verified_at,permissions) VALUES($1,$2,$3,$4,now(),$5)",
+          [u.id, u.name, u.phone, u.role, u.permissions],
+        );
+      const city = (await pool.query("SELECT id FROM jdatna.cities LIMIT 1"))
+        .rows[0].id;
+      await pool.query(
+        "INSERT INTO jdatna.producer_profiles(id,user_id,slug,name,city_id,phone,status) VALUES($1,$2,$3,$4,$5,$6,'approved')",
+        [producer, family.id, `p-${mark}`, `مطبخ ${mark}`, city, family.phone],
+      );
+      const mine = async (direction: string) =>
+        (
+          (await inbox.adminInbox(manager as never, { direction })) as {
+            rows: {
+              title: string;
+              body: string;
+              direction: string;
+              actorName: string | null;
+              partyName: string | null;
+              handledAt: string | null;
+              handledBy: string | null;
+              source: string;
+            }[];
+          }
+        ).rows.filter((r) =>
+          [r.title, r.body, r.partyName ?? ""].some((x) => x.includes(mark)),
+        );
+
+      const t = (await support.createTicket(member as never, {
+        topic: "support",
+        subject: "تأخر الطلب",
+        body: `لم يصل طلبي ${mark}`,
+      })) as { id: string };
+      ticket = t.id;
+      let incoming = await mine("in");
+      assert.equal(incoming.length, 1);
+      assert.equal(incoming[0].partyName, member.name);
+      assert.equal(incoming[0].handledAt, null);
+
+      await support.adminAnswer(manager as never, ticket, {
+        body: `تواصلنا مع الأسرة ${mark}`,
+      });
+      const out = await mine("out");
+      assert.equal(out.length, 1);
+      assert.equal(out[0].direction, "out");
+      assert.equal(out[0].title, "ردّ على: تأخر الطلب");
+      assert.equal(out[0].actorName, manager.name);
+      assert.equal(out[0].partyName, member.name);
+      assert.ok(out[0].handledAt);
+      incoming = await mine("in");
+      assert.equal(incoming[0].handledBy, manager.name, "الرد يعالج الوارد");
+      assert.equal((await mine("all")).length, 2);
+      // الرد يبقى في جرس العضو كما هو.
+      assert.equal(
+        (
+          await pool.query(
+            "SELECT count(*)::int AS n FROM jdatna.notifications WHERE user_id=$1",
+            [member.id],
+          )
+        ).rows[0].n,
+        1,
+      );
+
+      const report = await reports.submitReport(member as never, {
+        producerId: producer,
+        reason: `الأسرة لم ترد ${mark}`,
+      });
+      let rep = (await mine("in")).find((r) => r.source === "reports");
+      assert.ok(rep);
+      assert.equal(rep.title, `بلاغ من ${member.name}`);
+      assert.equal(rep.handledAt, null);
+      await admin.resolveReport(manager as never, {
+        id: report.id,
+        status: "resolved",
+        reason: "تم التواصل",
+      });
+      rep = (await mine("in")).find((r) => r.source === "reports");
+      assert.equal(rep?.handledBy, manager.name);
+    } finally {
+      await pool.query(
+        "DELETE FROM jdatna.admin_inbox WHERE party_id=ANY($1::uuid[]) OR actor_id=ANY($1::uuid[])",
+        [users.map((u) => u.id)],
+      );
+      await pool.query("DELETE FROM jdatna.reports WHERE reporter_id=$1", [
+        member.id,
+      ]);
+      if (ticket)
+        await pool.query("DELETE FROM jdatna.support_tickets WHERE id=$1", [
+          ticket,
+        ]);
+      await pool.query("DELETE FROM jdatna.producer_profiles WHERE id=$1", [
+        producer,
+      ]);
+      await pool.query(
+        "DELETE FROM jdatna.admin_audit_logs WHERE actor_id=ANY($1::uuid[])",
+        [users.map((u) => u.id)],
+      );
+      await pool.query("DELETE FROM jdatna.users WHERE id=ANY($1::uuid[])", [
+        users.map((u) => u.id),
+      ]);
       await pool.end();
     }
   },

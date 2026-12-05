@@ -7,6 +7,17 @@
 ALTER TABLE jdatna.admin_inbox ADD COLUMN IF NOT EXISTS archived_at timestamptz;
 ALTER TABLE jdatna.admin_inbox ADD COLUMN IF NOT EXISTS archived_by uuid REFERENCES jdatna.users(id) ON DELETE SET NULL;
 
+-- 0ب) الرسائل بين الإدارة والأعضاء في الاتجاهين (طلب المالك 2026-12-06): «واردة» من عضو أو أسرة للإدارة،
+-- و«صادرة» من عضو إدارة لعضو أو أسرة. actor_id عضو الإدارة المرسل، وparty_id العضو المرسِل أو المستلم.
+-- مصدران جديدان: البلاغات، والأسر المنتجة (إخفاء الأسرة وإظهارها).
+ALTER TABLE jdatna.admin_inbox DROP CONSTRAINT IF EXISTS admin_inbox_source_check;
+ALTER TABLE jdatna.admin_inbox ADD CONSTRAINT admin_inbox_source_check CHECK (source IN
+  ('approvals','support','moderation','security','sms','suggestions','reports','producers'));
+ALTER TABLE jdatna.admin_inbox ADD COLUMN IF NOT EXISTS direction text NOT NULL DEFAULT 'in'
+  CHECK (direction IN ('in','out'));
+ALTER TABLE jdatna.admin_inbox ADD COLUMN IF NOT EXISTS actor_id uuid REFERENCES jdatna.users(id) ON DELETE SET NULL;
+ALTER TABLE jdatna.admin_inbox ADD COLUMN IF NOT EXISTS party_id uuid REFERENCES jdatna.users(id) ON DELETE SET NULL;
+
 -- 1) إشعارات الإدارة في أجراس الأعضاء قبل أول ما سُجّل في الصندوق (ما بعده مسجّل أصلًا).
 CREATE TEMP TABLE inbox_old ON COMMIT DROP AS
 SELECT n.title, n.body, n.url, n.tag, n.created_at, n.read_at, n.user_id,
@@ -125,7 +136,7 @@ UPDATE inbox_new SET still_open = false WHERE source IN ('security', 'suggestion
 -- 4) الإدراج. المعالَج: وقته ما عُرف، وإلا وقت الاطلاع أو آخر تكرار. الوسم يبقى للمفتوح فقط ليُعلَّم
 -- تلقائيًا عند الرد أو القرار، ولا يُكرَّر وسم مفتوح موجود في الصندوق.
 INSERT INTO jdatna.admin_inbox(id, source, perm, title, body, url, tag, repeats, created_at, updated_at,
-  seen_at, seen_by, handled_at, handled_by, handled_note)
+  seen_at, seen_by, handled_at, handled_by, handled_note, party_id)
 SELECT gen_random_uuid(), i.source,
   CASE i.source WHEN 'approvals' THEN 'approvals' WHEN 'support' THEN 'support'
     WHEN 'moderation' THEN 'moderation' WHEN 'sms' THEN '*' END,
@@ -137,7 +148,32 @@ SELECT gen_random_uuid(), i.source,
   CASE WHEN i.still_open THEN NULL
     ELSE greatest(COALESCE(i.handled_at, i.seen_at, i.updated_at), i.created_at) END,
   CASE WHEN i.still_open THEN NULL ELSE i.handled_by END,
-  CASE WHEN i.still_open THEN '' ELSE 'إشعار سابق نُقل إلى الصندوق' END
+  CASE WHEN i.still_open THEN '' ELSE 'إشعار سابق نُقل إلى الصندوق' END,
+  CASE WHEN i.source = 'support' THEN (SELECT t.user_id FROM jdatna.support_tickets t
+    WHERE t.id::text = substring(i.url FROM 't=([0-9a-fA-F-]{36})')) END
 FROM inbox_new i
 WHERE NOT (i.still_open AND i.tag IS NOT NULL AND i.source IN ('support', 'moderation') AND EXISTS (
   SELECT 1 FROM jdatna.admin_inbox a WHERE a.tag = i.tag AND a.handled_at IS NULL));
+
+-- 5) ردود الإدارة السابقة على «رسائل المستخدمين» (صادرة): كل رد بمن أرسله ولمن، من سجل الرسائل نفسه.
+INSERT INTO jdatna.admin_inbox(id, source, perm, direction, title, body, url, created_at, updated_at,
+  seen_at, seen_by, handled_at, handled_by, handled_note, actor_id, party_id)
+SELECT gen_random_uuid(), 'support', 'support', 'out', left('ردّ على: ' || t.subject, 200), left(m.body, 1000),
+  '/admin/support?t=' || t.id, m.created_at, m.created_at, m.created_at, m.sender_id, m.created_at, m.sender_id,
+  'أُرسل', m.sender_id, t.user_id
+FROM jdatna.support_messages m
+JOIN jdatna.support_tickets t ON t.id = m.ticket_id
+WHERE m.from_admin;
+
+-- 6) البلاغات السابقة (واردة): الجديد وقيد المراجعة «غير معالَج» بوسمه، والمحلول أو المرفوض بمن راجعه وسببه.
+INSERT INTO jdatna.admin_inbox(id, source, perm, title, body, url, tag, created_at, updated_at,
+  seen_at, seen_by, handled_at, handled_by, handled_note, party_id)
+SELECT gen_random_uuid(), 'reports', 'reports', left('بلاغ من ' || COALESCE(u.name, 'عضو'), 200), left(r.reason, 1000),
+  '/admin/reports', CASE WHEN r.status IN ('new','reviewing') THEN 'report-' || r.id END, r.created_at, r.created_at,
+  CASE WHEN r.status <> 'new' THEN r.updated_at END, CASE WHEN r.status <> 'new' THEN r.resolved_by END,
+  CASE WHEN r.status IN ('resolved','dismissed') THEN greatest(r.updated_at, r.created_at) END,
+  CASE WHEN r.status IN ('resolved','dismissed') THEN r.resolved_by END,
+  CASE WHEN r.status IN ('resolved','dismissed') THEN left(COALESCE(r.resolution_reason, r.status), 300) ELSE '' END,
+  r.reporter_id
+FROM jdatna.reports r
+LEFT JOIN jdatna.users u ON u.id = r.reporter_id;

@@ -20,6 +20,11 @@ const base = {
   handledAt: null,
   handledBy: null,
   handledNote: "",
+  archivedAt: null,
+  archivedBy: null,
+  direction: "in",
+  actorName: null,
+  partyName: null,
 };
 function rows(handledSeen: boolean) {
   return [
@@ -230,4 +235,69 @@ test("archiving hides an alert from the list and the archived filter shows it wi
     path: `test-results/admin-inbox-archived-${info.project.name}.png`,
     fullPage: true,
   });
+});
+
+test("messages between the management and members show in both directions with who sent them and to whom (9.18.4.6)", async ({
+  page,
+}, info) => {
+  await asAdmin(page, () => 1);
+  const all = [
+    {
+      ...rows(false)[0],
+      title: "رسالة جديدة من نورة",
+      partyName: "نورة",
+    },
+    {
+      ...rows(false)[0],
+      id: "44444444-4444-4444-8444-444444444449",
+      direction: "out",
+      repeats: 1,
+      updatedAt: "2026-12-06T08:00:00Z",
+      title: "ردّ على: تأخر الطلب",
+      body: "تواصلنا مع الأسرة وسيصلك الطلب اليوم",
+      actorName: "سارة",
+      partyName: "نورة",
+      seenAt: "2026-12-06T08:00:00Z",
+      seenBy: "سارة",
+      handledAt: "2026-12-06T08:00:00Z",
+      handledBy: "سارة",
+      handledNote: "أُرسل",
+    },
+  ];
+  const asked: string[] = [];
+  await page.route("**/api/admin/inbox?**", (r) => {
+    const dir = new URL(r.request().url()).searchParams.get("direction");
+    asked.push(dir ?? "");
+    return r.fulfill({
+      json: {
+        rows: all.filter((x) => dir === "all" || x.direction === dir),
+        more: false,
+        open: 1,
+      },
+    });
+  });
+  await page.goto("/admin/inbox");
+  const cards = page
+    .getByRole("list", { name: "الإشعارات" })
+    .getByRole("listitem");
+  await expect(cards).toHaveCount(2);
+  await expect(cards.nth(0)).toContainText("واردة");
+  await expect(cards.nth(0)).toContainText("من نورة");
+  await expect(cards.nth(1)).toContainText("صادرة");
+  await expect(cards.nth(1)).toContainText("من سارة إلى نورة");
+  // الصادرة للمرجعية: لا «تمت المعالجة» ولا «إعادة فتح»، وفيها «أرشفة».
+  await expect(
+    cards.nth(1).getByRole("button", { name: /تمت المعالجة|إعادة فتح/ }),
+  ).toHaveCount(0);
+  await expect(cards.nth(1).getByRole("button", { name: "أرشفة" })).toHaveCount(
+    1,
+  );
+  await page.screenshot({
+    path: `test-results/admin-inbox-both-${info.project.name}.png`,
+    fullPage: true,
+  });
+  await page.getByLabel("الاتجاه").selectOption("out");
+  await expect(cards).toHaveCount(1);
+  await expect(cards.nth(0)).toContainText("صادرة");
+  expect(asked).toContain("out");
 });

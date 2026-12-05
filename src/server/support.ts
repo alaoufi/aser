@@ -35,7 +35,12 @@ function guardAdmin(user: SessionUser) {
     throw new HttpError(403, "رسائل المستخدمين لمن أُعطي قسمها في الإدارة");
 }
 
-async function notifyManagers(title: string, text: string, ticketId: string) {
+async function notifyManagers(
+  title: string,
+  text: string,
+  ticketId: string,
+  partyId: string,
+) {
   try {
     const { notifyUser } = await import("./push");
     const { recordAdminAlert } = await import("./admin-inbox");
@@ -44,6 +49,7 @@ async function notifyManagers(title: string, text: string, ticketId: string) {
       body: text.length > 300 ? `${text.slice(0, 300)}…` : text,
       url: `/admin/support?t=${ticketId}`,
       tag: `support-${ticketId}`,
+      partyId,
     });
     const managers = (
       await db().query(
@@ -119,6 +125,7 @@ export async function createTicket(user: SessionUser, input: unknown) {
     await msg("support.alert.newTitle", { name: user.name }),
     `${v.subject}: ${v.body}`,
     id,
+    user.id,
   );
   return ticketForMember(user, id);
 }
@@ -185,6 +192,7 @@ export async function replyAsMember(
     await msg("support.alert.replyTitle", { name: user.name }),
     `${t.subject}: ${text}`,
     id,
+    user.id,
   );
   return ticketForMember(user, id);
 }
@@ -287,6 +295,13 @@ export async function adminAnswer(
     );
   }
   if (v.body) {
+    // الرد «صادرة» في «صندوق الإشعارات»: من أرسله ولمن (طلب المالك 2026-12-06).
+    const { recordAdminSent } = await import("./admin-inbox");
+    await recordAdminSent("support", user, t.userId, {
+      title: `ردّ على: ${t.subject}`,
+      body: v.body,
+      url: `/admin/support?t=${id}`,
+    });
     try {
       const { notifyUser } = await import("./push");
       await notifyUser(t.userId, {

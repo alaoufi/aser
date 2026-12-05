@@ -431,6 +431,13 @@ export async function resolveReport(user: SessionUser, input: unknown) {
     if (!result.rowCount) throw new HttpError(404, "البلاغ غير موجود");
     await audit(client, user, "report.update", value.id, value);
     return { ok: true };
+  }).then(async (ok) => {
+    // حُلّ البلاغ أو رُفض: يُعلَّم في «صندوق الإشعارات» بمن راجعه وسببه.
+    if (value.status === "resolved" || value.status === "dismissed") {
+      const { handleAdminAlert } = await import("./admin-inbox");
+      await handleAdminAlert(`report-${value.id}`, user, value.reason);
+    }
+    return ok;
   });
 }
 // ملخص لوحة الإدارة: أرقام تبدأ منها المراجعة اليومية.
