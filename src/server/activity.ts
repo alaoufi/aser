@@ -8,6 +8,26 @@ import { databaseConfigured, db } from "./db";
 export const countedOrderSql = (alias = "o") =>
   `${alias}.status IN ('accepted','completed') AND ${alias}.request_hash<>'store-review'`;
 
+/**
+ * تعريف واحد لما «يظهر» في الموقع، تستعمله إحصائيات الموقع ولوحة التحكم معًا (9.18.4.9، ملاحظة المالك
+ * 2026-12-06: «المنتجات المعروضة 20 في الموقع و21 في الإدارة»). كما في «تصفح» نفسه:
+ * - الأسرة الظاهرة: معتمدة، وليست حساب مراجعة متجر.
+ * - المنتج المعروض: ظاهر وغير محذوف، لأسرة ظاهرة (ولو «غير متوفر اليوم»، فهو معروض بعلامته).
+ */
+export const listedFamilySql = (p = "p") =>
+  `${p}.status='approved' AND NOT ${p}.review_only`;
+export const listedProductSql = (x = "x") =>
+  `${x}.visible AND ${x}.deleted_at IS NULL`;
+/** الأعداد الثلاثة بالتعريف الواحد (جملة SELECT تُضمَّن في استعلام أكبر). */
+export const platformCountsSql = `
+  (SELECT count(*)::int FROM jdatna.producer_profiles p WHERE ${listedFamilySql()}) AS families,
+  (SELECT count(*)::int FROM jdatna.products x
+     JOIN jdatna.producer_profiles p ON p.id=x.producer_id
+    WHERE ${listedFamilySql()} AND ${listedProductSql()}) AS products,
+  (SELECT count(*)::int FROM jdatna.order_requests o
+     JOIN jdatna.producer_profiles p ON p.id=o.producer_id AND ${listedFamilySql()}
+    WHERE ${countedOrderSql()}) AS orders`;
+
 export type ActivityTotals = {
   orders: number;
   families: number;
@@ -27,17 +47,7 @@ export async function activityTotals(): Promise<ActivityTotals> {
   if (cached && Date.now() - cached.at < 60_000) return cached.value;
   try {
     const row = (
-      await db().query<ActivityTotals>(
-        `SELECT
-           (SELECT count(*)::int FROM jdatna.producer_profiles p
-             WHERE p.status='approved' AND NOT p.review_only) AS families,
-           (SELECT count(*)::int FROM jdatna.products x
-              JOIN jdatna.producer_profiles p ON p.id=x.producer_id
-             WHERE p.status='approved' AND NOT p.review_only AND x.visible AND x.deleted_at IS NULL) AS products,
-           (SELECT count(*)::int FROM jdatna.order_requests o
-              JOIN jdatna.producer_profiles p ON p.id=o.producer_id AND p.status='approved' AND NOT p.review_only
-             WHERE ${countedOrderSql()}) AS orders`,
-      )
+      await db().query<ActivityTotals>(`SELECT ${platformCountsSql}`)
     ).rows[0];
     const value = row ?? none;
     cached = { at: Date.now(), value };
