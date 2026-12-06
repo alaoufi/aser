@@ -1,0 +1,64 @@
+name: الصيانة الدورية
+# قرار المالك 2026-12-06: صيانة دورية للتحقق من الإحصائيات والصفحات والروابط والصور على الموقع الحي.
+# يعمل يوميًا من خوادم GitHub (قراءة فقط: GET للصفحات العامة). عند أي خلل يفتح Issue بوسم «maintenance»
+# أو يحدّثه، وعند السلامة يغلقه. جلسة الصيانة اليومية تقرأ آخر تقرير وتُصلح وتنشر (AGENTS.md).
+on:
+  schedule:
+    - cron: "40 23 * * *" # 02:40 بتوقيت الرياض
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: maintenance
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: فحص الموقع الحي
+        id: check
+        run: |
+          set +e
+          node scripts/maintenance-check.mjs https://jdatna.com
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: maintenance-report
+          path: |
+            maintenance-report.md
+            maintenance-report.json
+          retention-days: 30
+      - uses: actions/github-script@v9
+        if: always()
+        env:
+          CODE: ${{ steps.check.outputs.code }}
+        with:
+          script: |
+            const fs = require("fs");
+            const { owner, repo } = context.repo;
+            const report = fs.existsSync("maintenance-report.md")
+              ? fs.readFileSync("maintenance-report.md", "utf8").slice(0, 60000)
+              : "لم يُكتب التقرير.";
+            const run = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const open = (await github.rest.issues.listForRepo({ owner, repo, state: "open", labels: "maintenance", per_page: 10 })).data;
+            if (process.env.CODE === "0") {
+              for (const i of open) {
+                await github.rest.issues.createComment({ owner, repo, issue_number: i.number, body: `✅ الصيانة سليمة الآن.\n\n${run}` });
+                await github.rest.issues.update({ owner, repo, issue_number: i.number, state: "closed" });
+              }
+              return;
+            }
+            const body = `${report}\n\n[التشغيل](${run})`;
+            if (open.length)
+              await github.rest.issues.createComment({ owner, repo, issue_number: open[0].number, body });
+            else
+              await github.rest.issues.create({ owner, repo, title: "🛠️ الصيانة الدورية: خلل في الموقع الحي", body, labels: ["maintenance"] });
