@@ -27,7 +27,7 @@ jobs:
         id: check
         run: |
           set +e
-          node scripts/maintenance-check.mjs https://jdatna.com > maintenance-report.md
+          node scripts/maintenance-check.mjs https://jdtna.sa > maintenance-report.md
           code=$?
           cat maintenance-report.md
           echo "code=$code" >> "$GITHUB_OUTPUT"

@@ -2,14 +2,14 @@
 /**
  * الصيانة الدورية على الموقع الحي (قرار المالك 2026-12-06): «التحقق من كافة الإحصائيات والمدخلات والتقارير
  * والروابط». يعمل من خوادم GitHub يوميًا (.github/workflows/maintenance.yml)، ويمكن تشغيله محليًا:
- *   node scripts/maintenance-check.mjs https://jdatna.com
+ *   node scripts/maintenance-check.mjs https://jdtna.sa
  * قراءة فقط: طلبات GET للصفحات العامة، بلا تسجيل دخول ولا كتابة.
  * يفحص: صحة الخادم والإصدار، وكل صفحات خريطة الموقع، وكل رابط داخلي فيها، وكل صورة داخلية،
  * وrobots.txt، وبطء الصفحات، وأرقام «إحصائيات المنصة» أسفل الموقع (أرقام لا سالبة ولا ناقصة).
  * يطبع التقرير (Markdown) على المخرج القياسي، ويخرج بـ1 إن وُجد خلل. لا يكتب ملفات: سير العمل يحفظ المخرج.
  */
 
-const base = (process.argv[2] || process.env.SITE_URL || "https://jdatna.com").replace(/\/$/, "");
+const base = (process.argv[2] || process.env.SITE_URL || "https://jdtna.sa").replace(/\/$/, "");
 const MAX_PAGES = Number(process.env.MAX_PAGES || 400);
 const SLOW_MS = Number(process.env.SLOW_MS || 4000);
 const origin = new URL(base).origin;
@@ -25,7 +25,7 @@ async function get(url, { text = false, follow = true } = {}) {
     try {
       const r = await fetch(url, {
         redirect: follow ? "follow" : "manual",
-        headers: { "user-agent": "jdatna-maintenance/1.0 (+https://jdatna.com)" },
+        headers: { "user-agent": "jdatna-maintenance/1.0 (+https://jdtna.sa)" },
         signal: AbortSignal.timeout(20_000),
       });
       const body = text ? await r.text() : (await r.arrayBuffer(), "");
