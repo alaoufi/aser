@@ -35,6 +35,7 @@ export const adminPermissions = {
   settings: "الإعدادات",
   support: "رسائل المستخدمين",
   moderation: "مراقبة التقييمات والمحادثات",
+  traffic: "مصادر الزوار والمناطق",
 } as const;
 export type AdminPermission = keyof typeof adminPermissions;
 export const ADMIN_PERMISSION_IDS = Object.keys(

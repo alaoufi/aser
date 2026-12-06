@@ -46,6 +46,14 @@ export const NAV_GROUPS: AdminNavGroup[] = [
         data: ["/api/admin/views"],
       },
       {
+        // «مصادر الزوار والمناطق» (طلب المالك 2026-12-06): المصدر والمنطقة، والحقيقي من المشكوك فيه.
+        to: "/admin/traffic",
+        icon: "traffic",
+        labelKey: "مصادر الزوار والمناطق",
+        perm: "traffic",
+        data: ["/api/admin/traffic?days=7&source="],
+      },
+      {
         // «الإعلانات الترويجية» (من «أي خدمة»): مع المشاهدات، فالتسويق في مكان واحد.
         to: "/admin/ads",
         icon: "ads",

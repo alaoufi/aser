@@ -87,8 +87,8 @@ test("the saved order moves groups and pages, hides pages, and never loses a new
   );
   assert.deepEqual(
     laid[1].items.map((it) => it.to),
-    // «صندوق الإشعارات» و«الإعلانات الترويجية» أُضيفا بعد حفظ الترتيب: يظهران في مجموعتهما الأصلية.
-    ["/admin", "/admin/inbox", "/admin/views", "/admin/ads"],
+    // «صندوق الإشعارات» و«مصادر الزوار والمناطق» و«الإعلانات الترويجية» أُضيفت بعد حفظ الترتيب: تظهر في مجموعتها الأصلية.
+    ["/admin", "/admin/inbox", "/admin/views", "/admin/traffic", "/admin/ads"],
   );
   // المجموعات التي لا يعرفها الترتيب تظهر كاملة بعده، بترتيبها الأصلي.
   assert.deepEqual(
