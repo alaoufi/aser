@@ -88,7 +88,90 @@ test(
       await pool.query("DELETE FROM jdatna.users WHERE id=ANY($1::uuid[])", [
         [owner, buyer],
       ]);
-      await pool.end();
     }
+  },
+);
+
+/**
+ * ملاحظة المالك 2026-12-06 (9.18.4.9): «المنتجات المعروضة 20 في الموقع و21 في الإدارة». الرقمان صارا
+ * من تعريف واحد: المنتج المعروض ظاهر وغير محذوف لأسرة معتمدة ليست حساب مراجعة (ولو «غير متوفر اليوم»).
+ */
+test(
+  "isolated platform counts: the site footer and the admin dashboard use one definition of a listed family and product",
+  { skip: process.env.JDATNA_TEST_DB !== "true" },
+  async () => {
+    const { db } = await import("../src/server/db");
+    const { activityTotals, resetActivityCache, platformCountsSql } =
+      await import("../src/server/activity");
+    const { adminSummary } = await import("../src/server/admin");
+    const pool = db();
+    const phone = () =>
+      "+9665" + String(Math.floor(Math.random() * 1e8)).padStart(8, "0");
+    const client = await pool.connect();
+    // لقطة ثابتة: ما تكتبه الاختبارات الأخرى أثناءها لا يغيّر الفرق.
+    await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ");
+    try {
+      const counts = async () =>
+        (await client.query(`SELECT ${platformCountsSql}`)).rows[0] as {
+          families: number;
+          products: number;
+          orders: number;
+        };
+      const before = await counts();
+      const city = (
+        await client.query(
+          "SELECT id FROM jdatna.cities WHERE id !~ '^[0-9a-f]{8}-' LIMIT 1",
+        )
+      ).rows[0].id;
+      const fam = async (status: string, reviewOnly = false) => {
+        const user = randomUUID(),
+          id = randomUUID();
+        await client.query(
+          "INSERT INTO jdatna.users(id,name,phone,role,phone_verified_at) VALUES($1,'أسرة',$2,'producer',now())",
+          [user, phone()],
+        );
+        await client.query(
+          "INSERT INTO jdatna.producer_profiles(id,user_id,slug,name,city_id,phone,status,review_only) VALUES($1,$2,$3,'أسرة التعريف',$4,$5,$6,$7)",
+          [id, user, `def-${id}`, city, phone(), status, reviewOnly],
+        );
+        return id;
+      };
+      const product = (family: string, extra: string, values: unknown[] = []) =>
+        client.query(
+          `INSERT INTO jdatna.products(id,producer_id,name,description,unit,status,visible${extra ? "," + extra.split("=")[0] : ""})
+           VALUES($1,$2,'صنف','وصف','meal',$3,$4${extra ? ",$5" : ""})`,
+          [randomUUID(), family, ...values],
+        );
+      const listed = await fam("approved");
+      const review = await fam("approved", true);
+      const pending = await fam("pending");
+      await product(listed, "", ["available", true]); // يُعد
+      await product(listed, "", ["unavailable", true]); // يُعد: معروض بعلامة «غير متوفر»
+      await product(listed, "", ["available", false]); // مخفي
+      await product(listed, "deleted_at=", ["available", true, new Date()]); // محذوف
+      await product(review, "", ["available", true]); // حساب مراجعة
+      await product(pending, "", ["available", true]); // أسرة غير معتمدة
+      const after = await counts();
+      assert.equal(after.families - before.families, 1);
+      assert.equal(after.products - before.products, 2);
+    } finally {
+      await client.query("ROLLBACK");
+      client.release();
+    }
+    // الصفحتان تستعملان التعريف نفسه: أرقامهما متطابقة (يُعاد حتى تستقر مع الاختبارات الأخرى).
+    let same = false;
+    for (let i = 0; i < 5 && !same; i++) {
+      resetActivityCache();
+      const [site, admin] = await Promise.all([
+        activityTotals(),
+        adminSummary({ id: randomUUID(), role: "admin" } as never),
+      ]);
+      same =
+        site.families === admin.familiesApproved &&
+        site.products === admin.productsLive &&
+        site.orders === admin.ordersCompleted;
+    }
+    assert.ok(same, "إحصائيات الموقع ولوحة التحكم من مصدر واحد");
+    await pool.end();
   },
 );
