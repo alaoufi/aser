@@ -7,8 +7,19 @@ const crypto = require("crypto");
 
 const API = "https://api.appstoreconnect.apple.com/v1";
 const BUNDLE = "com.jdatna.app";
-const OLD = /(https?:\/\/)?(www\.)?jdatna\.com/i;
-const fix = (s) => s.replace(/(https?:\/\/)?(www\.)?jdatna\.com/gi, (m, scheme) => `${scheme || "https://"}jdtna.sa`);
+// يُفحص نطاق الرابط نفسه بعد قراءته رابطًا، لا نصًّا يحتويه (ملاحظة CodeQL).
+const oldUrl = (v) => {
+  try {
+    return /^(www\.)?jdatna\.com$/i.test(new URL(v).hostname);
+  } catch {
+    return false;
+  }
+};
+const fix = (v) => {
+  const u = new URL(v);
+  u.hostname = "jdtna.sa";
+  return u.toString();
+};
 
 const b64url = (v) => Buffer.from(v).toString("base64url");
 function token() {
@@ -46,7 +57,7 @@ async function call(method, path, body) {
     const patch = {};
     for (const [k, v] of Object.entries(attrs)) {
       console.log(`${label} ${k}: ${v || "—"}`);
-      if (v && OLD.test(v)) patch[k] = fix(v);
+      if (v && oldUrl(v)) patch[k] = fix(v);
     }
     if (!apply || !Object.keys(patch).length) return;
     try {

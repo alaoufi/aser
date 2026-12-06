@@ -16,8 +16,12 @@ const fix = (s) => (s || '').replace(OLD, (m, scheme) => `${scheme || ''}jdtna.s
   await withEdit(token, packageName, async (edit) => {
     const d = await edit.call('GET', '/details');
     console.log(`details: website=${d.contactWebsite || 'missing'} email=${d.contactEmail ? 'set' : 'missing'}`);
-    if (apply && (!d.contactWebsite || OLD.test(d.contactWebsite))) {
-      OLD.lastIndex = 0;
+    // موقع التواصل رابط: يُفحص نطاقه نفسه (ملاحظة CodeQL)، لا نصًّا يحتويه.
+    let oldSite = !d.contactWebsite;
+    try {
+      oldSite ||= /^(www\.)?jdatna\.com$/i.test(new URL(d.contactWebsite).hostname);
+    } catch {}
+    if (apply && oldSite) {
       await edit.call('PATCH', '/details', { contactWebsite: 'https://jdtna.sa' });
       console.log('details: website -> https://jdtna.sa');
       changes++;
