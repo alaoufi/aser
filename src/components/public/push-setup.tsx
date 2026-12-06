@@ -18,7 +18,7 @@ const isIos = () =>
   typeof navigator !== "undefined" &&
   /iPhone|iPad|iPod/.test(navigator.userAgent);
 /**
- * داخل تطبيق الآيفون (غلاف Capacitor يعرض jdatna.com): تعليمات «أضف إلى الشاشة الرئيسية»
+ * داخل تطبيق الآيفون (غلاف Capacitor يعرض jdtna.sa): تعليمات «أضف إلى الشاشة الرئيسية»
  * خاصة بالمتصفح ولا تنطبق هنا (مراجعة Apple 2.1). الإشعارات فيه بإضافة التطبيق (nativePush).
  */
 const SOURCE = "jdatna:app-source";

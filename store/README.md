@@ -1,6 +1,6 @@
 # حزمة الرفع: قوقل بلاي وآبل ستور
 
-كل ما في هذا المجلد للرفع فقط، ولا يدخل في بناء الموقع. التطبيقان يعرضان jdatna.com نفسه، فكل نشر على الموقع يظهر فيهما فورًا.
+كل ما في هذا المجلد للرفع فقط، ولا يدخل في بناء الموقع. التطبيقان يعرضان jdtna.sa نفسه، فكل نشر على الموقع يظهر فيهما فورًا.
 
 | الملف | الاستخدام |
 | --- | --- |
@@ -14,12 +14,12 @@
 
 ## قوقل بلاي (الحساب جاهز)
 
-1. ادخل https://www.pwabuilder.com واكتب `https://jdatna.com` ← Package for stores ← Android.
+1. ادخل https://www.pwabuilder.com واكتب `https://jdtna.sa` ← Package for stores ← Android.
    - Package ID: `com.jdatna.app` — الاسم: أكلات جدتنا — اختر **Signing key: New** واحتفظ بملف المفتاح وكلمته عندكم (لا ترسلها لأحد).
-   - أو بالأداة: `npx @bubblewrap/cli init --manifest https://jdatna.com/manifest.webmanifest` ثم `build` (يستخدم `android/twa-manifest.json`).
+   - أو بالأداة: `npx @bubblewrap/cli init --manifest https://jdtna.sa/manifest.webmanifest` ثم `build` (يستخدم `android/twa-manifest.json`).
 2. Play Console ← **Create app** (تطبيق جديد مستقل عن تطبيقات الحساب الأخرى) ← ارفع ملف `.aab` في **Internal testing** أولًا.
 3. Play Console ← Setup ← **App signing** ← انسخ **SHA-256 certificate fingerprint**.
-4. jdatna.com ← الإدارة ← **تطبيق الجوال** ← اسم الحزمة `com.jdatna.app` والبصمة ← حفظ. تحقق: https://jdatna.com/.well-known/assetlinks.json
+4. jdtna.sa ← الإدارة ← **تطبيق الجوال** ← اسم الحزمة `com.jdatna.app` والبصمة ← حفظ. تحقق: https://jdtna.sa/.well-known/assetlinks.json
 5. املأ **Store listing** و**Data safety** و**Content rating** و**App access** (الجوال التجريبي) من `LISTING.md`، ثم انقل الإصدار للإنتاج.
 
 ## آبل ستور (بناء سحابي بلا ماك)
@@ -34,7 +34,7 @@
 3. **كل إصدار:** GitHub ← Actions ← «بناء تطبيق الآيفون» ← Run workflow ← رقم الإصدار. يُبنى على ماك سحابي ويُرفع إلى TestFlight خلال 20–30 دقيقة.
 4. App Store Connect ← TestFlight: جرّب البناء على جوالك، ثم في صفحة الإصدار اختر البناء واملأ الصفحة من `LISTING.md`، ثم Add for Review.
 
-مصدر التطبيق في `mobile/ios/`: إعداد Capacitor، وصفحة «لا يوجد اتصال»، وسكربت `scripts/configure-ios.sh` (الاسم «جدتنا» تحت الأيقونة، نصوص الأذونات بالعربي، الإشعارات الأصلية، روابط jdatna.com، الآيفون فقط). ملف `/.well-known/apple-app-site-association` يحمل `F6RN596WCX.com.jdatna.app` تلقائيًا.
+مصدر التطبيق في `mobile/ios/`: إعداد Capacitor، وصفحة «لا يوجد اتصال»، وسكربت `scripts/configure-ios.sh` (الاسم «جدتنا» تحت الأيقونة، نصوص الأذونات بالعربي، الإشعارات الأصلية، روابط jdtna.sa، الآيفون فقط). ملف `/.well-known/apple-app-site-association` يحمل `F6RN596WCX.com.jdatna.app` تلقائيًا.
 
 ## تنبيه مهم عن إشعارات الآيفون
 

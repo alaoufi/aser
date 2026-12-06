@@ -30,6 +30,43 @@ test.describe("old app versions are sent to update", () => {
     });
     expect(res.status()).toBe(200);
   });
+  // jdtna.sa هو المعتمد (قرار المالك 2026-12-06): صفحات jdatna.com تُحوَّل دائمًا بمسارها ومعاملاتها.
+  test("pages on jdatna.com move permanently to the same page on jdtna.sa", async ({
+    request,
+  }) => {
+    for (const host of ["jdatna.com", "www.jdatna.com"]) {
+      const res = await request.get(
+        "/browse?utm_source=tiktok&utm_campaign=eid1",
+        { headers: { host }, maxRedirects: 0 },
+      );
+      expect(res.status()).toBe(301);
+      expect(res.headers().location).toBe(
+        "https://jdtna.sa/browse?utm_source=tiktok&utm_campaign=eid1",
+      );
+    }
+    const home = await request.get("/", {
+      headers: { host: "jdatna.com" },
+      maxRedirects: 0,
+    });
+    expect(home.headers().location).toBe("https://jdtna.sa/");
+    // لا يُحوَّل: الـAPI، وملفات ربط التطبيقات، وشاشة التحديث، والعنوان المعتمد نفسه.
+    for (const path of [
+      "/api/health",
+      "/.well-known/assetlinks.json",
+      "/update-app?p=android",
+    ]) {
+      const res = await request.get(path, {
+        headers: { host: "jdatna.com" },
+        maxRedirects: 0,
+      });
+      expect(res.status(), path).not.toBe(301);
+    }
+    const canonical = await request.get("/browse", {
+      headers: { host: "jdtna.sa" },
+      maxRedirects: 0,
+    });
+    expect(canonical.status()).toBe(200);
+  });
   test("update screen links only to the store", async ({ page }) => {
     await page.goto("/update-app?p=ios");
     await expect(

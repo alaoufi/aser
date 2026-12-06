@@ -1,5 +1,5 @@
 name: مراقبة الموقع
-# كل 15 دقيقة يفحص jdatna.com/api/health من خوادم GitHub. عند التوقف يفتح Issue (يصلك تنبيه)، وعند العودة يغلقه.
+# كل 15 دقيقة يفحص jdtna.sa/api/health (العنوان المعتمد، 2026-12-06) من خوادم GitHub. عند التوقف يفتح Issue (يصلك تنبيه)، وعند العودة يغلقه.
 on:
   schedule:
     - cron: "*/15 * * * *"
@@ -22,7 +22,7 @@ jobs:
         run: |
           ok=false; detail=""
           for i in 1 2 3; do
-            body=$(curl -fsS --max-time 15 https://jdatna.com/api/health 2>&1) && \
+            body=$(curl -fsS --max-time 15 https://jdtna.sa/api/health 2>&1) && \
               echo "$body" | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("status")=="ready" and d.get("database") else 1)' && { ok=true; break; }
             detail="$body"; sleep 20
           done
@@ -34,7 +34,7 @@ jobs:
           DETAIL: ${{ steps.health.outputs.detail }}
         with:
           script: |
-            const title = "🔴 jdatna.com متوقف أو غير جاهز";
+            const title = "🔴 jdtna.sa متوقف أو غير جاهز";
             const { owner, repo } = context.repo;
             const open = (await github.rest.issues.listForRepo({ owner, repo, state: "open", labels: "downtime", per_page: 10 })).data;
             const now = new Date().toISOString();
@@ -42,7 +42,7 @@ jobs:
               if (open.length) {
                 await github.rest.issues.createComment({ owner, repo, issue_number: open[0].number, body: `ما زال متوقفًا — ${now}\n\n\`\`\`\n${process.env.DETAIL}\n\`\`\`` });
               } else {
-                await github.rest.issues.create({ owner, repo, title, labels: ["downtime"], body: `فشل فحص https://jdatna.com/api/health ثلاث مرات — ${now}\n\n\`\`\`\n${process.env.DETAIL}\n\`\`\`\n\nلا يتخذ هذا الفحص أي إجراء على الخادم.` });
+                await github.rest.issues.create({ owner, repo, title, labels: ["downtime"], body: `فشل فحص https://jdtna.sa/api/health ثلاث مرات — ${now}\n\n\`\`\`\n${process.env.DETAIL}\n\`\`\`\n\nلا يتخذ هذا الفحص أي إجراء على الخادم.` });
               }
               core.setFailed("site down");
             } else {
