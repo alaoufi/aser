@@ -98,7 +98,7 @@ jobs:
           SHA: ${{ steps.target.outputs.sha }}
         run: |
           set -euo pipefail
-          live=$(curl -fsS https://jdatna.com/api/health | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')
+          live=$(curl -fsS https://jdtna.sa/api/health | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')
           echo "الإصدار الحي: $live"
           [ "$live" = "$SHA" ] || { echo "::error::الإصدار الحي لا يطابق $SHA"; exit 1; }
 

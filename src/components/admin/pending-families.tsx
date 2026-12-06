@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { fetchAdmin } from "@/components/forms/admin-cache";
 import { useTx } from "@/components/site-texts";
 import css from "./pending-families.module.css";
@@ -24,8 +24,9 @@ export function PendingFamiliesNotice() {
       .then((d) => setFamilies(d.families ?? []))
       .catch(() => {});
   }, []);
-  // Esc يغلق النافذة كأي نافذة منبثقة.
-  useEffect(() => {
+  // Esc يغلق النافذة كأي نافذة منبثقة. useLayoutEffect: يُربط قبل أن تظهر النافذة على الشاشة، فلا
+  // يضيع Esc يُضغط فور ظهورها (كان useEffect يُربط بعد الرسم، فأفشل اختبار «Esc» أحيانًا، 9.18.5.0).
+  useLayoutEffect(() => {
     if (!families.length) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;

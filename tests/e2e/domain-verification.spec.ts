@@ -24,7 +24,7 @@ test.describe("domain verification meta tag", () => {
     await pool?.end();
   });
 
-  test("the saved code appears in the home page head, and the jdatna.com code returns when cleared", async ({
+  test("the saved code appears in the home page head, and the registered code returns when cleared", async ({
     request,
   }) => {
     await pool!.query(
@@ -44,7 +44,7 @@ test.describe("domain verification meta tag", () => {
     await pool!.query(
       "DELETE FROM jdatna.site_settings WHERE key='verify:domain'",
     );
-    // بلا رمز محفوظ: رمز jdatna.com الثابت في الكود (نفسه في سجل DNS TXT).
+    // بلا رمز محفوظ: الرمز المسجّل الثابت في الكود (نفسه في سجل DNS TXT).
     const after = await (await request.get("/")).text();
     expect(after.slice(0, after.indexOf("</head>"))).toContain(
       '<meta name="domain-verification" content="3007acd4be257a0dc8ad617c6e49eb126d3ca8ea713b6f1f1455050fd8380cf5"/>',

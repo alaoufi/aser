@@ -48,10 +48,10 @@
 
 ## الروابط
 
-- سياسة الخصوصية: https://jdatna.com/privacy
-- الدعم: https://jdatna.com/support
-- حذف الحساب: https://jdatna.com/account/delete
-- الموقع: https://jdatna.com
+- سياسة الخصوصية: https://jdtna.sa/privacy
+- الدعم: https://jdtna.sa/support
+- حذف الحساب: https://jdtna.sa/account/delete
+- الموقع: https://jdtna.sa
 
 ## ملاحظات لمراجع آبل (App Review Notes)
 

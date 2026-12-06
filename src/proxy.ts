@@ -24,6 +24,24 @@ export function proxy(request: NextRequest) {
     res.headers.set("cache-control", "no-store");
     return res;
   }
+  // jdtna.sa هو العنوان المعتمد في عموم الموقع (قرار المالك 2026-12-06، 9.18.5.0): صفحات jdatna.com
+  // تُحوَّل دائمًا (301) للصفحة نفسها على jdtna.sa بمسارها ومعاملاتها (ومنها utm للإعلانات).
+  // لا يُحوَّل: الـAPI (التطبيقات القديمة وخدمات الربط)، و/.well-known (ربط التطبيقات والأمان)،
+  // وشاشة تحديث التطبيق القديم، وغير GET/HEAD.
+  const path0 = request.nextUrl.pathname;
+  if (
+    /^(www\.)?jdatna\.com$/.test(host) &&
+    (request.method === "GET" || request.method === "HEAD") &&
+    !path0.startsWith("/api/") &&
+    !path0.startsWith("/.well-known/") &&
+    path0 !== "/update-app"
+  ) {
+    const target = new URL(
+      `${path0}${request.nextUrl.search}`,
+      "https://jdtna.sa",
+    );
+    return NextResponse.redirect(target, 301);
+  }
   const ip = request.headers
     .get("x-forwarded-for")
     ?.split(",")
