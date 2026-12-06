@@ -52,6 +52,7 @@ import {
   PALETTE_SCRIPT,
 } from "@/components/public/appearance-picker";
 import { VisitStats } from "@/components/public/visit-stats";
+import { VisitTracker } from "@/components/public/visit-tracker";
 import { JsonLd } from "@/components/public/json-ld";
 import {
   POPULAR_SEARCHES,
@@ -503,6 +504,7 @@ export default async function RootLayout({
               ) : (
                 <VisitStats initial={visits} />
               )}
+              <VisitTracker />
               <div className="footer-bottom">
                 <span>
                   © {new Date().getFullYear()} أكلات جدتنا

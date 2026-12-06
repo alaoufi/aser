@@ -7,6 +7,7 @@ import type { SessionUser } from "@/lib/types";
 import s from "./account.module.css";
 import { isManager } from "@/lib/permissions";
 import { LogoutButton } from "@/components/public/logout-button";
+import { trackVisitStep } from "@/components/public/visit-tracker";
 import { PasswordField } from "./password-field";
 import { FolderTabs, type FolderTab } from "./folder-tabs";
 export { s };
@@ -287,7 +288,10 @@ export function LoginForm({
   useEffect(() => {
     if (register) return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get("signup") === "1") setMode("signup");
+    if (params.get("signup") === "1") {
+      setMode("signup");
+      trackVisitStep("signup_opened");
+    }
     // رابط «سجّل أسرتك» أو «سجّل كمندوب» يكمل إلى صفحته بعد التسجيل.
     const wanted = params.get("intent");
     if (wanted === "family" || wanted === "courier") setIntent(wanted);
@@ -349,6 +353,7 @@ export function LoginForm({
     }
   }
   function switchMode(next: typeof mode) {
+    if (next === "signup") trackVisitStep("signup_opened");
     setMode(next);
     setLimited("");
     setChallenge("");
@@ -445,13 +450,22 @@ export function LoginForm({
             throw new Error("كلمتا المرور غير متطابقتين");
           setSignupPassword(password);
         }
-        const d = await api<{ challengeId: string }>("/api/auth/request-otp", {
-          method: "POST",
-          body: JSON.stringify({
-            phone,
-            purpose: mode === "signup" ? "signup" : "reset",
-          }),
-        });
+        let d: { challengeId: string };
+        try {
+          d = await api<{ challengeId: string }>("/api/auth/request-otp", {
+            method: "POST",
+            body: JSON.stringify({
+              phone,
+              purpose: mode === "signup" ? "signup" : "reset",
+            }),
+          });
+        } catch (err) {
+          // «مصادر الزوار والمناطق»: أين يتوقف التسجيل (رسالة الخادم بلا الجوال).
+          if (mode === "signup")
+            trackVisitStep("otp_failed", (err as Error).message);
+          throw err;
+        }
+        if (mode === "signup") trackVisitStep("otp_requested");
         setChallenge(d.challengeId);
         setResendIn(60);
       } else {
@@ -484,6 +498,7 @@ export function LoginForm({
             },
           );
           setSignupPassword("");
+          trackVisitStep("registered");
           primeSession(saved.user);
           setRegistered(saved.user);
           return;

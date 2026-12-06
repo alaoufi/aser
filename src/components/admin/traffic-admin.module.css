@@ -1,0 +1,156 @@
+/* «مصادر الزوار والمناطق»: بطاقات وأشرطة تناسب الجوال، بلا جداول عريضة. */
+.page {
+  max-width: 980px;
+  display: grid;
+  gap: 12px;
+}
+.help {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 14px;
+  line-height: 1.8;
+}
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  align-items: end;
+  gap: 10px;
+}
+.totals {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.totals > div {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  display: grid;
+  gap: 2px;
+}
+.totals > div[data-k="real"] {
+  border-inline-start: 4px solid var(--olive);
+}
+.totals > div[data-k="bounce"] {
+  border-inline-start: 4px solid #d8c3a0;
+}
+.totals > div[data-k="suspicious"] {
+  border-inline-start: 4px solid var(--rust);
+}
+.totals dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.totals dd {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+}
+.totals small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.card {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.card h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.rowHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+  font-size: 14px;
+}
+.rowHead span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.bar {
+  display: flex;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: #f1ece4;
+  overflow: hidden;
+}
+.bar i[data-k="real"] {
+  background: var(--olive);
+}
+.bar i[data-k="bounce"] {
+  background: #d8c3a0;
+}
+.bar i[data-k="suspicious"] {
+  background: var(--rust);
+}
+.stats {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.stats b {
+  color: var(--ink);
+}
+.funnel {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+.funnel li {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f7f4ef;
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+}
+.funnel li b {
+  font-size: 22px;
+}
+.funnel li[data-bad="true"] {
+  background: #fbe9e4;
+  color: var(--rust);
+}
+.errors,
+.notes {
+  margin: 0;
+  padding-inline-start: 18px;
+  font-size: 14px;
+  line-height: 1.8;
+}
