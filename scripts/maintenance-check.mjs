@@ -6,9 +6,8 @@
  * قراءة فقط: طلبات GET للصفحات العامة، بلا تسجيل دخول ولا كتابة.
  * يفحص: صحة الخادم والإصدار، وكل صفحات خريطة الموقع، وكل رابط داخلي فيها، وكل صورة داخلية،
  * وrobots.txt، وبطء الصفحات، وأرقام «إحصائيات المنصة» أسفل الموقع (أرقام لا سالبة ولا ناقصة).
- * يكتب التقرير في maintenance-report.md وmaintenance-report.json، ويخرج بـ1 إن وُجد خلل.
+ * يطبع التقرير (Markdown) على المخرج القياسي، ويخرج بـ1 إن وُجد خلل. لا يكتب ملفات: سير العمل يحفظ المخرج.
  */
-import { writeFileSync } from "node:fs";
 
 const base = (process.argv[2] || process.env.SITE_URL || "https://jdatna.com").replace(/\/$/, "");
 const MAX_PAGES = Number(process.env.MAX_PAGES || 400);
@@ -146,7 +145,6 @@ const report = {
   problems,
   slow: slow.sort((a, b) => b.ms - a.ms).slice(0, 20),
 };
-writeFileSync("maintenance-report.json", JSON.stringify(report, null, 2));
 const md = [
   `# الصيانة الدورية: ${base}`,
   ``,
@@ -159,6 +157,5 @@ const md = [
   ...problems.map((p) => `- **${p.kind}**: ${p.url}${p.detail ? ` (${p.detail})` : ""}${p.from ? ` ← في ${p.from}` : ""}`),
   ...(slow.length ? ["", `## صفحات بطيئة (أكثر من ${SLOW_MS / 1000} ث)`, ...report.slow.map((s) => `- ${s.url}: ${(s.ms / 1000).toFixed(1)} ث`)] : []),
 ].join("\n");
-writeFileSync("maintenance-report.md", md + "\n");
 console.log(md);
 process.exit(problems.length ? 1 : 0);

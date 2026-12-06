@@ -27,15 +27,15 @@ jobs:
         id: check
         run: |
           set +e
-          node scripts/maintenance-check.mjs https://jdatna.com
-          echo "code=$?" >> "$GITHUB_OUTPUT"
+          node scripts/maintenance-check.mjs https://jdatna.com > maintenance-report.md
+          code=$?
+          cat maintenance-report.md
+          echo "code=$code" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: maintenance-report
-          path: |
-            maintenance-report.md
-            maintenance-report.json
+          path: maintenance-report.md
           retention-days: 30
       - uses: actions/github-script@v9
         if: always()
