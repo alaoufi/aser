@@ -1,0 +1,41 @@
+name: روابط المتجرين
+# روابط Google Play وApp Store Connect إلى العنوان المعتمد jdtna.sa (طلب المالك 2026-12-06).
+# inspect: عرض فقط. apply: تغيير jdatna.com إلى jdtna.sa حيث يسمح المتجر.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: inspect أو apply
+        type: choice
+        options: [inspect, apply]
+        default: inspect
+permissions:
+  contents: read
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node android/play/links.cjs
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_PACKAGE: com.jdatna.app
+          MODE: ${{ inputs.mode }}
+  apple:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node mobile/ios/scripts/links.cjs
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          MODE: ${{ inputs.mode }}
