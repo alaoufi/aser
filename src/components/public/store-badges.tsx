@@ -4,8 +4,15 @@ import { useEffect, useState } from "react";
 const SOURCE = "jdatna:store-source";
 
 /**
- * داخل تطبيقي الجوال لا تظهر أزرار المتجرين: فتحهما يكون بـ ?source=ios (الآيفون) أو
- * ?source=app (أندرويد)، ويُحفظ للجلسة. Apple لا تقبل إشارة لمنصة أخرى داخل التطبيق (2.3.10).
+ * داخل تطبيقي الجوال لا تظهر أزرار المتجرين، فهي للمتصفح فقط. Apple لا تقبل إشارة لمنصة أخرى داخل
+ * التطبيق (2.3.10). يُعرف التطبيق بأي مما يلي:
+ * - تطبيق الآيفون (Capacitor).
+ * - تطبيق أندرويد (TWA) وتطبيق الويب المثبّت: عرض «standalone» بلا شريط متصفح، أو الفتح من تطبيق
+ *   أندرويد (المرجع android-app://). أُضيفا في 9.18.4.7 بعد أن ظهرت الأزرار في تطبيق أندرويد
+ *   (ملاحظة المالك 2026-12-06): علامة ?source=app تُحفظ للجلسة فقط، فتضيع إذا فُتح التطبيق من إشعار
+ *   أو رابط أو بدأت جلسة جديدة.
+ * - ?source=ios أو ?source=app في رابط البداية، ويُحفظ للجلسة.
+ * لا يُحفظ في localStorage: تطبيق أندرويد يشارك Chrome تخزينه، فيُخفي الأزرار في المتصفح أيضًا.
  */
 export function insideApp() {
   try {
@@ -16,7 +23,19 @@ export function insideApp() {
     const source = new URLSearchParams(window.location.search).get("source");
     if (source === "ios" || source === "app")
       sessionStorage.setItem(SOURCE, source);
-    return Boolean(sessionStorage.getItem(SOURCE));
+    else if (document.referrer.startsWith("android-app://"))
+      sessionStorage.setItem(SOURCE, "app");
+    if (sessionStorage.getItem(SOURCE)) return true;
+  } catch {
+    // التخزين قد يُمنع؛ يبقى فحص طريقة العرض.
+  }
+  try {
+    return (
+      ["standalone", "fullscreen", "minimal-ui"].some(
+        (mode) => window.matchMedia?.(`(display-mode: ${mode})`).matches,
+      ) ||
+      (navigator as unknown as { standalone?: boolean }).standalone === true
+    );
   } catch {
     return false;
   }
@@ -32,8 +51,10 @@ export function StoreBadges({
   playStore: string | null;
   texts: { title: string; appStore: string; googlePlay: string };
 }) {
-  const [show, setShow] = useState(false);
+  const [show, setShow] = useState<boolean | null>(null);
   useEffect(() => setShow(!insideApp()), []);
+  // علامة مخفية بعد الفحص داخل التطبيق، لتتأكد الاختبارات أن الإخفاء قرار لا تأخر تحميل.
+  if (show === false) return <span hidden data-testid="store-badges-in-app" />;
   if (!show || (!appStore && !playStore)) return null;
   // شارتا المتجرين بشكلهما الرسمي (شعار Apple وشعار Google Play الملوّن)، بلا عنوان فوقهما (طلب المالك).
   // النص المقروء لقارئ الشاشة والاختبارات من «نصوص الموقع» بالعربية.

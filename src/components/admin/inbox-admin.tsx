@@ -70,12 +70,14 @@ export function InboxAdmin() {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const url = (before?: string) =>
+  const url = (last?: Row) =>
     `/api/admin/inbox?${new URLSearchParams({
       status,
       source,
       direction,
-      ...(before ? { before } : {}),
+      ...(last
+        ? { before: last.updatedAt, beforeOpen: String(!last.handledAt) }
+        : {}),
     })}`;
   const load = useCallback(
     () =>
@@ -131,7 +133,7 @@ export function InboxAdmin() {
     const last = rows?.at(-1);
     if (!last) return;
     try {
-      const d = await api<{ rows: Row[]; more: boolean }>(url(last.updatedAt));
+      const d = await api<{ rows: Row[]; more: boolean }>(url(last));
       setRows([...(rows ?? []), ...d.rows]);
       setMore(d.more);
     } catch (e) {

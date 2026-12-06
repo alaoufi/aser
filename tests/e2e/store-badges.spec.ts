@@ -86,12 +86,53 @@ test.describe("store download buttons in the footer", () => {
     for (const source of ["ios", "app"]) {
       const app = await context.newPage();
       await app.goto(`/?source=${source}`);
-      await expect(app.locator("footer")).toBeVisible();
+      await expect(app.getByTestId("store-badges-in-app")).toHaveCount(1);
       await app.goto("/about");
       await expect(app.locator("footer")).toBeVisible();
+      await expect(app.getByTestId("store-badges-in-app")).toHaveCount(1);
       await expect(app.getByTestId("store-badges")).toHaveCount(0);
       await app.close();
     }
+
+    // تطبيق أندرويد بلا ?source=app (فُتح من إشعار أو رابط أو جلسة جديدة؛ ملاحظة المالك 2026-12-06):
+    // يُعرف بعرض «standalone»، أو بالفتح من تطبيق أندرويد (android-app://). والمتصفح العادي تبقى فيه.
+    const standalone = await context.newPage();
+    await standalone.addInitScript(() => {
+      const real = window.matchMedia.bind(window);
+      window.matchMedia = (q: string) =>
+        q.includes("display-mode: standalone")
+          ? ({ ...real(q), matches: true, media: q } as MediaQueryList)
+          : real(q);
+    });
+    await standalone.goto("/about");
+    await expect(standalone.locator("footer")).toBeVisible();
+    await expect(standalone.getByTestId("store-badges-in-app")).toHaveCount(1);
+    await expect(standalone.getByTestId("store-badges")).toHaveCount(0);
+    await standalone.screenshot({
+      path: "test-results/store-badges-in-app.png",
+      fullPage: true,
+    });
+    await standalone.close();
+    // المتصفح يُسقط مرجع android-app:// من الطلب، فيُحاكى في الصفحة كما يضعه تطبيق أندرويد (للصفحة الأولى فقط).
+    const fromApp = await context.newPage();
+    await fromApp.addInitScript(() => {
+      if (sessionStorage.getItem("test:first")) return;
+      sessionStorage.setItem("test:first", "1");
+      Object.defineProperty(document, "referrer", {
+        get: () => "android-app://com.jdatna.app/",
+      });
+    });
+    await fromApp.goto("/about");
+    await expect(fromApp.getByTestId("store-badges-in-app")).toHaveCount(1);
+    await fromApp.goto("/about");
+    await expect(fromApp.locator("footer")).toBeVisible();
+    await expect(fromApp.getByTestId("store-badges-in-app")).toHaveCount(1);
+    await expect(fromApp.getByTestId("store-badges")).toHaveCount(0);
+    await fromApp.close();
+    const browserPage = await context.newPage();
+    await browserPage.goto("/about");
+    await expect(browserPage.getByTestId("store-badges")).toBeVisible();
+    await browserPage.close();
     await context.close();
   });
 });
