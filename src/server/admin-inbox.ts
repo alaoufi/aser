@@ -178,6 +178,8 @@ const listQuery = z
     source: z.enum([...INBOX_SOURCES, "all"]).default("all"),
     direction: z.enum(["in", "out", "all"]).default("all"),
     before: z.iso.datetime({ offset: true }).optional(),
+    // آخر صف في الصفحة السابقة: غير معالَج أم معالَج (الترتيب بالاثنين، فالمؤشر بهما).
+    beforeOpen: z.enum(["true", "false"]).optional(),
   })
   .strict();
 
@@ -202,10 +204,14 @@ export type InboxRow = {
   partyName: string | null;
 };
 
-/** القائمة: غير المعالَج أولًا (الأحدث فالأقدم)، ثم المعالَج بالأحدث. 50 في الصفحة. */
+/**
+ * القائمة: غير المعالَج أولًا (الأحدث فالأقدم)، ثم المعالَج بالأحدث. 50 في الصفحة. «الأقدم» بمؤشر آخر صف
+ * (before + beforeOpen): كان بالتاريخ وحده، فإذا زاد غير المعالَج على 50 لم يظهر المعالَج الأحدث منه (9.18.4.7).
+ */
 export async function adminInbox(user: SessionUser, input: unknown) {
   guard(user);
-  const { status, source, direction, before } = listQuery.parse(input);
+  const { status, source, direction, before, beforeOpen } =
+    listQuery.parse(input);
   const rows = (
     await db().query<InboxRow>(
       `SELECT i.id,i.source,i.title,i.body,i.url,i.repeats,i.created_at AS "createdAt",i.updated_at AS "updatedAt",
@@ -222,10 +228,19 @@ export async function adminInbox(user: SessionUser, input: unknown) {
          AND ($3='archived')=(i.archived_at IS NOT NULL)
          AND ($3::text IN ('all','archived') OR ($3='open')=(i.handled_at IS NULL))
          AND ($4::text='all' OR i.source=$4)
-         AND ($5::timestamptz IS NULL OR i.updated_at<$5)
+         AND ($5::timestamptz IS NULL OR CASE WHEN $7::boolean
+               THEN (i.handled_at IS NULL AND i.updated_at<$5) OR i.handled_at IS NOT NULL
+               ELSE i.handled_at IS NOT NULL AND i.updated_at<$5 END)
          AND ($6::text='all' OR i.direction=$6)
        ORDER BY (i.handled_at IS NULL) DESC,i.updated_at DESC LIMIT 51`,
-      [...visibleParams(user), status, source, before ?? null, direction],
+      [
+        ...visibleParams(user),
+        status,
+        source,
+        before ?? null,
+        direction,
+        beforeOpen !== "false",
+      ],
     )
   ).rows;
   return {

@@ -2,6 +2,30 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
+/** كل صفحات الصندوق (ملفات الاختبار تعمل معًا على القاعدة نفسها، فقد تزيد الصفوف على صفحة). */
+async function allRows(
+  inbox: typeof import("../src/server/admin-inbox"),
+  user: unknown,
+  input: Record<string, string>,
+) {
+  type Row = Awaited<ReturnType<typeof inbox.adminInbox>>["rows"][number];
+  const rows: Row[] = [];
+  for (;;) {
+    const last = rows.at(-1);
+    const page = await inbox.adminInbox(user as never, {
+      ...input,
+      ...(last
+        ? {
+            before: new Date(last.updatedAt).toISOString(),
+            beforeOpen: String(!last.handledAt),
+          }
+        : {}),
+    });
+    rows.push(...page.rows);
+    if (!page.more) return rows;
+  }
+}
+
 test(
   "isolated admin inbox: كل إشعار إداري يُحفظ مرة بمصدره، وغير المعالَج أولًا، ومن اطّلع ومن عالج، وكل عضو يرى ما يخصه",
   { skip: process.env.JDATNA_TEST_DB !== "true" },
@@ -72,7 +96,7 @@ test(
         title: `أمن ${mark}`,
         url: "https://evil.example",
       });
-      const all = mine((await inbox.adminInbox(admin, {})).rows);
+      const all = mine(await allRows(inbox, admin, {}));
       assert.equal(all.length, 4);
       const ticket = all.find((r) => r.source === "support");
       assert.ok(ticket);
@@ -81,13 +105,13 @@ test(
       assert.equal(all.find((r) => r.source === "security")?.url, "/admin");
       // مشرف الرسائل يرى رسائل المستخدمين وما هو لكل الإدارة فقط، والعضو العادي لا يدخل.
       assert.deepEqual(
-        mine((await inbox.adminInbox(support, {})).rows)
+        mine(await allRows(inbox, support, {}))
           .map((r) => r.source)
           .sort(),
         ["sms", "support"],
       );
       assert.deepEqual(
-        mine((await inbox.adminInbox(other, {})).rows).map((r) => r.source),
+        mine(await allRows(inbox, other, {})).map((r) => r.source),
         ["sms"],
       );
       await assert.rejects(inbox.adminInbox(member, {}), { status: 403 });
@@ -98,14 +122,14 @@ test(
       // الاطّلاع يسجّل أول من فتح، ولا يتغيّر بفتح عضو آخر.
       await inbox.actOnInbox(support, ticket.id, { action: "seen" });
       await inbox.actOnInbox(admin, ticket.id, { action: "seen" });
-      let row = mine((await inbox.adminInbox(admin, {})).rows).find(
+      let row = mine(await allRows(inbox, admin, {})).find(
         (r) => r.id === ticket.id,
       );
       assert.equal(row?.seenBy, support.name);
       assert.equal(row?.handledAt, null);
       // الرد من مكانه يعالجه تلقائيًا بمن ردّ، فينزل تحت غير المعالَج.
       await inbox.handleAdminAlert(tag, support, "ردّ على الرسالة");
-      const ordered = mine((await inbox.adminInbox(admin, {})).rows);
+      const ordered = mine(await allRows(inbox, admin, {}));
       assert.equal(ordered.at(-1)?.id, ticket.id);
       assert.ok(ordered.slice(0, -1).every((r) => !r.handledAt));
       row = ordered.at(-1);
@@ -119,7 +143,7 @@ test(
         tag,
       });
       assert.equal(
-        mine((await inbox.adminInbox(admin, { status: "open" })).rows).filter(
+        mine(await allRows(inbox, admin, { status: "open" })).filter(
           (r) => r.source === "support",
         ).length,
         1,
@@ -131,14 +155,14 @@ test(
         action: "handled",
         note: "تواصلنا مع المزود",
       });
-      row = mine(
-        (await inbox.adminInbox(admin, { status: "handled" })).rows,
-      ).find((r) => r.id === sms.id);
+      row = mine(await allRows(inbox, admin, { status: "handled" })).find(
+        (r) => r.id === sms.id,
+      );
       assert.equal(row?.handledBy, other.name);
       assert.equal(row?.seenBy, other.name);
       await inbox.actOnInbox(admin, sms.id, { action: "reopen" });
       assert.ok(
-        mine((await inbox.adminInbox(admin, { status: "open" })).rows).some(
+        mine(await allRows(inbox, admin, { status: "open" })).some(
           (r) => r.id === sms.id,
         ),
       );
@@ -151,9 +175,13 @@ test(
         ).rows.map((r) => r.action),
         ["inbox.handled", "inbox.reopen"],
       );
-      const before = (await inbox.inboxCount(support)).open;
+      // (ملفات اختبار أخرى تكتب في الصندوق معًا، فيُتحقق من الصف نفسه لا من العدد الكلي.)
       await inbox.actOnInbox(support, sms.id, { action: "handled" });
-      assert.equal((await inbox.inboxCount(support)).open, before - 1);
+      assert.ok(
+        !mine(await allRows(inbox, support, { status: "open" })).some(
+          (r) => r.id === sms.id,
+        ),
+      );
 
       // جرس العضو: غير المقروء أولًا ولو كان أقدم.
       await saveNotification(member.id, {

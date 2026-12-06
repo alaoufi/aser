@@ -5,6 +5,31 @@ import { readFileSync } from "node:fs";
 
 const skip = process.env.JDATNA_TEST_DB !== "true";
 
+/** كل صفحات صندوق الإدارة (الاختبارات تشارك القاعدة، فقد تزيد الصفوف على صفحة). */
+async function allInbox<
+  T extends { updatedAt: string; handledAt: string | null },
+>(
+  inbox: typeof import("../src/server/admin-inbox"),
+  user: unknown,
+  input: Record<string, string>,
+) {
+  const rows: T[] = [];
+  for (;;) {
+    const last = rows.at(-1);
+    const page = (await inbox.adminInbox(user as never, {
+      ...input,
+      ...(last
+        ? {
+            before: new Date(last.updatedAt).toISOString(),
+            beforeOpen: String(!last.handledAt),
+          }
+        : {}),
+    })) as unknown as { rows: T[]; more: boolean };
+    rows.push(...page.rows);
+    if (!page.more) return rows;
+  }
+}
+
 test(
   "isolated admin inbox backfill (093): إشعارات الإدارة السابقة تُنقل مرة واحدة بحالتها الفعلية",
   { skip },
@@ -262,6 +287,62 @@ test(
 );
 
 test(
+  "isolated admin inbox paging: «الأقدم» لا يُسقط المعالَج الأحدث إذا زاد غير المعالَج على صفحة",
+  { skip },
+  async () => {
+    const { db } = await import("../src/server/db");
+    const inbox = await import("../src/server/admin-inbox");
+    const pool = db();
+    const mark = randomUUID().slice(0, 8);
+    const admin = {
+      id: randomUUID(),
+      name: "مدير الصفحات",
+      phone: "+9665" + String(Math.floor(Math.random() * 1e8)).padStart(8, "0"),
+      role: "admin" as const,
+      permissions: [] as string[],
+    };
+    try {
+      await pool.query(
+        "INSERT INTO jdatna.users(id,name,phone,role,phone_verified_at,permissions) VALUES($1,$2,$3,$4,now(),$5)",
+        [admin.id, admin.name, admin.phone, admin.role, admin.permissions],
+      );
+      // 60 غير معالَج أقدم، وواحد معالَج أحدث منها كلها.
+      await pool.query(
+        `INSERT INTO jdatna.admin_inbox(id,source,perm,title,url,created_at,updated_at)
+         SELECT gen_random_uuid(),'suggestions',NULL,$1||' '||g,'/admin',now()-make_interval(days=>g),now()-make_interval(days=>g)
+         FROM generate_series(1,60) g`,
+        [`مفتوح ${mark}`],
+      );
+      await pool.query(
+        `INSERT INTO jdatna.admin_inbox(id,source,perm,title,url,handled_at,handled_by)
+         VALUES(gen_random_uuid(),'suggestions',NULL,$1,'/admin',now(),$2)`,
+        [`معالَج ${mark}`, admin.id],
+      );
+      const rows = (
+        await allInbox<{
+          id: string;
+          title: string;
+          updatedAt: string;
+          handledAt: string | null;
+        }>(inbox, admin, {})
+      ).filter((r) => r.title.includes(mark));
+      assert.equal(rows.length, 61, "كل الصفوف تظهر عبر الصفحات");
+      assert.equal(new Set(rows.map((r) => r.id)).size, 61, "بلا تكرار");
+      assert.ok(rows.some((r) => r.title === `معالَج ${mark}`));
+      assert.ok(
+        rows.findIndex((r) => r.handledAt) === 60,
+        "المعالَج بعد كل غير المعالَج",
+      );
+    } finally {
+      await pool.query("DELETE FROM jdatna.admin_inbox WHERE title LIKE $1", [
+        `%${mark}%`,
+      ]);
+      await pool.query("DELETE FROM jdatna.users WHERE id=$1", [admin.id]);
+    }
+  },
+);
+
+test(
   "isolated admin inbox archive: الأرشفة تُخفي الإشعار من القائمة والعدد، وتكراره يعيده، ويُسجَّل في السجل",
   { skip },
   async () => {
@@ -290,17 +371,16 @@ test(
       });
       const mine = async (status: string) =>
         (
-          (await inbox.adminInbox(admin as never, { status })) as {
-            rows: {
-              id: string;
-              title: string;
-              archivedAt: string | null;
-              archivedBy: string | null;
-            }[];
-          }
-        ).rows.filter((r) => r.title.includes(mark));
+          await allInbox<{
+            id: string;
+            title: string;
+            updatedAt: string;
+            handledAt: string | null;
+            archivedAt: string | null;
+            archivedBy: string | null;
+          }>(inbox, admin, { status })
+        ).filter((r) => r.title.includes(mark));
       const [row] = await mine("all");
-      const before = (await inbox.inboxCount(admin as never)).open;
 
       await inbox.actOnInbox(admin as never, row.id, { action: "archive" });
       assert.equal((await mine("all")).length, 0, "المؤرشف لا يظهر في «الكل»");
@@ -308,7 +388,18 @@ test(
       const [archived] = await mine("archived");
       assert.ok(archived.archivedAt);
       assert.equal(archived.archivedBy, admin.name);
-      assert.equal((await inbox.inboxCount(admin as never)).open, before - 1);
+      // العدد يستثني المؤرشف: يطابق عدّ غير المعالَج غير المؤرشف مباشرة (ملفات أخرى تكتب معًا، فيُعاد حتى يستقر).
+      let same = false;
+      for (let i = 0; i < 5 && !same; i++) {
+        const counted = (await inbox.inboxCount(admin as never)).open;
+        const direct = (
+          await pool.query(
+            "SELECT count(*)::int AS n FROM jdatna.admin_inbox WHERE handled_at IS NULL AND archived_at IS NULL",
+          )
+        ).rows[0].n;
+        same = counted === direct;
+      }
+      assert.ok(same, "عدد «بانتظار المعالجة» لا يحسب المؤرشف");
 
       // تكرر الإشعار نفسه قبل معالجته: يرجع للقائمة.
       await inbox.recordAdminAlert("support", {
@@ -386,19 +477,18 @@ test(
       );
       const mine = async (direction: string) =>
         (
-          (await inbox.adminInbox(manager as never, { direction })) as {
-            rows: {
-              title: string;
-              body: string;
-              direction: string;
-              actorName: string | null;
-              partyName: string | null;
-              handledAt: string | null;
-              handledBy: string | null;
-              source: string;
-            }[];
-          }
-        ).rows.filter((r) =>
+          await allInbox<{
+            title: string;
+            body: string;
+            direction: string;
+            actorName: string | null;
+            partyName: string | null;
+            updatedAt: string;
+            handledAt: string | null;
+            handledBy: string | null;
+            source: string;
+          }>(inbox, manager, { direction })
+        ).filter((r) =>
           [r.title, r.body, r.partyName ?? ""].some((x) => x.includes(mark)),
         );
 
