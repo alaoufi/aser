@@ -443,3 +443,28 @@ export async function regionalProducers(
   ]);
   return { local, nationwide };
 }
+
+/** هل المنتج معروض؟ استعلام خفيف قبل شاشة التحميل، لتبقى الصفحة غير الموجودة 404. */
+export async function productExists(id: string) {
+  if (!databaseConfigured() || !/^[a-f0-9-]{36}$/i.test(id)) return false;
+  return Boolean(
+    (
+      await db().query(
+        "SELECT 1 FROM jdatna.products x JOIN jdatna.producer_profiles p ON p.id=x.producer_id WHERE x.id=$1 AND x.visible=true AND x.deleted_at IS NULL AND p.status='approved'",
+        [id],
+      )
+    ).rowCount,
+  );
+}
+/** هل الأسرة معروضة؟ استعلام خفيف قبل شاشة التحميل، لتبقى الصفحة غير الموجودة 404. */
+export async function producerExists(slug: string) {
+  if (!databaseConfigured()) return false;
+  return Boolean(
+    (
+      await db().query(
+        "SELECT 1 FROM jdatna.producer_profiles WHERE slug=$1 AND status='approved'",
+        [slug],
+      )
+    ).rowCount,
+  );
+}
