@@ -756,14 +756,6 @@ export function OrderRequestForm({
                 </small>
               </label>
             )}
-            {outside && (
-              <p className={s.error} role="alert" data-testid="order-outside">
-                {tx("order.outsideCoverage", {
-                  product: productName,
-                  family: producerName ?? "",
-                })}
-              </p>
-            )}
             {method === "delivery" && (
               <LocationInput
                 name="deliveryLocation"
@@ -781,17 +773,26 @@ export function OrderRequestForm({
                 defaultValue={initialDraft?.notes}
               />
             </label>
-            <button
-              className={s.button}
-              disabled={
-                busy ||
-                !session.ready ||
-                outside ||
-                Boolean(offerId && (!offerReady || !selectedOffer))
-              }
-            >
-              مراجعة الطلب قبل الإرسال
-            </button>
+            {/* خارج مناطق الأسرة: اعتذار بدل زر الطلب (قرار المالك 2026-12-07). */}
+            {outside ? (
+              <p className={s.error} role="alert" data-testid="order-outside">
+                {tx("order.areaApology", {
+                  product: productName,
+                  family: producerName ?? "",
+                })}
+              </p>
+            ) : (
+              <button
+                className={s.button}
+                disabled={
+                  busy ||
+                  !session.ready ||
+                  Boolean(offerId && (!offerReady || !selectedOffer))
+                }
+              >
+                مراجعة الطلب قبل الإرسال
+              </button>
+            )}
           </form>
         </>
       )}

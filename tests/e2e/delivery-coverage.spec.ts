@@ -117,12 +117,13 @@ test.describe("delivery coverage on the product page", () => {
     await area.selectOption("other");
     const apology = form.getByTestId("order-outside");
     await expect(apology).toHaveText(
-      `نعتذر، منطقة توزيع منتج «${productName}» لا تشمل منطقتك، فلا يوجد توصيل لمنطقتك. شكرًا لثقتك بنا — ${familyName}`,
+      "نعتذر، التوصيل لا يتوافق مع منطقتك.. شكرًا لثقتك",
     );
+    // الاعتذار بدل زر الطلب.
     const review = form.getByRole("button", {
       name: "مراجعة الطلب قبل الإرسال",
     });
-    await expect(review).toBeDisabled();
+    await expect(review).toHaveCount(0);
     await apology.scrollIntoViewIfNeeded();
     await page.screenshot({
       path: info.outputPath("coverage-outside.png"),
