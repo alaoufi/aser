@@ -173,17 +173,34 @@ test.describe("delivery coverage on the product page", () => {
         ? route.fulfill({ status: 201, json: { id: conversation } })
         : route.fallback(),
     );
+    let sentMessage: { body?: string } | undefined;
+    await page.route(`**/api/conversations/${conversation}`, (route) => {
+      if (route.request().method() === "POST") {
+        sentMessage = route.request().postDataJSON();
+        return route.fulfill({
+          status: 201,
+          json: {
+            id: randomUUID(),
+            body: sentMessage?.body,
+            mine: true,
+            createdAt: new Date().toISOString(),
+          },
+        });
+      }
+      return route.fallback();
+    });
     await page.goto(`/products/${productId}`);
     const form = page.getByRole("region", { name: "طلب المنتج" });
     await form.getByRole("combobox", { name: "منطقتك" }).selectOption("other");
+    await form.getByLabel("موقع التوصيل", { exact: true }).fill("حي العزيزية");
     await form
       .getByRole("button", { name: "بإمكانك مراسلة الأسرة لإمكانية التوصيل" })
       .click();
     await expect(page).toHaveURL(/\/messages\?c=/);
-    const url = new URL(page.url());
-    expect(url.searchParams.get("c")).toBe(conversation);
-    expect(url.searchParams.get("text")).toBe(
-      `أنا في منطقة ...، هل يمكن توصيل طلب «${productName}»؟`,
+    expect(new URL(page.url()).searchParams.get("c")).toBe(conversation);
+    // الرسالة أُرسلت للأسرة فعلًا، بموقع العميل المكتوب.
+    expect(sentMessage?.body).toBe(
+      `السلام عليكم، أنا في منطقة حي العزيزية، هل يمكن توصيل طلب «${productName}»؟`,
     );
   });
 });

@@ -788,7 +788,17 @@ export function OrderRequestForm({
                     producerSlug={producerSlug}
                     className={s.buttonSecondary}
                     label={tx("order.areaChat")}
-                    text={tx("order.areaChatText", { product: productName })}
+                    // الرسالة بموقع العميل المكتوب إن وُجد؛ تُرسل فور فتح المحادثة.
+                    text={(button) => {
+                      const where = (
+                        button.form?.elements.namedItem("deliveryLocation") as
+                          HTMLInputElement | HTMLTextAreaElement | null
+                      )?.value.trim();
+                      return tx("order.areaChatText", {
+                        product: productName,
+                        area: where || tx("order.areaChatUnknown"),
+                      });
+                    }}
                   />
                 )}
               </div>

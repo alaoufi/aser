@@ -178,9 +178,7 @@ export function MessageAlert() {
           </svg>
         </span>
         <h2 id="message-alert-title">
-          {(data?.total ?? 0) > 1
-            ? `لديك ${data?.total} رسائل جديدة`
-            : "لديك رسالة جديدة"}
+          <T k="msgAlert.title" vars={{ count: data?.total ?? 0 }} />
         </h2>
       </div>
       <ul className="order-alert-list">

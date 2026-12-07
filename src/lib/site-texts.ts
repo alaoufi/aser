@@ -53,7 +53,10 @@ export const siteTextDefaults = {
   "order.chooseArea": "اختر منطقتك من مناطق توصيل الأسرة لإكمال الطلب.",
   "order.areaApology": "نعتذر، التوصيل لا يتوافق مع منطقتك.. شكرًا لثقتك",
   "order.areaChat": "بإمكانك مراسلة الأسرة لإمكانية التوصيل",
-  "order.areaChatText": "أنا في منطقة ...، هل يمكن توصيل طلب «{product}»؟",
+  "order.areaChatText":
+    "السلام عليكم، أنا في منطقة {area}، هل يمكن توصيل طلب «{product}»؟",
+  "order.areaChatUnknown": "غير موجودة في مناطق التوصيل",
+  "msgAlert.title": "لديك رسالة في المحادثات ({count})",
   "order.outsideCoverage":
     "نعتذر، منطقة توزيع منتج «{product}» لا تشمل منطقتك، فلا يوجد توصيل لمنطقتك. شكرًا لثقتك بنا — {family}",
   "rating.prompt": "رأيك مهم؟",
@@ -2531,6 +2534,10 @@ export const siteTextLabels: Record<
   "c.share.t2": ["زر المشاركة", "(يُنسخ الرابط)"],
   "c.msgAlert.t1": ["تنبيه الرسائل", "المحادثات"],
   "c.msgAlert.t2": ["تنبيه الرسائل", "لاحقًا"],
+  "msgAlert.title": [
+    "تنبيه الرسائل",
+    "عنوان التنبيه ({count} عدد الرسائل الجديدة)",
+  ],
   "c.verified.t1": ["متجر موثّق", "متجر موثّق"],
   "c.visits.t1": ["المشاهدات", "(ظاهر للإدارة فقط)"],
   "c.report.t1": ["البلاغات", "ساعدنا نحافظ على مساحة آمنة"],
@@ -2749,7 +2756,11 @@ export const siteTextLabels: Record<
   "order.areaChat": ["التوصيل والشحن", "زر مراسلة الأسرة تحت اعتذار التوصيل"],
   "order.areaChatText": [
     "التوصيل والشحن",
-    "الرسالة المقترحة في المحادثة ({product} المنتج)",
+    "الرسالة المرسلة للأسرة من اعتذار التوصيل ({area} موقع العميل، {product} المنتج)",
+  ],
+  "order.areaChatUnknown": [
+    "التوصيل والشحن",
+    "بدل المنطقة إن لم يكتب العميل موقعه",
   ],
   "order.outsideCoverage": [
     "التوصيل والشحن",

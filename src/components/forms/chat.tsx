@@ -1132,8 +1132,8 @@ export function ChatButton({
   className = "button",
 }: {
   producerSlug: string;
-  /** رسالة مقترحة تُكتب في خانة المحادثة (لا تُرسل تلقائيًا). */
-  text?: string;
+  /** رسالة تُرسل للأسرة فور فتح المحادثة، ثم يكمل العميل النقاش (قرار المالك 2026-12-07). */
+  text?: string | ((button: HTMLButtonElement) => string);
   label?: string;
   className?: string;
 }) {
@@ -1171,7 +1171,12 @@ export function ChatButton({
         type="button"
         className={className}
         disabled={busy}
-        onClick={async () => {
+        onClick={async (event) => {
+          const body = (
+            typeof text === "function" ? text(event.currentTarget) : text
+          )
+            ?.trim()
+            .slice(0, 1000);
           setBusy(true);
           setError("");
           try {
@@ -1179,10 +1184,12 @@ export function ChatButton({
               method: "POST",
               body: JSON.stringify({ producer: producerSlug }),
             });
-            router.push(
-              `/messages?c=${encodeURIComponent(d.id)}` +
-                (text ? `&text=${encodeURIComponent(text)}` : ""),
-            );
+            if (body)
+              await api(`/api/conversations/${encodeURIComponent(d.id)}`, {
+                method: "POST",
+                body: JSON.stringify({ body }),
+              });
+            router.push(`/messages?c=${encodeURIComponent(d.id)}`);
           } catch (e) {
             setError((e as Error).message);
             setBusy(false);
