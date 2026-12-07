@@ -610,7 +610,7 @@ export async function reviewCourier(
         409,
         await alreadyApproved(
           client,
-          "سبق اعتماد هذا المندوب",
+          "approval.already.courier",
           `SELECT u.name,COALESCE(k.approved_at,k.updated_at) AS at FROM jdatna.courier_profiles k LEFT JOIN jdatna.users u ON u.id=k.reviewer_id WHERE k.id=$1`,
           courier.id,
         ),
@@ -642,7 +642,7 @@ export async function reviewCourier(
   await handleAdminAlert(
     courierApprovalTag(id),
     user,
-    decisionNote(value.decision),
+    await decisionNote(value.decision),
   );
   if (result.congratulate) {
     void notifyFromAdmin(

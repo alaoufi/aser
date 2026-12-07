@@ -311,9 +311,7 @@ export function ProfileForm({
         });
       await load();
       if (coverageError)
-        setError(
-          `سُجّلت أسرتك، وتعذّر حفظ مناطق التوصيل: ${coverageError}. أضفها من «نطاق التغطية» في لوحة الأسرة.`,
-        );
+        setError(txb("reg.coverage.saveError", { error: coverageError }));
       setSuccess(
         (registration || !profile || profile.status === "pending") && later
           ? tx("pledge.success")

@@ -232,23 +232,20 @@ export async function saveProducerCategories(
   });
 }
 /** ملاحظة القرار في صندوق الإدارة. */
-export function decisionNote(decision: string) {
-  return (
-    (
-      {
-        approved: "اعتُمد",
-        complete: "اعتُمد (مكتمل الشروط)",
-        exempt: "اعتُمد (مستثنى من الشروط)",
-        rejected: "رُفض",
-        suspended: "أُوقف",
-      } as Record<string, string>
-    )[decision] ?? "عولج"
-  );
+export async function decisionNote(decision: string) {
+  const keys = {
+    approved: "approval.note.approved",
+    complete: "approval.note.complete",
+    exempt: "approval.note.exempt",
+    rejected: "approval.note.rejected",
+    suspended: "approval.note.suspended",
+  } as const;
+  return msg(keys[decision as keyof typeof keys] ?? "approval.note.other");
 }
 /** «سبق اعتماد… — بواسطة فلان — التاريخ» لمن يحاول الاعتماد ثانية. */
 export async function alreadyApproved(
   client: PoolClient,
-  lead: string,
+  lead: "approval.already.family" | "approval.already.courier",
   sql: string,
   id: string,
 ) {
@@ -261,7 +258,11 @@ export async function alreadyApproved(
         timeStyle: "short",
       }).format(new Date(last.at))
     : "";
-  return [lead, last?.name ? `بواسطة ${last.name}` : "", when]
+  return [
+    await msg(lead),
+    last?.name ? await msg("approval.already.by", { name: last.name }) : "",
+    when,
+  ]
     .filter(Boolean)
     .join(" — ");
 }
@@ -1006,7 +1007,7 @@ export async function reviewProducer(
         409,
         await alreadyApproved(
           client,
-          "سبق اعتماد هذه الأسرة",
+          "approval.already.family",
           `SELECT u.name,v.created_at AS at FROM jdatna.producer_verifications v LEFT JOIN jdatna.users u ON u.id=v.reviewer_id
             WHERE v.producer_id=$1 AND v.decision='approved' ORDER BY v.created_at DESC LIMIT 1`,
           id,
@@ -1082,7 +1083,7 @@ export async function reviewProducer(
   await handleAdminAlert(
     familyApprovalTag(id),
     user,
-    decisionNote(value.decision),
+    await decisionNote(value.decision),
   );
   // مباركة الاعتماد للأسرة (نصها من «نصوص الموقع»)، وتظهر كذلك أعلى لوحتها.
   if (result.congratulate) {
