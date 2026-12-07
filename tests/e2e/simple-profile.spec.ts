@@ -415,3 +415,143 @@ test("registering without a document needs the 15-day pledge, and the family wai
     page.getByText(/تعهدت بتقديم المستندات الرسمية لممارسة النشاط قبل/),
   ).toHaveCount(0);
 });
+
+// قرار المالك 2026-12-07: مناطق التوصيل في التسجيل: المنطقة والمدينة، وأكثر من حي وأكثر من مركز.
+test("registration with delivery picks several neighborhoods and centers and saves them with the profile", async ({
+  page,
+}) => {
+  let profile: any = null,
+    coverage: any;
+  await page.route("**/api/session", (r) =>
+    r.fulfill({
+      json: {
+        user: profile ? { ...user, role: "producer" } : user,
+        registrationOpen: true,
+      },
+    }),
+  );
+  await page.route("**/api/producer/status", (r) =>
+    r.fulfill({ json: { state: null } }),
+  );
+  await page.route("**/api/producer/profile", async (r) => {
+    if (r.request().method() === "POST") {
+      profile = {
+        ...r.request().postDataJSON(),
+        id: "00000000-0000-4000-8000-000000000010",
+        categoryIds: ["12"],
+        pickup: false,
+        delivery: true,
+        status: "pending",
+      };
+      return r.fulfill({ json: { id: profile.id, status: "pending" } });
+    }
+    return r.fulfill({
+      json: {
+        profile,
+        categories: [
+          { id: "12", name: "منتجات غذائية أخرى", slug: "general", icon: "✦" },
+        ],
+        cities: [city],
+      },
+    });
+  });
+  await page.route("**/api/producer/availability", (r) =>
+    r.fulfill({ json: { day: "2026-12-07", notCookingToday: false } }),
+  );
+  const node = (
+    id: string,
+    kind: string,
+    name: string,
+    parentId: string | null,
+  ) => ({
+    id,
+    kind,
+    name,
+    parentId,
+    regionId: "riyadh",
+    cityId: kind === "city" ? "city-test" : null,
+    legacy: false,
+    label: name,
+  });
+  await page.route("**/api/coverage", (r) =>
+    r.fulfill({
+      json: {
+        nodes: [
+          node("region:riyadh", "region", "منطقة الرياض", null),
+          node("gov:riyadh", "governorate", "محافظة الرياض", "region:riyadh"),
+          node("city:city-test", "city", "الرياض", "gov:riyadh"),
+          node("n1", "neighborhood", "حي النرجس", "city:city-test"),
+          node("n2", "neighborhood", "حي الياسمين", "city:city-test"),
+          node("n3", "neighborhood", "حي الملقا", "city:city-test"),
+          node("c1", "center", "مركز بنبان", "city:city-test"),
+          node("c2", "center", "مركز العمارية", "city:city-test"),
+        ],
+      },
+    }),
+  );
+  await page.route("**/api/producer/coverage", (r) => {
+    if (r.request().method() === "PUT") coverage = r.request().postDataJSON();
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.goto("/register");
+  await page
+    .getByLabel("الاسم التجاري المعلن", { exact: true })
+    .fill("مطبخ أم سارة");
+  await page.getByLabel("رقم الهوية", { exact: true }).fill("1234567890");
+  await page
+    .getByRole("combobox", { name: "المنطقة", exact: true })
+    .first()
+    .selectOption("riyadh");
+  await page
+    .getByRole("combobox", { name: "المدينة", exact: true })
+    .first()
+    .selectOption(city.id);
+  await page.getByRole("checkbox", { name: "منتجات غذائية أخرى" }).check();
+  // بلا توصيل لا تظهر المناطق.
+  const box = page.getByTestId("register-coverage");
+  await expect(box).toHaveCount(0);
+  await page.getByRole("checkbox", { name: "توصيل (لموقع العميل)" }).check();
+  await page
+    .getByRole("checkbox", { name: "تسليم مباشر (يستلم العميل من موقعك)" })
+    .uncheck();
+  await expect(box).toBeVisible();
+  await box
+    .getByRole("combobox", { name: "المنطقة", exact: true })
+    .selectOption("region:riyadh");
+  await box
+    .getByRole("combobox", { name: "المحافظة" })
+    .selectOption("gov:riyadh");
+  await box
+    .getByRole("combobox", { name: "المدينة", exact: true })
+    .selectOption("city:city-test");
+  // أكثر من حي وأكثر من مركز.
+  for (const name of [
+    "حي النرجس",
+    "حي الياسمين",
+    "مركز بنبان",
+    "مركز العمارية",
+  ])
+    await box.getByRole("checkbox", { name }).check();
+  await box.getByRole("button", { name: "أضف المختارة (4)" }).click();
+  for (const name of [
+    "حي النرجس",
+    "حي الياسمين",
+    "مركز بنبان",
+    "مركز العمارية",
+  ])
+    await expect(
+      box.getByRole("button", { name: `إزالة ${name}` }),
+    ).toBeVisible();
+  await box.scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: test.info().outputPath("register-coverage.png"),
+  });
+  await page.getByRole("radio", { name: "أحتاج مهلة" }).check();
+  await page
+    .getByRole("button", { name: "حفظ وإرسال للمراجعة", exact: true })
+    .click();
+  await expect.poll(() => coverage?.areas?.length).toBe(4);
+  expect(
+    coverage.areas.map((a: { nodeId: string }) => a.nodeId).sort(),
+  ).toEqual(["c1", "c2", "n1", "n2"]);
+});

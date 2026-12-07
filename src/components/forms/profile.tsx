@@ -36,6 +36,12 @@ import {
 } from "./shared";
 import { FAMILY_STATUS_CHANGED, FamilyStatusBanner } from "./family-status";
 import { DeliveryScopeFields, readDeliveryScope } from "./delivery-scope";
+import { CoverageAreasEditor } from "./coverage";
+import type {
+  CoverageArea,
+  CoverageNode,
+  CustomCoverageArea,
+} from "@/server/coverage";
 type Profile = AdvancedProfile & {
   id?: string;
   deliveryScope?: "coverage" | "kingdom";
@@ -98,6 +104,19 @@ export function ProfileForm({
     // طريقة التسليم: موقع العمل مطلوب فقط مع التسليم المباشر (قرار المالك 2026-11-27).
     [pickupChosen, setPickupChosen] = useState<boolean | null>(null),
     [deliveryChosen, setDeliveryChosen] = useState<boolean | null>(null);
+  // مناطق التوصيل عند التسجيل: أكثر من حي وأكثر من مركز (قرار المالك 2026-12-07).
+  const [coverageNodes, setCoverageNodes] = useState<CoverageNode[] | null>(
+      null,
+    ),
+    [coverageAreas, setCoverageAreas] = useState<CoverageArea[]>([]),
+    [customCoverage, setCustomCoverage] = useState<CustomCoverageArea[]>([]);
+  const askCoverage = !profile && deliveryChosen === true;
+  useEffect(() => {
+    if (!askCoverage || coverageNodes) return;
+    api<{ nodes: CoverageNode[] }>("/api/coverage")
+      .then((d) => setCoverageNodes(d.nodes))
+      .catch(() => setCoverageNodes([]));
+  }, [askCoverage, coverageNodes]);
   // التعهد بالمستندات: للتسجيل الجديد أو لطلب ما زال بانتظار الاعتماد (قرار المالك 2026-11-26).
   const pledgeShown = !profile || profile.status === "pending";
   // التسجيل (قرار المالك 2026-11-29): «إرفاق مستندات» (الرخصة وتاريخ انتهائها إلزاميان) أو «أحتاج مهلة»
@@ -267,7 +286,34 @@ export function ProfileForm({
           pledge: later,
         }),
       });
+      // مناطق التوصيل المختارة عند التسجيل تُحفظ مع الملف.
+      let coverageError = "";
+      if (
+        askCoverage &&
+        readDeliveryScope(f).deliveryScope === "coverage" &&
+        (coverageAreas.length || customCoverage.length)
+      )
+        await api("/api/producer/coverage", {
+          method: "PUT",
+          body: JSON.stringify({
+            areas: coverageAreas,
+            customAreas: customCoverage.map(
+              ({ cityNodeId, center, neighborhood, fee }) => ({
+                cityNodeId,
+                center,
+                neighborhood,
+                fee,
+              }),
+            ),
+          }),
+        }).catch((e: Error) => {
+          coverageError = e.message;
+        });
       await load();
+      if (coverageError)
+        setError(
+          `سُجّلت أسرتك، وتعذّر حفظ مناطق التوصيل: ${coverageError}. أضفها من «نطاق التغطية» في لوحة الأسرة.`,
+        );
       setSuccess(
         (registration || !profile || profile.status === "pending") && later
           ? tx("pledge.success")
@@ -596,6 +642,23 @@ export function ProfileForm({
                   <small>
                     يمكنك تعديلها لاحقًا من لوحة الأسرة دون إعادة مراجعة.
                   </small>
+                </fieldset>
+              )}
+              {askCoverage && (
+                <fieldset data-testid="register-coverage">
+                  <legend>{txb("reg.coverage.legend")}</legend>
+                  <p className={s.muted}>{txb("reg.coverage.hint")}</p>
+                  {coverageNodes === null ? (
+                    <p role="status">{txb("reg.coverage.loading")}</p>
+                  ) : (
+                    <CoverageAreasEditor
+                      nodes={coverageNodes}
+                      areas={coverageAreas}
+                      setAreas={setCoverageAreas}
+                      customAreas={customCoverage}
+                      setCustomAreas={setCustomCoverage}
+                    />
+                  )}
                 </fieldset>
               )}
               <DeliveryScopeFields

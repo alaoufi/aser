@@ -305,6 +305,148 @@ function Picker({
     </>
   );
 }
+/**
+ * محرر مناطق التوصيل: المنطقة ثم المحافظة ثم المدينة، ويختار منها أكثر من حي وأكثر من مركز. يُستعمل في «نطاق التغطية»
+ * وفي تسجيل الأسرة (قرار المالك 2026-12-07).
+ */
+export function CoverageAreasEditor({
+  nodes,
+  areas,
+  setAreas,
+  customAreas,
+  setCustomAreas,
+}: {
+  nodes: CoverageNode[];
+  areas: CoverageArea[];
+  setAreas: React.Dispatch<React.SetStateAction<CoverageArea[]>>;
+  customAreas: CustomCoverageArea[];
+  setCustomAreas: React.Dispatch<React.SetStateAction<CustomCoverageArea[]>>;
+}) {
+  return (
+    <>
+      <Picker
+        nodes={nodes}
+        onCustom={(area) =>
+          setCustomAreas((old) =>
+            old.some(
+              (a) =>
+                a.cityNodeId === area.cityNodeId &&
+                (a.center || "").normalize("NFC").toLowerCase() ===
+                  (area.center || "").normalize("NFC").toLowerCase() &&
+                (a.neighborhood || "").normalize("NFC").toLowerCase() ===
+                  (area.neighborhood || "").normalize("NFC").toLowerCase(),
+            )
+              ? old
+              : [...old, area],
+          )
+        }
+        onPick={(id) =>
+          setAreas((a) =>
+            a.some((x) => x.nodeId === id)
+              ? a
+              : [...a, { nodeId: id, fee: null }],
+          )
+        }
+      />
+      {customAreas.map((area, index) => (
+        <fieldset
+          className={s.coverageArea}
+          key={JSON.stringify([
+            area.cityNodeId,
+            area.center,
+            area.neighborhood,
+          ])}
+        >
+          <legend>
+            {[
+              nodes.find((n) => n.id === area.cityNodeId)?.name ||
+                area.cityNodeId,
+              area.center,
+              area.neighborhood,
+            ]
+              .filter(Boolean)
+              .join(" / ")}
+          </legend>
+          <label className={s.field}>
+            رسوم التوصيل (ريال، اختيارية)
+            <input
+              type="number"
+              min="0"
+              max="99999999.99"
+              step="0.01"
+              value={area.fee ?? ""}
+              onChange={(e) =>
+                setCustomAreas((old) =>
+                  old.map((a, i) =>
+                    i === index
+                      ? {
+                          ...a,
+                          fee:
+                            e.target.value === ""
+                              ? null
+                              : Number(e.target.value),
+                        }
+                      : a,
+                  ),
+                )
+              }
+            />
+          </label>
+          <button
+            type="button"
+            className={s.button}
+            onClick={() =>
+              setCustomAreas((old) => old.filter((_, i) => i !== index))
+            }
+          >
+            إزالة {area.neighborhood || area.center}
+          </button>
+        </fieldset>
+      ))}
+      {areas.map((a, i) => (
+        <fieldset className={s.coverageArea} key={a.nodeId}>
+          <legend>
+            {nodes.find((n) => n.id === a.nodeId)?.label ?? a.nodeId}
+          </legend>
+          <label className={s.field}>
+            رسوم التوصيل (ريال، اختيارية)
+            <input
+              type="number"
+              min="0"
+              max="99999999.99"
+              step="0.01"
+              value={a.fee ?? ""}
+              onChange={(e) =>
+                setAreas((old) =>
+                  old.map((x, j) =>
+                    j === i
+                      ? {
+                          ...x,
+                          fee:
+                            e.target.value === ""
+                              ? null
+                              : Number(e.target.value),
+                        }
+                      : x,
+                  ),
+                )
+              }
+            />
+          </label>
+          <button
+            type="button"
+            className={s.button}
+            onClick={() =>
+              setAreas((old) => old.filter((x) => x.nodeId !== a.nodeId))
+            }
+          >
+            إزالة {nodes.find((n) => n.id === a.nodeId)?.name}
+          </button>
+        </fieldset>
+      ))}
+    </>
+  );
+}
 export function CoverageForm() {
   const session = useSession();
   const [nodes, setNodes] = useState<CoverageNode[]>([]),
@@ -375,126 +517,13 @@ export function CoverageForm() {
             إضافة أكثر من نطاق. رسوم التوصيل اختيارية والاتفاق النهائي مع الأسرة
             المنتجة خارج الموقع.
           </p>
-          <Picker
+          <CoverageAreasEditor
             nodes={nodes}
-            onCustom={(area) =>
-              setCustomAreas((old) =>
-                old.some(
-                  (a) =>
-                    a.cityNodeId === area.cityNodeId &&
-                    (a.center || "").normalize("NFC").toLowerCase() ===
-                      (area.center || "").normalize("NFC").toLowerCase() &&
-                    (a.neighborhood || "").normalize("NFC").toLowerCase() ===
-                      (area.neighborhood || "").normalize("NFC").toLowerCase(),
-                )
-                  ? old
-                  : [...old, area],
-              )
-            }
-            onPick={(id) =>
-              setAreas((a) =>
-                a.some((x) => x.nodeId === id)
-                  ? a
-                  : [...a, { nodeId: id, fee: null }],
-              )
-            }
+            areas={areas}
+            setAreas={setAreas}
+            customAreas={customAreas}
+            setCustomAreas={setCustomAreas}
           />
-          {customAreas.map((area, index) => (
-            <fieldset
-              className={s.coverageArea}
-              key={JSON.stringify([
-                area.cityNodeId,
-                area.center,
-                area.neighborhood,
-              ])}
-            >
-              <legend>
-                {[
-                  nodes.find((n) => n.id === area.cityNodeId)?.name ||
-                    area.cityNodeId,
-                  area.center,
-                  area.neighborhood,
-                ]
-                  .filter(Boolean)
-                  .join(" / ")}
-              </legend>
-              <label className={s.field}>
-                رسوم التوصيل (ريال، اختيارية)
-                <input
-                  type="number"
-                  min="0"
-                  max="99999999.99"
-                  step="0.01"
-                  value={area.fee ?? ""}
-                  onChange={(e) =>
-                    setCustomAreas((old) =>
-                      old.map((a, i) =>
-                        i === index
-                          ? {
-                              ...a,
-                              fee:
-                                e.target.value === ""
-                                  ? null
-                                  : Number(e.target.value),
-                            }
-                          : a,
-                      ),
-                    )
-                  }
-                />
-              </label>
-              <button
-                type="button"
-                className={s.button}
-                onClick={() =>
-                  setCustomAreas((old) => old.filter((_, i) => i !== index))
-                }
-              >
-                إزالة {area.neighborhood || area.center}
-              </button>
-            </fieldset>
-          ))}
-          {areas.map((a, i) => (
-            <fieldset className={s.coverageArea} key={a.nodeId}>
-              <legend>
-                {nodes.find((n) => n.id === a.nodeId)?.label ?? a.nodeId}
-              </legend>
-              <label className={s.field}>
-                رسوم التوصيل (ريال، اختيارية)
-                <input
-                  type="number"
-                  min="0"
-                  max="99999999.99"
-                  step="0.01"
-                  value={a.fee ?? ""}
-                  onChange={(e) =>
-                    setAreas((old) =>
-                      old.map((x, j) =>
-                        j === i
-                          ? {
-                              ...x,
-                              fee:
-                                e.target.value === ""
-                                  ? null
-                                  : Number(e.target.value),
-                            }
-                          : x,
-                      ),
-                    )
-                  }
-                />
-              </label>
-              <button
-                type="button"
-                className={s.button}
-                onClick={() =>
-                  setAreas((old) => old.filter((x) => x.nodeId !== a.nodeId))
-                }
-              >
-                إزالة {nodes.find((n) => n.id === a.nodeId)?.name}
-              </button>
-            </fieldset>
-          ))}
           {!!legacy.length && (
             <p>
               تغطية التوصيل السابقة محفوظة وتدار من ملف الأسرة المنتجة:{" "}

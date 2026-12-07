@@ -116,9 +116,14 @@ test.describe("delivery coverage on the product page", () => {
     await expect(area).toBeVisible();
     await area.selectOption("other");
     const apology = form.getByTestId("order-outside");
-    await expect(apology).toHaveText(
+    await expect(apology.locator("p")).toHaveText(
       "نعتذر، التوصيل لا يتوافق مع منطقتك.. شكرًا لثقتك",
     );
+    await expect(
+      apology.getByRole("button", {
+        name: "بإمكانك مراسلة الأسرة لإمكانية التوصيل",
+      }),
+    ).toBeVisible();
     // الاعتذار بدل زر الطلب.
     const review = form.getByRole("button", {
       name: "مراجعة الطلب قبل الإرسال",
@@ -144,5 +149,58 @@ test.describe("delivery coverage on the product page", () => {
       fulfillment: "delivery",
       deliveryArea: "city:" + city.id,
     });
+  });
+
+  test("outside the areas the customer can message the family with a suggested text", async ({
+    page,
+  }) => {
+    await page.route("**/api/session", (route) =>
+      route.fulfill({
+        json: {
+          user: {
+            id: randomUUID(),
+            name: "عميل اختبار",
+            phone: "+966500000001",
+            role: "customer",
+          },
+          registrationOpen: false,
+        },
+      }),
+    );
+    const conversation = randomUUID();
+    await page.route("**/api/conversations", (route) =>
+      route.request().method() === "POST"
+        ? route.fulfill({ status: 201, json: { id: conversation } })
+        : route.fallback(),
+    );
+    let sentMessage: { body?: string } | undefined;
+    await page.route(`**/api/conversations/${conversation}`, (route) => {
+      if (route.request().method() === "POST") {
+        sentMessage = route.request().postDataJSON();
+        return route.fulfill({
+          status: 201,
+          json: {
+            id: randomUUID(),
+            body: sentMessage?.body,
+            mine: true,
+            createdAt: new Date().toISOString(),
+          },
+        });
+      }
+      return route.fallback();
+    });
+    await page.goto(`/products/${productId}`);
+    const form = page.getByRole("region", { name: "طلب المنتج" });
+    await form.getByRole("combobox", { name: "منطقتك" }).selectOption("other");
+    await form.getByLabel("موقع التوصيل", { exact: true }).fill("حي العزيزية");
+    await form
+      .getByRole("button", { name: "بإمكانك مراسلة الأسرة لإمكانية التوصيل" })
+      .click();
+    await expect(page).toHaveURL(/\/messages\?c=/);
+    expect(new URL(page.url()).searchParams.get("c")).toBe(conversation);
+    // الرسالة أُرسلت للأسرة فعلًا، بموقع العميل المكتوب.
+    expect(sentMessage?.body).toBe(
+      `السلام عليكم، أنا في منطقة حي العزيزية، هل يمكن توصيل طلب «${productName}»؟`,
+    );
   });
 });
