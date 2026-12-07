@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { T } from "@/components/site-texts";
 import { productStatusLabels } from "@/lib/site-texts";
 import { AdSlot } from "@/components/public/ad-slot";
@@ -11,6 +12,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { FamilyTableLink } from "@/components/public/family-table-link";
 import { getProducer, getProduct } from "@/server/catalog";
+import { coverageNames, deliveryCoverage } from "@/server/delivery-coverage";
 import { phoneNumber, priceLabel, safeMediaUrl } from "@/components/public/ui";
 import { JsonLd } from "@/components/public/json-ld";
 import { ShareButton } from "@/components/public/share-button";
@@ -18,12 +20,14 @@ import { ViewCount } from "@/components/public/visit-stats";
 import { shortLink } from "@/server/share";
 import { SITE_URL, absoluteUrl, excerpt, openGraph } from "@/lib/seo";
 export const dynamic = "force-dynamic";
+/** استعلام واحد للبيانات الوصفية والصفحة في الطلب نفسه. */
+const getProductOnce = cache(getProduct);
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const p = await getProduct((await params).id);
+  const p = await getProductOnce((await params).id);
   if (!p) return { title: "المنتج غير موجود", robots: { index: false } };
   // العنوان والوصف بما يبحث به الناس: اسم الطبق + «أكل بيت» + الأسرة والمدينة.
   const title = `${p.name} من ${p.producerName} في ${p.cityName}`;
@@ -58,16 +62,21 @@ export default async function ProductDetail({
   searchParams: Promise<{ offer?: string | string[] }>;
 }) {
   const [p, texts] = await Promise.all([
-    getProduct((await params).id),
+    getProductOnce((await params).id),
     getSiteTexts(),
   ]);
   if (!p) notFound();
   const offer = (await searchParams).offer;
   // وسائل تواصل الأسرة المنتجة المنشورة في صفحتها العامة فقط، لعرضها بعد إرسال الطلب.
-  const [family, share] = await Promise.all([
+  const [family, share, coverage] = await Promise.all([
     getProducer(p.producerSlug),
     shortLink("product", p.id),
+    p.delivery && p.deliveryScope !== "kingdom"
+      ? deliveryCoverage(p.producerId)
+      : null,
   ]);
+  // مناطق التوصيل بأسمائها في التفاصيل بدل «داخل نطاق التغطية» (قرار المالك 2026-12-07).
+  const areaNames = coverage ? coverageNames(coverage) : [];
   const familyPhone = family?.phone ? phoneNumber(family.phone) : null;
   const familyWhatsapp = family?.whatsapp ? phoneNumber(family.whatsapp) : null;
   const image = p.imageUrl && safeMediaUrl(p.imageUrl);
@@ -220,10 +229,14 @@ export default async function ProductDetail({
               <span>
                 {p.deliveryScope === "kingdom"
                   ? texts["delivery.kingdom"] || "شحن لجميع مناطق المملكة"
-                  : p.delivery
-                    ? texts["delivery.coverage"] ||
-                      "متاح بالتنسيق مع الأسرة المنتجة"
-                    : "غير متاح"}
+                  : !p.delivery
+                    ? "غير متاح"
+                    : areaNames.length
+                      ? (
+                          texts["delivery.areas"] || "التوصيل إلى: {areas}"
+                        ).replace("{areas}", areaNames.join("، "))
+                      : texts["delivery.coverage"] ||
+                        "متاح بالتنسيق مع الأسرة المنتجة"}
               </span>
             </p>
             <p>
@@ -298,6 +311,7 @@ export default async function ProductDetail({
             delivery: p.delivery,
             deliveryScope: p.deliveryScope,
           }}
+          deliveryAreas={coverage?.areas ?? []}
           offerId={Array.isArray(offer) ? "invalid" : offer}
           shipping={
             p.deliveryScope === "kingdom"

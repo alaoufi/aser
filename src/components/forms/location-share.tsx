@@ -2,7 +2,8 @@
 import { useMemo, useState } from "react";
 import { MapView } from "@/components/maps/map-view";
 import { useTx } from "@/components/site-texts";
-import type { LatLng } from "@/lib/geo";
+import { coordsOf, type LatLng } from "@/lib/geo";
+export { coordsOf };
 import s from "./account.module.css";
 
 /** رابط خرائط لنص الموقع: الرابط كما هو إن كان https، وإلا بحث بالعنوان. */
@@ -17,15 +18,6 @@ export function mapsUrl(location: string) {
     "https://www.google.com/maps/search/?api=1&query=" +
     encodeURIComponent(value)
   );
-}
-
-/** إحداثيات من نص الموقع (رابط خرائط فيه «خط،طول») إن وُجدت. */
-export function coordsOf(location: string): LatLng | null {
-  const m = location.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
-  if (!m) return null;
-  const lat = Number(m[1]),
-    lng = Number(m[2]);
-  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [lat, lng] : null;
 }
 
 const linkOf = ([lat, lng]: LatLng) =>

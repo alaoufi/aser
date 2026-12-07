@@ -37,6 +37,8 @@ const schema = z
     /** تسليم مباشر من موقع الأسرة، أو توصيل لموقع العميل. */
     fulfillment: z.enum(["pickup", "delivery"]).optional(),
     deliveryLocation: z.string().trim().max(1000).optional(),
+    /** منطقة العميل من مناطق توصيل الأسرة، أو «other» إن لم تكن منها. */
+    deliveryArea: z.string().trim().min(1).max(200).optional(),
   })
   .strict()
   .refine(
@@ -212,6 +214,21 @@ export async function submitOrder(user: SessionUser | null, input: unknown) {
       value.fulfillment,
       value.deliveryLocation,
     );
+    // التوصيل خارج مناطق الأسرة يُرفض برسالة اعتذار (الشحن لكل المملكة مستثنى).
+    let deliveryArea: string | null = null;
+    if (
+      fulfillment.method === "delivery" &&
+      (product as { deliveryScope?: string }).deliveryScope !== "kingdom"
+    ) {
+      const { assertDeliveryCoverage } = await import("./delivery-coverage");
+      deliveryArea = await assertDeliveryCoverage(client, {
+        producerId: product.producerId,
+        productName: product.name,
+        producerName: product.producerName,
+        area: value.deliveryArea,
+        location: fulfillment.location ?? "",
+      });
+    }
     const cooking = (
       await client.query(
         `SELECT ${notCookingTodaySql()} AS closed,${riyadhTodaySql}::text AS day FROM jdatna.producer_profiles p WHERE p.id=$1`,
@@ -243,7 +260,10 @@ export async function submitOrder(user: SessionUser | null, input: unknown) {
         product.producerId,
         value.productId,
         value.offerId ?? null,
-        JSON.stringify(orderSnapshot(product, offer)),
+        JSON.stringify({
+          ...orderSnapshot(product, offer),
+          ...(deliveryArea ? { deliveryArea } : {}),
+        }),
         value.name,
         value.phone,
         value.quantity,
