@@ -64,15 +64,15 @@ const COLUMNS = `id,title,body,url,created_at AS "createdAt",(read_at IS NOT NUL
 export async function myNotifications(user: SessionUser) {
   const [items, counts] = await Promise.all([
     db().query(
-      `(SELECT ${COLUMNS},created_at AS at FROM jdatna.notifications WHERE user_id=$1 AND read_at IS NULL)
+      `(SELECT ${COLUMNS},created_at AS at FROM jdatna.notifications WHERE user_id=$1 AND read_at IS NULL AND handled_at IS NULL)
        UNION ALL
-       (SELECT ${COLUMNS},created_at AS at FROM jdatna.notifications WHERE user_id=$1 AND read_at IS NOT NULL
+       (SELECT ${COLUMNS},created_at AS at FROM jdatna.notifications WHERE user_id=$1 AND read_at IS NOT NULL AND handled_at IS NULL
          ORDER BY created_at DESC LIMIT 3)
        ORDER BY read,at DESC`,
       [user.id],
     ),
     db().query(
-      `SELECT count(*) FILTER (WHERE read_at IS NULL)::int AS unread,count(*)::int AS total
+      `SELECT count(*) FILTER (WHERE read_at IS NULL AND handled_at IS NULL)::int AS unread,count(*)::int AS total
          FROM jdatna.notifications WHERE user_id=$1`,
       [user.id],
     ),

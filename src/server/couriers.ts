@@ -13,7 +13,13 @@ import {
   normalizePhone,
 } from "./security";
 import { normalizeNationalId } from "./validation";
-import { notifyApprovers, privateKey } from "./management";
+import {
+  alreadyApproved,
+  courierApprovalTag,
+  decisionNote,
+  notifyApprovers,
+  privateKey,
+} from "./management";
 import { NATIONALITIES } from "../lib/nationalities";
 
 /**
@@ -208,6 +214,8 @@ export async function saveCourier(user: SessionUser, input: unknown) {
       value.name,
       await msg("alert.courier.pending.body", { name: value.name }),
       await msg("alert.courier.pending.title"),
+      "/admin/approvals",
+      courierApprovalTag(saved.id),
     );
   return { id: saved.id, status: saved.status };
 }
@@ -596,6 +604,17 @@ export async function reviewCourier(
     // المدير الكامل صلاحياته مطلقة؛ المشرف المحدود لا يراجع حسابه.
     if (courier.user_id === user.id && user.role !== "admin")
       throw new HttpError(403, "لا يمكن مراجعة حسابك بنفسك");
+    // لا يتكرر الاعتماد (قرار المالك 2026-12-07): يظهر من اعتمده ومتى.
+    if (value.decision === "approved" && courier.status === "approved")
+      throw new HttpError(
+        409,
+        await alreadyApproved(
+          client,
+          "سبق اعتماد هذا المندوب",
+          `SELECT u.name,COALESCE(k.approved_at,k.updated_at) AS at FROM jdatna.courier_profiles k LEFT JOIN jdatna.users u ON u.id=k.reviewer_id WHERE k.id=$1`,
+          courier.id,
+        ),
+      );
     await client.query(
       `UPDATE jdatna.courier_profiles SET status=$2,review_reason=$3,reviewer_id=$4,updated_at=now(),
          approved_at=CASE WHEN $2='approved' THEN COALESCE(approved_at,now()) ELSE approved_at END WHERE id=$1`,
@@ -619,8 +638,13 @@ export async function reviewCourier(
           : null,
     };
   });
+  const { handleAdminAlert, notifyFromAdmin } = await import("./admin-inbox");
+  await handleAdminAlert(
+    courierApprovalTag(id),
+    user,
+    decisionNote(value.decision),
+  );
   if (result.congratulate) {
-    const { notifyFromAdmin } = await import("./admin-inbox");
     void notifyFromAdmin(
       user,
       "approvals",
@@ -856,7 +880,7 @@ export async function saveFamilyCourier(user: SessionUser, input: unknown) {
       }),
       await msg("alert.courier.pending.title"),
       "/admin/approvals",
-      "courier-approval",
+      courierApprovalTag(saved.id),
     );
   return { id: saved.id, userId: saved.userId, status: saved.status };
 }

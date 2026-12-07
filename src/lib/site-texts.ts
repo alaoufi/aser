@@ -47,6 +47,7 @@ export const siteTextDefaults = {
   "order.areaPick": "اختر المنطقة",
   "order.areaOther": "منطقتي غير موجودة في القائمة",
   "order.chooseArea": "اختر منطقتك من مناطق توصيل الأسرة لإكمال الطلب.",
+  "order.areaApology": "نعتذر، التوصيل لا يتوافق مع منطقتك.. شكرًا لثقتك",
   "order.outsideCoverage":
     "نعتذر، منطقة توزيع منتج «{product}» لا تشمل منطقتك، فلا يوجد توصيل لمنطقتك. شكرًا لثقتك بنا — {family}",
   "rating.prompt": "رأيك مهم؟",
@@ -2729,6 +2730,10 @@ export const siteTextLabels: Record<
   "order.areaPick": ["التوصيل والشحن", "الخيار الأول في قائمة المناطق"],
   "order.areaOther": ["التوصيل والشحن", "خيار «منطقتي غير موجودة»"],
   "order.chooseArea": ["التوصيل والشحن", "تنبيه: اختر منطقتك"],
+  "order.areaApology": [
+    "التوصيل والشحن",
+    "اعتذار بدل زر الطلب حين لا تُغطّى منطقة العميل ({product} المنتج، {family} الأسرة)",
+  ],
   "order.outsideCoverage": [
     "التوصيل والشحن",
     "اعتذار الطلب خارج مناطق التوصيل ({product} المنتج، {family} الأسرة)",

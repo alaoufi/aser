@@ -289,6 +289,9 @@ function Review({
       await onSaved();
     } catch (e) {
       setError((e as Error).message);
+      // اعتمدها مشرف آخر: تُحدَّث الحالة فتظهر «معتمدة».
+      if ((e as { status?: number }).status === 409)
+        await onSaved().catch(() => {});
     } finally {
       setBusy(false);
     }
