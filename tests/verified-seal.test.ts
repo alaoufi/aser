@@ -15,8 +15,16 @@ test("the verified link comes from the official seal, cached, with the inquiry a
     linkFromSeal(`<a class="x" href="${link}">عرض التحقق</a>`),
     link,
   );
-  // شهادة أخرى أو لا رابط: لا يُقبل.
-  assert.equal(linkFromSeal(link.replace("0000346762", "0000313633")), null);
+  // رقم الشهادة يُقرأ من ختمنا (المطلوب برمزنا): التوثيق الجديد على jdtna.sa برقمه يعمل (المالك 2026-12-07).
+  const renewed = link.replace("0000346762", "0000999001");
+  assert.equal(linkFromSeal(`<a href="${renewed}">عرض التحقق</a>`), renewed);
+  // رابط ليس لصفحة شهادة في المنصة، أو لا رابط: لا يُقبل.
+  assert.equal(
+    linkFromSeal(
+      '<a href="https://evil.example/certificate-details/0000346762?vt=x">x</a>',
+    ),
+    null,
+  );
   assert.equal(
     linkFromSeal("<script>parent.postMessage({remove:true})</script>"),
     null,

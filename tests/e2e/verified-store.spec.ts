@@ -11,7 +11,7 @@ test("the verified-store badge sits at the bottom-right and opens the certificat
   if (process.env.SHOTS)
     test.info().annotations.push({ type: "shot", description: "verified" });
   const badge = page.getByRole("link", {
-    name: /متجر موثّق في المركز السعودي للأعمال، رقم الشهادة 0000346762/,
+    name: /متجر موثّق في المركز السعودي للأعمال: عرض بيانات الشهادة/,
   });
   await expect(badge).toBeVisible();
   // بشكل ختم المنصة: الشعار في مربع أبيض و«متجر موثّق».
@@ -47,7 +47,7 @@ test("the verified-store badge sits at the bottom-right and opens the certificat
   const r = await page.request.get("/verified", { maxRedirects: 0 });
   expect(r.status()).toBe(302);
   expect(r.headers().location).toMatch(
-    /^https:\/\/eauthenticate\.saudibusiness\.gov\.sa\/(certificate-details\/0000346762\?vt=|inquiry$)/,
+    /^https:\/\/eauthenticate\.saudibusiness\.gov\.sa\/(certificate-details\/\d{10}\?vt=|inquiry$)/,
   );
 });
 
