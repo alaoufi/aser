@@ -130,6 +130,8 @@ export function Messages() {
   const params = useSearchParams();
   const router = useRouter();
   const openId = params.get("c") ?? "";
+  // رسالة مقترحة من رابط (مثل «أنا في منطقة… هل يمكن التوصيل؟»): تُكتب في الخانة ولا تُرسل حتى يرسلها العضو.
+  const suggested = (params.get("text") ?? "").slice(0, 1000);
   const [list, setList] = useState<Summary[] | null>(() => listCache);
   // تبويبات المحادثات بحسب الحساب: العميل (الأسر والمندوبين)، والأسرة (العملاء والمندوبين)،
   // والمندوب (الأسر والعملاء).
@@ -305,6 +307,7 @@ export function Messages() {
               <Conversation
                 key={openId}
                 id={openId}
+                initialDraft={suggested}
                 onBack={() => open("")}
                 onDeleted={() => removed(openId)}
               />
@@ -320,10 +323,12 @@ export function Messages() {
 
 function Conversation({
   id,
+  initialDraft = "",
   onBack,
   onDeleted,
 }: {
   id: string;
+  initialDraft?: string;
   onBack: () => void;
   onDeleted: () => void;
 }) {
@@ -335,7 +340,7 @@ function Conversation({
   const [gone, setGone] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState("");
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(initialDraft);
   const [busy, setBusy] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [confirmBlock, setConfirmBlock] = useState(false);
@@ -1120,7 +1125,18 @@ export function OrderChatButton({
 }
 
 /** زر «مراسلة الأسرة المنتجة» في صفحة المنتج أو الأسرة. */
-export function ChatButton({ producerSlug }: { producerSlug: string }) {
+export function ChatButton({
+  producerSlug,
+  text,
+  label,
+  className = "button",
+}: {
+  producerSlug: string;
+  /** رسالة مقترحة تُكتب في خانة المحادثة (لا تُرسل تلقائيًا). */
+  text?: string;
+  label?: string;
+  className?: string;
+}) {
   const session = useSession();
   const router = useRouter();
   const [error, setError] = useState("");
@@ -1145,7 +1161,7 @@ export function ChatButton({ producerSlug }: { producerSlug: string }) {
   if (session.user && own !== false) return null;
   if (!session.user)
     return (
-      <Link className="button" href="/login">
+      <Link className={className} href="/login">
         سجّل لمراسلة الأسرة المنتجة
       </Link>
     );
@@ -1153,7 +1169,7 @@ export function ChatButton({ producerSlug }: { producerSlug: string }) {
     <>
       <button
         type="button"
-        className="button"
+        className={className}
         disabled={busy}
         onClick={async () => {
           setBusy(true);
@@ -1163,14 +1179,17 @@ export function ChatButton({ producerSlug }: { producerSlug: string }) {
               method: "POST",
               body: JSON.stringify({ producer: producerSlug }),
             });
-            router.push(`/messages?c=${encodeURIComponent(d.id)}`);
+            router.push(
+              `/messages?c=${encodeURIComponent(d.id)}` +
+                (text ? `&text=${encodeURIComponent(text)}` : ""),
+            );
           } catch (e) {
             setError((e as Error).message);
             setBusy(false);
           }
         }}
       >
-        {busy ? "جارٍ فتح المحادثة…" : "مراسلة الأسرة المنتجة"}
+        {busy ? "جارٍ فتح المحادثة…" : (label ?? "مراسلة الأسرة المنتجة")}
       </button>
       {error && <p role="alert">{error}</p>}
     </>

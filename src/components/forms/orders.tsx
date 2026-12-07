@@ -5,7 +5,7 @@ import { ORDERS_CHANGED } from "@/components/public/order-alert";
 import { LocationInput, LocationLink } from "./location-share";
 import { RatingBox } from "./rating-box";
 import { useTx } from "@/components/site-texts";
-import { OrderChatButton } from "./chat";
+import { ChatButton, OrderChatButton } from "./chat";
 import { DirectoryButton } from "./directory";
 import { DeleteAccountSection } from "./delete-account";
 import {
@@ -775,12 +775,23 @@ export function OrderRequestForm({
             </label>
             {/* خارج مناطق الأسرة: اعتذار بدل زر الطلب (قرار المالك 2026-12-07). */}
             {outside ? (
-              <p className={s.error} role="alert" data-testid="order-outside">
-                {tx("order.areaApology", {
-                  product: productName,
-                  family: producerName ?? "",
-                })}
-              </p>
+              <div className={s.error} role="alert" data-testid="order-outside">
+                <p>
+                  {tx("order.areaApology", {
+                    product: productName,
+                    family: producerName ?? "",
+                  })}
+                </p>
+                {/* مراسلة الأسرة برسالة مقترحة يكملها العميل (قرار المالك 2026-12-07). */}
+                {producerSlug && (
+                  <ChatButton
+                    producerSlug={producerSlug}
+                    className={s.buttonSecondary}
+                    label={tx("order.areaChat")}
+                    text={tx("order.areaChatText", { product: productName })}
+                  />
+                )}
+              </div>
             ) : (
               <button
                 className={s.button}

@@ -116,9 +116,14 @@ test.describe("delivery coverage on the product page", () => {
     await expect(area).toBeVisible();
     await area.selectOption("other");
     const apology = form.getByTestId("order-outside");
-    await expect(apology).toHaveText(
+    await expect(apology.locator("p")).toHaveText(
       "نعتذر، التوصيل لا يتوافق مع منطقتك.. شكرًا لثقتك",
     );
+    await expect(
+      apology.getByRole("button", {
+        name: "بإمكانك مراسلة الأسرة لإمكانية التوصيل",
+      }),
+    ).toBeVisible();
     // الاعتذار بدل زر الطلب.
     const review = form.getByRole("button", {
       name: "مراجعة الطلب قبل الإرسال",
@@ -144,5 +149,41 @@ test.describe("delivery coverage on the product page", () => {
       fulfillment: "delivery",
       deliveryArea: "city:" + city.id,
     });
+  });
+
+  test("outside the areas the customer can message the family with a suggested text", async ({
+    page,
+  }) => {
+    await page.route("**/api/session", (route) =>
+      route.fulfill({
+        json: {
+          user: {
+            id: randomUUID(),
+            name: "عميل اختبار",
+            phone: "+966500000001",
+            role: "customer",
+          },
+          registrationOpen: false,
+        },
+      }),
+    );
+    const conversation = randomUUID();
+    await page.route("**/api/conversations", (route) =>
+      route.request().method() === "POST"
+        ? route.fulfill({ status: 201, json: { id: conversation } })
+        : route.fallback(),
+    );
+    await page.goto(`/products/${productId}`);
+    const form = page.getByRole("region", { name: "طلب المنتج" });
+    await form.getByRole("combobox", { name: "منطقتك" }).selectOption("other");
+    await form
+      .getByRole("button", { name: "بإمكانك مراسلة الأسرة لإمكانية التوصيل" })
+      .click();
+    await expect(page).toHaveURL(/\/messages\?c=/);
+    const url = new URL(page.url());
+    expect(url.searchParams.get("c")).toBe(conversation);
+    expect(url.searchParams.get("text")).toBe(
+      `أنا في منطقة ...، هل يمكن توصيل طلب «${productName}»؟`,
+    );
   });
 });
