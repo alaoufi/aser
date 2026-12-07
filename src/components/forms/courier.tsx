@@ -1009,6 +1009,11 @@ export function AdminCouriers({
       onChanged?.();
     } catch (err) {
       setError((err as Error).message);
+      // اعتمده مشرف آخر: تُحدَّث القائمة.
+      if ((err as { status?: number }).status === 409) {
+        await load();
+        onChanged?.();
+      }
     }
   }
   return (

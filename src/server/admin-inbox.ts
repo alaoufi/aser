@@ -131,8 +131,8 @@ export async function recordAdminSent(
 }
 
 /**
- * عولج الإشعار من مكانه (ردّ على رسالة مستخدم، قرار في رسالة مشبوهة…): يُعلَّم بمن عالجه ومتى.
- * لا يُفشل العملية.
+ * عولج الإشعار من مكانه (ردّ على رسالة مستخدم، قرار في رسالة مشبوهة، اعتماد أسرة أو مندوب…): يُعلَّم بمن عالجه
+ * ومتى، وينتقل من جرس كل أعضاء الإدارة إلى صندوقهم فيقل العدّاد (قرار المالك 2026-12-07). لا يُفشل العملية.
  */
 export async function handleAdminAlert(
   tag: string,
@@ -146,6 +146,13 @@ export async function handleAdminAlert(
          seen_at=COALESCE(seen_at,now()),seen_by=COALESCE(seen_by,$2)
        WHERE tag=$1 AND handled_at IS NULL`,
       [tag, user.id, note.slice(0, 300)],
+    );
+    // أجراس أعضاء الإدارة فقط: إشعار العضو أو الأسرة بالوسم نفسه يبقى له.
+    await db().query(
+      `UPDATE jdatna.notifications n SET handled_at=now(),read_at=COALESCE(n.read_at,now())
+         FROM jdatna.users u
+        WHERE n.tag=$1 AND n.handled_at IS NULL AND u.id=n.user_id AND u.role IN ('admin','staff')`,
+      [tag],
     );
   } catch {}
 }

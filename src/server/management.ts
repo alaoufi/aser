@@ -231,6 +231,44 @@ export async function saveProducerCategories(
     return { categoryIds: [...new Set(categoryIds)] };
   });
 }
+/** ملاحظة القرار في صندوق الإدارة. */
+export function decisionNote(decision: string) {
+  return (
+    (
+      {
+        approved: "اعتُمد",
+        complete: "اعتُمد (مكتمل الشروط)",
+        exempt: "اعتُمد (مستثنى من الشروط)",
+        rejected: "رُفض",
+        suspended: "أُوقف",
+      } as Record<string, string>
+    )[decision] ?? "عولج"
+  );
+}
+/** «سبق اعتماد… — بواسطة فلان — التاريخ» لمن يحاول الاعتماد ثانية. */
+export async function alreadyApproved(
+  client: PoolClient,
+  lead: string,
+  sql: string,
+  id: string,
+) {
+  const last = (await client.query(sql, [id])).rows[0] as
+    { name: string | null; at: Date | null } | undefined;
+  const when = last?.at
+    ? new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", {
+        timeZone: "Asia/Riyadh",
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(new Date(last.at))
+    : "";
+  return [lead, last?.name ? `بواسطة ${last.name}` : "", when]
+    .filter(Boolean)
+    .join(" — ");
+}
+/** وسم طلب اعتماد الأسرة (التسجيل أو مستند جديد): يُغلق بقرار أي مشرف. */
+export const familyApprovalTag = (id: string) => `family-approval-${id}`;
+/** وسم طلب اعتماد المندوب. */
+export const courierApprovalTag = (id: string) => `courier-approval-${id}`;
 /** تنبيه المشرفين (المدير ومن له صلاحية الأسر) بأسرة تنتظر الاعتماد. لا يُفشل الحفظ إن تعذر. */
 export async function notifyApprovers(
   familyName: string,
@@ -246,10 +284,12 @@ export async function notifyApprovers(
       name: familyName,
     });
     const { recordAdminAlert } = await import("./admin-inbox");
+    // الوسم خاص بالأسرة أو المندوب: يُغلق الطلب في الصندوق والأجراس عند قرار أي مشرف.
     await recordAdminAlert("approvals", {
       title: title ?? defaultTitle,
       body: body ?? defaultBody,
       url: link,
+      tag,
     });
     const approvers = (
       await db().query(
@@ -342,12 +382,15 @@ export async function saveProfile(user: SessionUser, input: unknown) {
         : undefined,
       undefined,
       `/admin/producers?family=${saved.id}`,
+      familyApprovalTag(saved.id),
     );
   if (saved.newDocument)
     void notifyApprovers(
       saved.name,
       await msg("alert.family.document.body", { name: saved.name }),
       await msg("alert.family.document.title"),
+      `/admin/producers?family=${saved.id}`,
+      familyApprovalTag(saved.id),
     );
   return { id: saved.id, status: saved.status };
 }
@@ -936,7 +979,7 @@ export async function reviewProducer(
   const result = await transaction(async (client) => {
     const producer = (
       await client.query(
-        "SELECT id,user_id,status FROM jdatna.producer_profiles WHERE id=$1 FOR UPDATE",
+        "SELECT id,user_id,status,docs_status FROM jdatna.producer_profiles WHERE id=$1 FOR UPDATE",
         [id],
       )
     ).rows[0];
@@ -951,6 +994,24 @@ export async function reviewProducer(
         [id],
       )
     ).rows[0];
+    // لا يتكرر الاعتماد (قرار المالك 2026-12-07): أسرة معتمدة بلا مستند ينتظر المراجعة لا تُعتمد ثانية،
+    // ولا يتكرر «مكتمل» أو «مستثنى» على من هو كذلك؛ يظهر من اعتمدها ومتى.
+    if (
+      status === "approved" &&
+      producer.status === "approved" &&
+      verification?.decision !== "pending" &&
+      (!docsStatus || producer.docs_status === docsStatus)
+    )
+      throw new HttpError(
+        409,
+        await alreadyApproved(
+          client,
+          "سبق اعتماد هذه الأسرة",
+          `SELECT u.name,v.created_at AS at FROM jdatna.producer_verifications v LEFT JOIN jdatna.users u ON u.id=v.reviewer_id
+            WHERE v.producer_id=$1 AND v.decision='approved' ORDER BY v.created_at DESC LIMIT 1`,
+          id,
+        ),
+      );
     if (value.decision === "approved" && verification?.expired === true)
       throw new HttpError(400, "المستند منتهي الصلاحية ويجب تحديثه");
     // المكتمل والمستثنى: لا مهلة مستندات ولا تنبيه تأخر، والمنتجات المخفية لتأخر المستندات تعود.
@@ -1016,6 +1077,13 @@ export async function reviewProducer(
           : null,
     };
   });
+  // الطلب عولج: يُغلق في صندوق الإدارة وينتقل من أجراس المشرفين.
+  const { handleAdminAlert } = await import("./admin-inbox");
+  await handleAdminAlert(
+    familyApprovalTag(id),
+    user,
+    decisionNote(value.decision),
+  );
   // مباركة الاعتماد للأسرة (نصها من «نصوص الموقع»)، وتظهر كذلك أعلى لوحتها.
   if (result.congratulate) {
     const { getSiteTexts } = await import("./settings");
@@ -1126,6 +1194,8 @@ export async function notifyLateDocuments(limit = 50) {
       f.name,
       await msg("alert.family.late.body", { name: f.name }),
       await msg("alert.family.late.title"),
+      `/admin/producers?family=${f.id}`,
+      `family-late-${f.id}`,
     );
   }
   return late.length;
