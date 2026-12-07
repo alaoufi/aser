@@ -42,7 +42,9 @@ test("a new message pops a strong alert, shows the unread badge and opens the co
   );
   await page.goto("/");
 
-  const alert = page.getByRole("dialog", { name: "لديك رسالة في المحادثات (2)" });
+  const alert = page.getByRole("dialog", {
+    name: "لديك رسالة في المحادثات (2)",
+  });
   await expect(alert).toBeVisible();
   await expect(alert).toContainText("مطبخ أم محمد");
   await expect(alert).toContainText("الجريش جاهز، متى تستلم؟");
@@ -67,7 +69,9 @@ test("a new message pops a strong alert, shows the unread badge and opens the co
     ],
   };
   await page.reload();
-  const again = page.getByRole("dialog", { name: "لديك رسالة في المحادثات (3)" });
+  const again = page.getByRole("dialog", {
+    name: "لديك رسالة في المحادثات (3)",
+  });
   await expect(again).toBeVisible();
   await again.getByRole("link", { name: "فتح المحادثة والرد" }).click();
   await expect(page).toHaveURL(
