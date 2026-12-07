@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ORDERS_CHANGED } from "@/components/public/order-alert";
 import { LocationInput, LocationLink } from "./location-share";
 import { RatingBox } from "./rating-box";
+import { useTx } from "@/components/site-texts";
 import { OrderChatButton } from "./chat";
 import { DirectoryButton } from "./directory";
 import { DeleteAccountSection } from "./delete-account";
@@ -171,6 +172,7 @@ type Summary = {
   notes: string;
   fulfillment?: string;
   deliveryLocation?: string;
+  deliveryArea?: string;
 };
 function periodLabel(payload: Record<string, unknown>) {
   if (payload.endDate) return `حتى ${payload.endDate}`;
@@ -194,7 +196,10 @@ export function OrderRequestForm({
   contactWhatsapp,
   shipping,
   fulfillmentOptions,
+  deliveryAreas = [],
 }: {
+  /** مناطق توصيل الأسرة: يختار العميل منطقته، وخارجها يُعتذر عن الطلب. */
+  deliveryAreas?: { id: string; label: string }[];
   /** طرق التسليم التي تقدمها الأسرة؛ يختار العميل منها. */
   fulfillmentOptions?: FulfillmentOptions;
   /** الشحن لكل المملكة: رسومه تضاف على السعر (بلا رسوم = بالاتفاق). */
@@ -221,6 +226,8 @@ export function OrderRequestForm({
   const offered = offeredMethods(
     fulfillmentOptions ?? initialDraft?.fulfillmentOptions,
   );
+  const { tx } = useTx();
+  const [area, setArea] = useState("");
   const [method, setMethod] = useState<string>(
     initialDraft?.fulfillment &&
       offered.includes(initialDraft.fulfillment as "pickup")
@@ -229,6 +236,13 @@ export function OrderRequestForm({
         ? offered[0]
         : "",
   );
+  // التوصيل ضمن مناطق الأسرة: يختار العميل منطقته، و«غير موجودة» = اعتذار قبل الإرسال.
+  const askArea =
+    method === "delivery" &&
+    deliveryAreas.length > 0 &&
+    (fulfillmentOptions ?? initialDraft?.fulfillmentOptions)?.deliveryScope !==
+      "kingdom";
+  const outside = askArea && area === "other";
   const [selectedOffer, setSelectedOffer] = useState<{
     id: string;
     productId: string;
@@ -328,6 +342,7 @@ export function OrderRequestForm({
       ...(method === "delivery"
         ? { deliveryLocation: String(form.get("deliveryLocation") ?? "") }
         : {}),
+      ...(askArea && area ? { deliveryArea: area } : {}),
     };
     setReview({
       payload,
@@ -344,6 +359,9 @@ export function OrderRequestForm({
           method === "delivery"
             ? String(form.get("deliveryLocation") ?? "")
             : undefined,
+        deliveryArea: askArea
+          ? deliveryAreas.find((a) => a.id === area)?.label
+          : undefined,
       },
     });
   }
@@ -453,7 +471,7 @@ export function OrderRequestForm({
             {x.fulfillment === "pickup"
               ? " — يظهر لك موقع الأسرة بعد قبول طلبك"
               : x.deliveryLocation
-                ? ` — إلى: ${x.deliveryLocation}`
+                ? ` — إلى: ${x.deliveryArea ? `${x.deliveryArea} — ` : ""}${x.deliveryLocation}`
                 : ""}
           </dd>
         </div>
@@ -715,6 +733,37 @@ export function OrderRequestForm({
                 )}
               </fieldset>
             )}
+            {askArea && (
+              <label className={s.field}>
+                {tx("order.area")}
+                <select
+                  name="deliveryArea"
+                  value={area}
+                  onChange={(e) => setArea(e.target.value)}
+                  required
+                  aria-describedby="order-area-hint"
+                >
+                  <option value="">{tx("order.areaPick")}</option>
+                  {deliveryAreas.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.label}
+                    </option>
+                  ))}
+                  <option value="other">{tx("order.areaOther")}</option>
+                </select>
+                <small id="order-area-hint" className={s.muted}>
+                  {tx("order.areaHint")}
+                </small>
+              </label>
+            )}
+            {outside && (
+              <p className={s.error} role="alert" data-testid="order-outside">
+                {tx("order.outsideCoverage", {
+                  product: productName,
+                  family: producerName ?? "",
+                })}
+              </p>
+            )}
             {method === "delivery" && (
               <LocationInput
                 name="deliveryLocation"
@@ -737,6 +786,7 @@ export function OrderRequestForm({
               disabled={
                 busy ||
                 !session.ready ||
+                outside ||
                 Boolean(offerId && (!offerReady || !selectedOffer))
               }
             >

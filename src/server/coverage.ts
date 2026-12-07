@@ -344,11 +344,24 @@ export async function getPublicCoverage(
     )
   ).rows;
   if (!rows.length) return legacy;
-  const tree = await getCoverageTree();
+  // مسارات عُقد الأسرة فقط (لا شجرة التغطية كاملة مع فرزها في كل زيارة لصفحة الأسرة).
+  const labels = new Map<string, string>(
+    (
+      await db().query(
+        `WITH RECURSIVE up AS (
+           SELECT n.id,n.parent_id,n.kind,n.name::text AS label,0 AS depth FROM jdatna.coverage_nodes n WHERE n.id=ANY($1::text[])
+           UNION ALL
+           SELECT up.id,p.parent_id,p.kind,p.name||' / '||CASE WHEN up.kind='city' AND p.kind='region' THEN 'مدن القائمة السابقة (غير مصنفة لمحافظة) / ' ELSE '' END||up.label,up.depth+1
+             FROM up JOIN jdatna.coverage_nodes p ON p.id=up.parent_id WHERE up.depth<6
+         ) SELECT id,label FROM up WHERE parent_id IS NULL`,
+        [rows.map((a) => a.nodeId)],
+      )
+    ).rows.map((r) => [r.id, r.label]),
+  );
   return [
     ...rows.map((a) => ({
       ...a,
-      label: tree.find((n) => n.id === a.nodeId)?.label ?? "نطاق تغطية",
+      label: labels.get(a.nodeId) ?? "نطاق تغطية",
     })),
     ...legacy,
   ];

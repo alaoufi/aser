@@ -1,0 +1,147 @@
+import { test, expect } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { Pool } from "pg";
+
+/** مناطق التوصيل في تفاصيل المنتج، واختيار منطقة العميل، والاعتذار خارجها (قرار المالك 2026-12-07). */
+test.describe("delivery coverage on the product page", () => {
+  test.skip(
+    process.env.JDATNA_TEST_DB !== "true" || !process.env.DATABASE_URL,
+    "Requires isolated database environment",
+  );
+  const userId = randomUUID(),
+    producerId = randomUUID(),
+    productId = randomUUID();
+  const productName = "مرقوق اختبار التغطية";
+  const familyName = "أسرة اختبار التغطية";
+  let pool: Pool | undefined,
+    started = false,
+    city: { id: string; name: string };
+  test.beforeAll(async () => {
+    pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 2 });
+    const name = (await pool.query("SELECT current_database() AS name")).rows[0]
+      .name as string;
+    expect(name.startsWith("jdatna_test_")).toBe(true);
+    city = (
+      await pool.query(
+        "SELECT c.id,c.name FROM jdatna.cities c JOIN jdatna.coverage_nodes n ON n.city_id=c.id ORDER BY c.id LIMIT 1",
+      )
+    ).rows[0];
+    started = true;
+    const phone =
+      "+9665" + String(Math.floor(Math.random() * 1e8)).padStart(8, "0");
+    await pool.query(
+      "INSERT INTO jdatna.users(id,name,phone,role,phone_verified_at) VALUES($1,'اختبار التغطية',$2,'producer',now())",
+      [userId, phone],
+    );
+    await pool.query(
+      "INSERT INTO jdatna.producer_profiles(id,user_id,slug,name,city_id,phone,status,delivery,pickup) VALUES($1,$2,$3,$4,$5,$6,'approved',true,false)",
+      [
+        producerId,
+        userId,
+        "coverage-" + producerId,
+        familyName,
+        city.id,
+        phone,
+      ],
+    );
+    await pool.query(
+      "INSERT INTO jdatna.products(id,producer_id,name,description,price,unit,status) VALUES($1,$2,$3,'منتج معزول لاختبار التغطية',25,'طبق','available')",
+      [productId, producerId, productName],
+    );
+    await pool.query(
+      "INSERT INTO jdatna.producer_coverage(producer_id,node_id) VALUES($1,$2)",
+      [producerId, "city:" + city.id],
+    );
+  });
+  test.afterAll(async () => {
+    try {
+      if (pool && started) {
+        await pool.query(
+          "DELETE FROM jdatna.producer_coverage WHERE producer_id=$1",
+          [producerId],
+        );
+        await pool.query("DELETE FROM jdatna.products WHERE id=$1", [
+          productId,
+        ]);
+        await pool.query("DELETE FROM jdatna.producer_profiles WHERE id=$1", [
+          producerId,
+        ]);
+        await pool.query("DELETE FROM jdatna.users WHERE id=$1", [userId]);
+      }
+    } finally {
+      await pool?.end();
+    }
+  });
+
+  test("details name the coverage areas; outside areas get the apology, inside areas order", async ({
+    page,
+  }, info) => {
+    await page.route("**/api/session", (route) =>
+      route.fulfill({
+        json: {
+          user: {
+            id: randomUUID(),
+            name: "عميل اختبار",
+            phone: "+966500000001",
+            role: "customer",
+          },
+          registrationOpen: false,
+        },
+      }),
+    );
+    const sent: Record<string, unknown>[] = [];
+    await page.route("**/api/orders", (route) => {
+      sent.push(route.request().postDataJSON());
+      return route.fulfill({
+        status: 201,
+        json: { id: randomUUID(), status: "pending" },
+      });
+    });
+    await page.goto(`/products/${productId}`);
+    const facts = page.locator(".product-facts");
+    await expect(facts).toContainText(`التوصيل إلى: `);
+    await expect(facts).toContainText(city.name);
+    await expect(facts).not.toContainText("داخل نطاق التغطية");
+    await facts.screenshot({ path: info.outputPath("coverage-facts.png") });
+
+    const form = page.getByRole("region", { name: "طلب المنتج" });
+    await form.getByLabel("الاسم", { exact: true }).fill("طالب اختبار");
+    await form
+      .getByLabel("تاريخ البداية", { exact: true })
+      .fill(new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10));
+    await form
+      .getByRole("combobox", { name: "الوجبة", exact: true })
+      .selectOption("lunch");
+    const area = form.getByRole("combobox", { name: "منطقتك" });
+    await expect(area).toBeVisible();
+    await area.selectOption("other");
+    const apology = form.getByTestId("order-outside");
+    await expect(apology).toHaveText(
+      `نعتذر، منطقة توزيع منتج «${productName}» لا تشمل منطقتك، فلا يوجد توصيل لمنطقتك. شكرًا لثقتك بنا — ${familyName}`,
+    );
+    const review = form.getByRole("button", {
+      name: "مراجعة الطلب قبل الإرسال",
+    });
+    await expect(review).toBeDisabled();
+    await apology.scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: info.outputPath("coverage-outside.png"),
+    });
+
+    await area.selectOption("city:" + city.id);
+    await expect(apology).toHaveCount(0);
+    await form
+      .getByLabel("موقع التوصيل", { exact: true })
+      .fill("حي الريان، بجوار المسجد");
+    await review.click();
+    await expect(form).toContainText(city.name);
+    await form.getByRole("button", { name: "تأكيد وإرسال الطلب" }).click();
+    await expect(form.getByRole("status")).toContainText(
+      "تم إرسال طلبك للأسرة المنتجة",
+    );
+    expect(sent.at(-1)).toMatchObject({
+      fulfillment: "delivery",
+      deliveryArea: "city:" + city.id,
+    });
+  });
+});

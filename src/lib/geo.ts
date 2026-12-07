@@ -39,3 +39,12 @@ export function pointInPolygon([lat, lng]: LatLng, polygon: LatLng[]) {
   }
   return inside;
 }
+
+/** إحداثيات من نص الموقع (رابط خرائط فيه «خط،طول») إن وُجدت. */
+export function coordsOf(location: string): LatLng | null {
+  const m = location.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+  if (!m) return null;
+  const lat = Number(m[1]),
+    lng = Number(m[2]);
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [lat, lng] : null;
+}

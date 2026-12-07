@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { T } from "@/components/site-texts";
 import { LicenseBadge } from "@/components/public/license-badge";
 import { productStatusLabels } from "@/lib/site-texts";
@@ -39,6 +40,8 @@ import { JsonLd } from "@/components/public/json-ld";
 import { shortLink } from "@/server/share";
 import { SITE_URL, absoluteUrl, excerpt, openGraph } from "@/lib/seo";
 export const dynamic = "force-dynamic";
+/** استعلام واحد للبيانات الوصفية والصفحة في الطلب نفسه. */
+const getProducerOnce = cache(getProducer);
 /** «عدد المنتجات المعروضة» بصيغة العدد العربية. */
 function productsLabel(n: number) {
   if (!n) return "لا منتجات معروضة بعد";
@@ -54,7 +57,7 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const p = await getProducer((await params).slug);
+  const p = await getProducerOnce((await params).slug);
   if (!p)
     return { title: "الأسرة المنتجة غير موجودة", robots: { index: false } };
   const title = `${p.name} — أسرة منتجة في ${p.cityName}`;
@@ -82,21 +85,21 @@ export default async function ProducerDetail({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const p = await getProducer((await params).slug);
+  const p = await getProducerOnce((await params).slug);
   if (!p) notFound();
-  const [products, shown, texts, share, table] = await Promise.all([
+  const [products, shown, texts, share, table, coverage] = await Promise.all([
     getProducerProducts(p.id),
     countProducerProducts(p.id),
     getSiteTexts(),
     shortLink("family", p.id),
     getFamilyTable(p.id),
+    p.delivery ? getPublicCoverage(p.id) : [],
   ]);
   // مائدة الأسرة: المتوفر أولًا ثم الطلب المسبق ثم غير المتوفر.
   const order = { available: 0, preorder: 1, unavailable: 2 } as const;
   const onTable = [...products].sort(
     (a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3),
   );
-  const coverage = p.delivery ? await getPublicCoverage(p.id) : [];
   const phone = p.phone ? phoneNumber(p.phone) : null;
   const whatsapp = p.whatsapp ? phoneNumber(p.whatsapp) : null;
   const logo = p.logoUrl && safeMediaUrl(p.logoUrl);
