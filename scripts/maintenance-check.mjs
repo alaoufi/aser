@@ -107,6 +107,7 @@ else
 let stats = null;
 const list = [...pages].slice(0, MAX_PAGES);
 const links = new Map();
+const shares = new Map();
 for (const page of list) {
   const r = await get(page, { text: true });
   checked.set(page, r.status);
@@ -122,6 +123,11 @@ for (const page of list) {
   if (/text\/html/.test(r.type)) {
     if (/Application error|Internal Server Error|حدث خطأ غير متوقع/.test(r.body)) add("خطأ ظاهر في الصفحة", page, "");
     for (const l of internalLinks(r.body, page)) if (!links.has(l)) links.set(l, page);
+    // روابط المشاركة المختصرة (في زر «مشاركة»، لا في href) تُفحص أيضًا (طلب المالك 2026-12-07).
+    for (const m of r.body.matchAll(/\/s\/([2-9a-zA-Z]{6,12})(?![\w/])/g)) {
+      const share = `${base}/s/${m[1]}`;
+      if (!shares.has(share)) shares.set(share, page);
+    }
     // «إحصائيات المنصة» أسفل الصفحة الرئيسية.
     if (page === `${base}/` && !stats) {
       const block = r.body.match(/class="site-stats"[\s\S]*?<\/dl>/)?.[0] ?? "";
@@ -133,6 +139,21 @@ for (const page of list) {
   }
 }
 for (const [link, from] of links) await checkUrl(link, from);
+// الرابط المختصر يحوّل إلى صفحة المنتج أو الأسرة نفسها، وتفتح الصفحة. التحويل إلى «طبخات اليوم» يعني رمزًا لا يُعرف.
+let sharesChecked = 0;
+for (const [share, from] of [...shares].slice(0, 60)) {
+  sharesChecked++;
+  const hop = await get(share, { follow: false });
+  if (hop.status === 0) {
+    add("رابط مشاركة لا يرد", share, hop.error, from);
+    continue;
+  }
+  const final = await get(share);
+  const path = final.finalUrl ? new URL(final.finalUrl).pathname : "";
+  if (hop.status !== 301 || final.status !== 200 || !/^\/(products|producers)\//.test(path))
+    add("رابط مشاركة لا يفتح صفحته", share, `تحويل ${hop.status} ثم ${final.status} إلى ${path || "لا شيء"}`, from);
+  else if (final.ms > SLOW_MS) slow.push({ url: share, ms: final.ms });
+}
 
 const report = {
   site: base,
@@ -141,6 +162,7 @@ const report = {
   version,
   pagesChecked: list.length,
   linksChecked: checked.size,
+  sharesChecked,
   footerStats: stats,
   problems,
   slow: slow.sort((a, b) => b.ms - a.ms).slice(0, 20),
@@ -150,7 +172,7 @@ const md = [
   ``,
   `- الوقت: ${report.at} (${report.seconds} ث)`,
   `- الإصدار الحي: ${version ?? "غير معروف"}`,
-  `- الصفحات: ${report.pagesChecked}، والروابط والصور المفحوصة: ${report.linksChecked}`,
+  `- الصفحات: ${report.pagesChecked}، والروابط والصور المفحوصة: ${report.linksChecked}، وروابط المشاركة: ${report.sharesChecked}`,
   `- إحصائيات المنصة أسفل الرئيسية: ${stats ? stats.join(" · ") : "لم تُقرأ"}`,
   ``,
   problems.length ? `## الخلل (${problems.length})` : "## لا خلل",
