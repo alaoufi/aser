@@ -26,11 +26,27 @@ export function api(
           );
         }
       }
-      if (error instanceof HttpError)
+      if (error instanceof HttpError) {
+        // رسالة من «نصوص الموقع» حين يحدد الخطأ مفتاحها (textKey)، وإلا نصه الأصلي.
+        const { textKey, ...details } = (error.details ?? {}) as {
+          textKey?: string;
+        };
+        let message = error.message;
+        if (textKey) {
+          const { isSiteTextKey } = await import("../lib/site-texts");
+          if (isSiteTextKey(textKey))
+            message =
+              (await (
+                await import("./messages")
+              )
+                .msg(textKey)
+                .catch(() => "")) || message;
+        }
         return Response.json(
-          { error: error.message, ...error.details },
+          { error: message, ...details },
           { status: error.status, headers: { "Cache-Control": "no-store" } },
         );
+      }
       if (error instanceof ZodError)
         return Response.json(
           {

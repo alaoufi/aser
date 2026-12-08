@@ -17,6 +17,9 @@ export const adminCookieName = "jdatna_admin";
 /** جلسة الإدارة 12 ساعة ولا تتجدد (الحماية أولًا، قرار المالك 2026-11-17). */
 export const ADMIN_AREA_SECONDS = 12 * 60 * 60;
 export const otpPurposeSchema = z.enum(["signup", "reset"]);
+/** قناة رمز التحقق: رسالة نصية، أو واتساب إن فُعّل (طلب المالك 2026-12-08). */
+export const otpChannelSchema = z.enum(["sms", "whatsapp"]);
+export type OtpChannel = z.infer<typeof otpChannelSchema>;
 export type OtpPurpose = z.infer<typeof otpPurposeSchema>;
 export const hash = (value: string) =>
   createHash("sha256").update(value).digest("hex");
@@ -171,6 +174,9 @@ export async function rateLimit(keyName: string, max: number, seconds: number) {
     throw new HttpError(429, "محاولات كثيرة، يرجى المحاولة لاحقًا");
   }
 }
+/** نص من «نصوص الموقع». */
+const msgText = async (key: "otp.whatsappOff" | "otp.intlWhatsapp") =>
+  (await import("./messages")).msg(key);
 /** الإرسال بحساب الرسائل من «الإعدادات» إن ضُبط، وإلا بإعداد الخادم (2026-12-01). */
 const sendSiteSms = async (to: string, message: string) =>
   (await import("./sms-account")).sendSiteSms(to, message);
@@ -212,14 +218,22 @@ export async function requestOtp(
   phoneValue: string,
   purpose: OtpPurpose,
   source: string | null = null,
+  channel: OtpChannel = "sms",
 ) {
   otpPurposeSchema.parse(purpose);
+  otpChannelSchema.parse(channel);
+  const whatsapp = channel === "whatsapp";
+  if (whatsapp && !(await (await import("./whatsapp")).whatsappOtpEnabled()))
+    throw new HttpError(400, await msgText("otp.whatsappOff"));
   if (!registrationOpen())
     throw new HttpError(
       503,
       "التسجيل غير متاح حتى اعتماد خدمات التحقق وحفظ المستندات",
     );
   const phone = normalizePhone(phoneValue);
+  // الرقم من خارج المملكة يصله الرمز عبر واتساب فقط (مزوّد الرسائل النصية سعودي).
+  if (!phone.startsWith("+966") && !whatsapp)
+    throw new HttpError(400, await msgText("otp.intlWhatsapp"));
   await rateLimit("otp-global", 600, 3600);
   const from = source ?? "unknown";
   await rateLimit("otp-phone:" + hash(phone + "|" + from), 3, 900);
@@ -227,6 +241,11 @@ export async function requestOtp(
   // سقف يومي لكل جوال من كل مصدر، وسقف أوسع للجوال كله (تكلفة الرسائل).
   await rateLimit("otp-phone-day:" + hash(phone + "|" + from), 8, 86400);
   await rateLimit("otp-phone-day-all:" + hash(phone), 20, 86400);
+  // واتساب مدفوع لكل رسالة: 3 رموز في الساعة للجوال، و5 لكل مصدر.
+  if (whatsapp) {
+    await rateLimit("otp-wa-phone:" + hash(phone), 3, 3600);
+    await rateLimit("otp-wa-source:" + hash(from), 5, 3600);
+  }
   // أرقام مراجعة المتاجر: لا رسالة، والرمز الثابت أثناء «وضع المراجعة» فقط
   // (قبل فحص «الجوال مسجل» لأنها تحرر رقم إنشاء الحساب من حساب مراجعة سابق).
   const { reviewOtpCode } = await import("./store-review");
@@ -248,14 +267,19 @@ export async function requestOtp(
   if (purpose === "reset" && !exists)
     throw new HttpError(400, "لا يوجد حساب لهذا الجوال؛ أنشئ حسابًا جديدًا");
   const id = randomUUID(),
-    code = fixed ?? createOtp(await otpLength());
+    // واتساب: 6 أرقام على الأقل وصلاحية 10 دقائق؛ والرسالة النصية كما في «الإعدادات» و5 دقائق.
+    code =
+      fixed ??
+      createOtp(whatsapp ? Math.max(6, await otpLength()) : await otpLength());
   await db().query(
-    "INSERT INTO jdatna.otp_challenges(id,phone,code_hash,expires_at,purpose) VALUES($1,$2,$3,now()+interval '5 minutes',$4)",
-    [id, phone, otpHash(id, code), purpose],
+    "INSERT INTO jdatna.otp_challenges(id,phone,code_hash,expires_at,purpose) VALUES($1,$2,$3,now()+$5*interval '1 minute',$4)",
+    [id, phone, otpHash(id, code), purpose, whatsapp ? 10 : 5],
   );
   if (fixed) return { challengeId: id };
   try {
-    await sendSiteSms(phone, await otpMessage(code));
+    if (whatsapp)
+      await (await import("./whatsapp")).sendWhatsAppOtp(phone, code);
+    else await sendSiteSms(phone, await otpMessage(code));
   } catch {
     await db().query("DELETE FROM jdatna.otp_challenges WHERE id=$1", [id]);
     throw new HttpError(503, "تعذر إرسال رمز التحقق");

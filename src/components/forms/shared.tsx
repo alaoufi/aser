@@ -276,6 +276,25 @@ export function LoginForm({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [phone, setPhone] = useState("");
+  // رمز التحقق عبر واتساب أو رسالة نصية (طلب المالك 2026-12-08). واتساب يظهر بعد تفعيله فقط،
+  // والرقم من خارج المملكة يصله الرمز عبر واتساب.
+  const [whatsappOn, setWhatsappOn] = useState(false);
+  const [channel, setChannel] = useState<"whatsapp" | "sms">("whatsapp");
+  const [sentBy, setSentBy] = useState<"whatsapp" | "sms" | "">("");
+  const intlPhone = /^\s*(\+|00)(?!966)/.test(phone);
+  const otpChannel: "whatsapp" | "sms" =
+    whatsappOn && (intlPhone || channel === "whatsapp") ? "whatsapp" : "sms";
+  // تُسأل القنوات عند إنشاء الحساب أو الاستعادة فقط، لا لكل زائر لصفحة الدخول.
+  const needsOtp = mode === "signup" || mode === "recover";
+  const [askedChannels, setAskedChannels] = useState(false);
+  useEffect(() => {
+    if (!needsOtp || askedChannels) return;
+    setAskedChannels(true);
+    fetch("/api/auth/otp-channels")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setWhatsappOn(Boolean(d?.whatsapp)))
+      .catch(() => {});
+  }, [needsOtp, askedChannels]);
   // إعادة إرسال الرمز بعد دقيقة من آخر إرسال.
   const [resendIn, setResendIn] = useState(0);
   useEffect(() => {
@@ -308,9 +327,11 @@ export function LoginForm({
         body: JSON.stringify({
           phone,
           purpose: mode === "signup" ? "signup" : "reset",
+          channel: otpChannel,
         }),
       });
       setChallenge(d.challengeId);
+      setSentBy(otpChannel);
       setResendIn(60);
     } catch (e) {
       setError((e as Error).message);
@@ -342,7 +363,15 @@ export function LoginForm({
     try {
       const d = await api<{ challengeId: string }>("/api/auth/request-otp", {
         method: "POST",
-        body: JSON.stringify({ phone: id, purpose: "reset" }),
+        body: JSON.stringify({
+          phone: id,
+          purpose: "reset",
+          channel:
+            whatsappOn &&
+            (channel === "whatsapp" || /^\s*(\+|00)(?!966)/.test(id))
+              ? "whatsapp"
+              : "sms",
+        }),
       });
       setChallenge(d.challengeId);
       setResendIn(60);
@@ -457,6 +486,7 @@ export function LoginForm({
             body: JSON.stringify({
               phone,
               purpose: mode === "signup" ? "signup" : "reset",
+              channel: otpChannel,
             }),
           });
         } catch (err) {
@@ -466,6 +496,7 @@ export function LoginForm({
           throw err;
         }
         if (mode === "signup") trackVisitStep("otp_requested");
+        setSentBy(otpChannel);
         setChallenge(d.challengeId);
         setResendIn(60);
       } else {
@@ -840,6 +871,34 @@ export function LoginForm({
                   required
                 />
               </>
+            )}
+            {!challenge && whatsappOn && (
+              <fieldset data-testid="otp-channel">
+                <legend>{txb("otp.channel.legend")}</legend>
+                {intlPhone ? (
+                  <p className={s.muted}>{tx("otp.channel.intl")}</p>
+                ) : (
+                  <div className={s.checks}>
+                    {(["whatsapp", "sms"] as const).map((c) => (
+                      <label key={c}>
+                        <input
+                          type="radio"
+                          name="otpChannel"
+                          value={c}
+                          checked={channel === c}
+                          onChange={() => setChannel(c)}
+                        />
+                        {txb(`otp.channel.${c}`)}
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </fieldset>
+            )}
+            {challenge && sentBy && (
+              <p className={s.muted} role="status" data-testid="otp-sent">
+                {tx(`otp.sent.${sentBy}`)}
+              </p>
             )}
             {challenge && (
               <label className={s.field}>
