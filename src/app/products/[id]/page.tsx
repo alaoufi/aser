@@ -327,6 +327,7 @@ export default async function ProductDetail({
             deliveryScope: p.deliveryScope,
           }}
           deliveryAreas={coverage?.areas ?? []}
+          hasZones={Boolean(coverage?.zones.length)}
           offerId={Array.isArray(offer) ? "invalid" : offer}
           shipping={
             p.deliveryScope === "kingdom"

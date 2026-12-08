@@ -1,6 +1,8 @@
 "use client";
 import { SITE_URL } from "@/lib/seo";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { regionOf } from "@/lib/region-of";
+import type { LatLng } from "@/lib/geo";
 import { ORDERS_CHANGED } from "@/components/public/order-alert";
 import { LocationInput, LocationLink } from "./location-share";
 import { RatingBox } from "./rating-box";
@@ -197,9 +199,12 @@ export function OrderRequestForm({
   shipping,
   fulfillmentOptions,
   deliveryAreas = [],
+  hasZones = false,
 }: {
   /** مناطق توصيل الأسرة: يختار العميل منطقته، وخارجها يُعتذر عن الطلب. */
-  deliveryAreas?: { id: string; label: string }[];
+  deliveryAreas?: { id: string; label: string; regionId?: string }[];
+  /** للأسرة مناطق مرسومة على الخريطة: يُفحص موقع العميل بها تلقائيًا. */
+  hasZones?: boolean;
   /** طرق التسليم التي تقدمها الأسرة؛ يختار العميل منها. */
   fulfillmentOptions?: FulfillmentOptions;
   /** الشحن لكل المملكة: رسومه تضاف على السعر (بلا رسوم = بالاتفاق). */
@@ -226,8 +231,15 @@ export function OrderRequestForm({
   const offered = offeredMethods(
     fulfillmentOptions ?? initialDraft?.fulfillmentOptions,
   );
-  const { tx } = useTx();
+  const { tx, txb } = useTx();
   const [area, setArea] = useState("");
+  // توثيق الموقع آليًا (قرار المالك 2026-12-08): إحداثيات موقع التوصيل، وحكم نطاق الأسرة عليها.
+  const [coords, setCoords] = useState<LatLng | null>(null);
+  const [areaPicked, setAreaPicked] = useState(false);
+  const [zoneStatus, setZoneStatus] = useState<"inside" | "outside" | null>(
+    null,
+  );
+  const onCoords = useCallback((p: LatLng | null) => setCoords(p), []);
   const [method, setMethod] = useState<string>(
     initialDraft?.fulfillment &&
       offered.includes(initialDraft.fulfillment as "pickup")
@@ -242,7 +254,52 @@ export function OrderRequestForm({
     deliveryAreas.length > 0 &&
     (fulfillmentOptions ?? initialDraft?.fulfillmentOptions)?.deliveryScope !==
       "kingdom";
-  const outside = askArea && area === "other";
+  // منطقة موقع العميل الإدارية: تختار نطاقه من القائمة إن كان وحيدًا في منطقته، وتنبّه إن لم يكن للأسرة نطاق فيها.
+  const detectedRegion = coords ? regionOf(coords) : null;
+  const regionAreas = detectedRegion
+    ? deliveryAreas.filter((a) => a.regionId === detectedRegion)
+    : [];
+  useEffect(() => {
+    if (!askArea || areaPicked || regionAreas.length !== 1) return;
+    setArea(regionAreas[0].id);
+  }, [askArea, areaPicked, regionAreas]);
+  // مناطق الخريطة: يُسأل الخادم عن الدبوس (لا يُحفظ الموقع).
+  useEffect(() => {
+    if (method !== "delivery" || !hasZones || !coords || !producerSlug) {
+      setZoneStatus(null);
+      return;
+    }
+    let active = true;
+    api<{ covered: boolean; hasZones: boolean }>("/api/coverage/check", {
+      method: "POST",
+      body: JSON.stringify({
+        producer: producerSlug,
+        lat: coords[0],
+        lng: coords[1],
+      }),
+    })
+      .then((r) => {
+        if (active) setZoneStatus(r.covered ? "inside" : "outside");
+      })
+      .catch(() => active && setZoneStatus(null));
+    return () => {
+      active = false;
+    };
+  }, [method, hasZones, coords, producerSlug]);
+  const chosenListArea = askArea && area !== "" && area !== "other";
+  const regionOutside =
+    askArea &&
+    !hasZones &&
+    !areaPicked &&
+    Boolean(detectedRegion) &&
+    regionAreas.length === 0;
+  const zoneOutside =
+    method === "delivery" && zoneStatus === "outside" && !chosenListArea;
+  const outside = (askArea && area === "other") || zoneOutside || regionOutside;
+  const inside =
+    method === "delivery" &&
+    !outside &&
+    (zoneStatus === "inside" || (Boolean(coords) && chosenListArea));
   const [selectedOffer, setSelectedOffer] = useState<{
     id: string;
     productId: string;
@@ -564,18 +621,43 @@ export function OrderRequestForm({
         </div>
       ) : !session.ready ? (
         <p role="status">جارٍ التحقق من الدخول…</p>
-      ) : !session.user ? (
-        <div className={s.confirmation}>
-          <h3>سجّل برقم جوالك لإرسال الطلب</h3>
-          <p className={s.muted}>
-            التصفح متاح للجميع، والطلب للمسجّلين فقط بعد التحقق من رقم الجوال
-            برمز يصلك برسالة.
-          </p>
-          <LoginForm onVerified={() => window.location.reload()} />
-        </div>
       ) : (
         <>
-          {review && (
+          {/* الزائر يكتب طلبه كاملًا، ثم يسجّل تسجيلًا ميسّرًا ويكمل طلبه دون أن يفقده (قرار المالك 2026-12-08). */}
+          {review && !session.user && (
+            <section
+              className={s.confirmation}
+              aria-label={txb("order.signupTitle")}
+              data-testid="order-signup"
+            >
+              <h3 ref={reviewHeading} tabIndex={-1}>
+                {tx("order.signupTitle")}
+              </h3>
+              <p className={s.muted}>{tx("order.signupBody")}</p>
+              <LoginForm
+                quick={{ name: review.summary.name }}
+                onVerified={(user) =>
+                  setReview((r) =>
+                    r
+                      ? {
+                          ...r,
+                          payload: { ...r.payload, phone: user.phone },
+                          summary: { ...r.summary, phone: user.phone },
+                        }
+                      : r,
+                  )
+                }
+              />
+              <button
+                type="button"
+                className={s.buttonSecondary}
+                onClick={() => setReview(null)}
+              >
+                {txb("order.signupBack")}
+              </button>
+            </section>
+          )}
+          {review && session.user && (
             <section className={s.confirmation} aria-label="مراجعة الطلب">
               <h3 ref={reviewHeading} tabIndex={-1}>
                 راجع طلبك قبل الإرسال
@@ -625,19 +707,21 @@ export function OrderRequestForm({
                   defaultValue={session.user?.name}
                 />
               </label>
-              <label className={s.field}>
-                الجوال
-                <input
-                  key={session.user?.phone ?? "guest-phone"}
-                  name="phone"
-                  type="tel"
-                  dir="ltr"
-                  autoComplete="tel"
-                  readOnly
-                  maxLength={30}
-                  defaultValue={session.user?.phone}
-                />
-              </label>
+              {session.user && (
+                <label className={s.field}>
+                  الجوال
+                  <input
+                    key={session.user.phone}
+                    name="phone"
+                    type="tel"
+                    dir="ltr"
+                    autoComplete="tel"
+                    readOnly
+                    maxLength={30}
+                    defaultValue={session.user.phone}
+                  />
+                </label>
+              )}
               <label className={s.field}>
                 الكمية لكل يوم
                 <input
@@ -739,7 +823,10 @@ export function OrderRequestForm({
                 <select
                   name="deliveryArea"
                   value={area}
-                  onChange={(e) => setArea(e.target.value)}
+                  onChange={(e) => {
+                    setArea(e.target.value);
+                    setAreaPicked(true);
+                  }}
                   required
                   aria-describedby="order-area-hint"
                 >
@@ -763,7 +850,17 @@ export function OrderRequestForm({
                 hint="اكتب عنوانك أو الصق رابط موقعك من الخرائط، أو اضغط «استخدم موقعي الحالي». يصل للأسرة مع الطلب."
                 defaultValue={initialDraft?.deliveryLocation}
                 required
+                autoLocate={
+                  (fulfillmentOptions ?? initialDraft?.fulfillmentOptions)
+                    ?.deliveryScope !== "kingdom"
+                }
+                onCoords={onCoords}
               />
+            )}
+            {inside && (
+              <p className={s.notice} role="status" data-testid="order-inside">
+                {tx("order.coverageInside")}
+              </p>
             )}
             <label className={s.field}>
               ملاحظات

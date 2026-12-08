@@ -207,4 +207,54 @@ test.describe("delivery coverage on the product page", () => {
       `السلام عليكم، أنا في منطقة حي العزيزية، هل يمكن توصيل طلب «${productName}»؟`,
     );
   });
+
+  // قرار المالك 2026-12-08: عند اختيار «توصيل» يُحدَّد الموقع آليًا ويُفحص بنطاق الأسرة.
+  for (const [where, point, expectInside] of [
+    ["inside", { latitude: 18.2164, longitude: 42.5053 }, true],
+    ["outside", { latitude: 24.7136, longitude: 46.6753 }, false],
+  ] as const)
+    test(`choosing delivery locates the customer automatically and checks the family's area (${where})`, async ({
+      page,
+      context,
+    }, info) => {
+      await context.grantPermissions(["geolocation"]);
+      await context.setGeolocation(point);
+      await page.route("**/api/session", (r) =>
+        r.fulfill({
+          json: {
+            user: {
+              id: randomUUID(),
+              name: "عميل اختبار",
+              phone: "+966500000001",
+              role: "customer",
+            },
+            registrationOpen: true,
+          },
+        }),
+      );
+      await page.goto(`/products/${productId}`);
+      const form = page.getByRole("region", { name: "طلب المنتج" });
+      // الأسرة توصّل فقط: «توصيل» مختار، والموقع يُحدَّد دون ضغط زر.
+      const location = form.getByLabel("موقع التوصيل", { exact: true });
+      await expect(location).toHaveValue(
+        new RegExp(String(point.latitude).slice(0, 5)),
+      );
+      if (expectInside) {
+        // أبها ضمن منطقة عسير: يُختار نطاق الأسرة تلقائيًا ويُؤكَّد.
+        await expect(
+          form.getByRole("combobox", { name: "منطقتك" }),
+        ).toHaveValue("city:" + city.id);
+        await expect(form.getByTestId("order-inside")).toContainText(
+          "موقعك ضمن نطاق توصيل الأسرة",
+        );
+        await form.getByTestId("order-inside").scrollIntoViewIfNeeded();
+        await page.screenshot({ path: info.outputPath("order-inside.png") });
+      } else {
+        // الرياض خارج مناطق الأسرة: اعتذار بدل زر الطلب، ومعه مراسلة الأسرة.
+        await expect(form.getByTestId("order-outside")).toBeVisible();
+        await expect(
+          form.getByRole("button", { name: "مراجعة الطلب قبل الإرسال" }),
+        ).toHaveCount(0);
+      }
+    });
 });
