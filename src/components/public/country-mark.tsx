@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/components/forms/session";
 import { useTx } from "@/components/site-texts";
 import { landmarkOf } from "@/lib/landmarks";
@@ -70,39 +70,41 @@ function countryName(cc: string) {
 
 /**
  * خلفية الرأس (طلب المالك 2026-12-08: «الأفضل يكون العلم كبير وشفاف بالخلفية»): علم الدولة كبيرًا شفافًا يملأ
- * الرأس، وفوقه ظلال معالمها إن رُسمت. لا تعترض الضغط، ويُقرأ اسم الدولة لقارئ الشاشة.
+ * الرأس، وفوقه ظلال معالمها إن رُسمت. تُرسم خلفيةً للرأس نفسه (طبقات background) لا عنصرًا فوقه، فلا تتغير
+ * طبقات القوائم المنبثقة في الرأس ولا تعترض الضغط. ويُقرأ اسم الدولة لقارئ الشاشة.
  */
 export function CountryBackdrop() {
   const cc = useMemberCountry();
   const { txb } = useTx();
-  if (!cc) return null;
+  const marker = useRef<HTMLSpanElement>(null);
   const landmark = landmarkOf(cc);
+  useEffect(() => {
+    const header = marker.current?.closest("header");
+    if (!header) return;
+    if (!cc) {
+      header.removeAttribute("data-country");
+      header.style.removeProperty("--country-flag");
+      header.style.removeProperty("--country-landmark");
+      return;
+    }
+    header.setAttribute("data-country", cc);
+    header.style.setProperty("--country-flag", `url("/flags/${cc}")`);
+    if (landmark) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100" preserveAspectRatio="xMidYMax meet"><path fill="#3b2a1a" fill-opacity="0.13"${landmark.evenOdd ? ' fill-rule="evenodd"' : ""} d="${landmark.d}"/></svg>`;
+      header.style.setProperty(
+        "--country-landmark",
+        `url("data:image/svg+xml,${encodeURIComponent(svg)}")`,
+      );
+    } else header.style.removeProperty("--country-landmark");
+    return () => {
+      header.removeAttribute("data-country");
+      header.style.removeProperty("--country-flag");
+      header.style.removeProperty("--country-landmark");
+    };
+  }, [cc, landmark]);
   return (
-    <div
-      className="country-backdrop"
-      data-country={cc}
-      role="img"
-      aria-label={txb("country.flagAlt", { country: countryName(cc) })}
-    >
-      <span
-        className="country-backdrop-flag"
-        style={{ backgroundImage: `url(/flags/${cc})` }}
-      />
-      {landmark && (
-        <svg
-          className="country-backdrop-landmark"
-          viewBox="0 0 400 100"
-          preserveAspectRatio="xMidYMax meet"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <path
-            d={landmark.d}
-            fill="currentColor"
-            fillRule={landmark.evenOdd ? "evenodd" : undefined}
-          />
-        </svg>
-      )}
-    </div>
+    <span ref={marker} className="sr-only" data-testid="country-backdrop">
+      {cc ? txb("country.flagAlt", { country: countryName(cc) }) : ""}
+    </span>
   );
 }

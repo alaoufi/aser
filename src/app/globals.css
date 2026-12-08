@@ -177,8 +177,6 @@ img {
   }
 }
 .site-header {
-  position: relative;
-  isolation: isolate;
   height: 104px;
   display: flex;
   align-items: center;
@@ -4476,28 +4474,24 @@ button.mine-seg {
   text-decoration: none;
 }
 
-/* دولة العضو (طلب المالك 2026-12-08): علمها كبيرًا شفافًا يملأ خلفية الرأس، وفوقه ظلال معالمها. */
-.country-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-}
-.country-backdrop-flag {
-  position: absolute;
-  inset: 0;
-  background-position: center;
+/* دولة العضو (طلب المالك 2026-12-08): علمها كبيرًا شفافًا يملأ خلفية الرأس، وفوقه ظلال معالمها.
+   طبقات خلفية للرأس نفسه (المعالم، ثم غشاء بلون الصفحة يخفّف العلم، ثم العلم ممتدًا). */
+/* أقوى من قواعد الرأس على الجوال (:root body > header.site-header). */
+:root body > header.site-header[data-country],
+.site-header[data-country] {
+  background-image:
+    var(--country-landmark, none),
+    linear-gradient(
+      color-mix(in srgb, var(--paper) 82%, transparent),
+      color-mix(in srgb, var(--paper) 82%, transparent)
+    ),
+    var(--country-flag);
+  background-size:
+    100% 100%,
+    100% 100%,
+    100% 100%;
   background-repeat: no-repeat;
-  /* ممتدًا على الرأس كله لتظهر ألوان العلم كلها (التغطية تقص الأطراف في الرأس العريض). */
-  background-size: 100% 100%;
-  opacity: 0.16;
-}
-.country-backdrop-landmark {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  color: var(--ink, #3b2a1a);
-  opacity: 0.12;
+  background-position: center;
+  background-origin: border-box;
+  background-clip: border-box;
 }
