@@ -203,7 +203,8 @@ test(
       for (let n = 0; n < 7; n++) {
         await clear();
         const c = await requestOtp(saudi, "signup", "wa-src-" + n, "whatsapp");
-        const bad = sent!.code === "0000" ? "1111" : "0000";
+        const last = sent as { to: string; code: string } | null;
+        const bad: string = last?.code === "0000" ? "1111" : "0000";
         assert.equal(
           await verifyOtp(
             c.challengeId,
