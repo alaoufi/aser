@@ -149,7 +149,14 @@ export default async function ProductDetail({
         <ShareButton
           title={p.name}
           url={share}
-          text={`${p.name} من ${p.producerName}${p.price !== null ? ` — ${p.price} ر.س` : ""} في أكلات جدتنا`}
+          text={(
+            texts["product.shareText"] ||
+            "{name} من {family}{price} في أكلات جدتنا — منتج رقم {no}"
+          )
+            .replace("{name}", p.name)
+            .replace("{family}", p.producerName)
+            .replace("{price}", p.price !== null ? ` — ${p.price} ر.س` : "")
+            .replace("{no}", String(p.productNo ?? ""))}
           image={image || null}
         />
       </div>
@@ -208,6 +215,14 @@ export default async function ProductDetail({
           </p>
           <p className="profile-description">{p.description}</p>
           <div className="product-facts">
+            {p.productNo != null && (
+              <p data-testid="product-no">
+                <strong>{texts["product.no"] || "رقم المنتج"}</strong>
+                <span>
+                  <bdi>{p.productNo}</bdi>
+                </span>
+              </p>
+            )}
             <p>
               <strong>
                 <T k="p.product.t4" />

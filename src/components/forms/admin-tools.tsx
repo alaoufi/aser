@@ -503,6 +503,7 @@ export function LocationsAdmin() {
 }
 type ModeratedProduct = {
   id: string;
+  productNo?: number;
   name: string;
   producerId: string;
   producerName: string;
@@ -589,7 +590,13 @@ export function ProductsAdmin() {
   );
   const q = query.trim();
   const list = all
-    .filter((p) => !q || p.name.includes(q) || p.producerName.includes(q))
+    .filter(
+      (p) =>
+        !q ||
+        p.name.includes(q) ||
+        p.producerName.includes(q) ||
+        String(p.productNo ?? "") === q.replace(/^#/, ""),
+    )
     .filter((p) =>
       show === "visible"
         ? p.visible
@@ -631,7 +638,7 @@ export function ProductsAdmin() {
       </p>
       <Message error={r.error || c.error} success={r.success} />
       <label className={s.field}>
-        بحث باسم المنتج أو الأسرة
+        بحث باسم المنتج أو الأسرة أو رقم المنتج
         <input
           type="search"
           value={query}
@@ -687,6 +694,9 @@ export function ProductsAdmin() {
                     <tr>
                       <td>
                         <strong>{p.name}</strong>
+                        {p.productNo != null && (
+                          <small> رقم {p.productNo}</small>
+                        )}
                         {!p.visible && (
                           <em className={s.hiddenTag}>
                             {p.hiddenBy === "family"
