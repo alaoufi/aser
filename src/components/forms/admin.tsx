@@ -33,6 +33,7 @@ import { ContractsAdmin } from "./subscriptions";
 import { SecurityLog } from "./security-log";
 import { BackupsAdmin } from "./backups-admin";
 import { DeletedChatsAdmin } from "./deleted-chats";
+import { AllChatsAdmin } from "./all-chats";
 import { ViewsAdmin } from "./views-admin";
 
 /** أقسام اللوحة بحسب القائمة الجانبية (src/lib/admin-nav.ts): /admin/<القسم>. */
@@ -716,6 +717,8 @@ export function Admin({ section }: { section?: string } = {}) {
             <BackupsAdmin />
           ) : active === "deleted-chats" ? (
             <DeletedChatsAdmin />
+          ) : active === "chats" ? (
+            <AllChatsAdmin />
           ) : active === "views" ? (
             <ViewsAdmin />
           ) : active === "template" ? (

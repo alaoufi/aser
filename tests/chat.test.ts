@@ -447,10 +447,14 @@ test(
       await assert.rejects(sendImage(family, id, photo, ""), { status: 403 });
 
       // حذف المحادثة: تختفي من الطرفين، وتبقى كاملة للإدارة.
-      const admin = { ...mk("customer", "مدير"), role: "admin" as const };
+      // مدير مخصص بصلاحية «المحادثات المحذوفة» وحدها (صلاحية «كل المحادثات» في chat-monitor.test.ts).
+      const admin = {
+        ...mk("customer", "مدير"),
+        permissions: ["deleted-chats"],
+      };
       await pool.query(
-        "INSERT INTO jdatna.users(id,name,phone,role,phone_verified_at) VALUES($1,$2,$3,'admin',now())",
-        [admin.id, admin.name, admin.phone],
+        "INSERT INTO jdatna.users(id,name,phone,role,permissions,phone_verified_at) VALUES($1,$2,$3,'customer',$4,now())",
+        [admin.id, admin.name, admin.phone, admin.permissions],
       );
       ids.admin = admin.id;
       const before = (await conversationMessages(customer, id)).messages.length;

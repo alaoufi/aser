@@ -23,7 +23,14 @@ export const ACTIVITY_GROUPS: Record<
   members: { label: "الأعضاء والحسابات", prefixes: ["member.", "account."] },
   reports: {
     label: "البلاغات والرسائل والمراقبة",
-    prefixes: ["report.", "support.", "rating.", "moderation.", "inbox."],
+    prefixes: [
+      "report.",
+      "support.",
+      "rating.",
+      "moderation.",
+      "inbox.",
+      "chat.",
+    ],
   },
   site: {
     label: "إعدادات الموقع",
@@ -64,6 +71,8 @@ export const ACTION_LABELS: Record<string, string> = {
   "rating.hide": "إخفاء تقييم",
   "rating.show": "إرجاع تقييم مخفي",
   "moderation.view": "فتح رسالة مشبوهة وما حولها",
+  "chat.view": "اطلاع على محادثة",
+  "chat.media": "فتح صوت أو صورة من محادثة",
   "moderation.review": "قرار في رسالة مشبوهة",
   "moderation.settings": "تعديل قواعد مراقبة المحادثات",
   "inbox.handled": "تمت معالجة إشعار إداري",
