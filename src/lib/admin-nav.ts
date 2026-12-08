@@ -165,6 +165,14 @@ export const NAV_GROUPS: AdminNavGroup[] = [
         data: ["/api/admin/conversations"],
       },
       {
+        // قرار المالك 2026-12-08: كل المحادثات بصوتها وصورها، بصلاحية مستقلة وكل اطلاع مسجّل.
+        to: "/admin/chats",
+        icon: "chats",
+        labelKey: "كل المحادثات",
+        perm: "chats",
+        data: ["/api/admin/chats"],
+      },
+      {
         // «مراقبة التقييمات والمحادثات» (المرحلة 2، 2026-12-04): إخفاء التقييم بسبب، والرسائل المشبوهة فقط.
         to: "/admin/moderation",
         icon: "moderation",

@@ -12,7 +12,7 @@ type Deleted = {
   familyName: string;
   messages: number;
 };
-type Line = {
+export type Line = {
   id: string;
   body: string;
   createdAt: string;
@@ -21,7 +21,7 @@ type Line = {
   voiceMs: number | null;
   image: boolean;
 };
-const when = (at: string) =>
+export const when = (at: string) =>
   new Intl.DateTimeFormat("ar-SA-u-nu-latn", {
     dateStyle: "short",
     timeStyle: "short",
@@ -37,7 +37,6 @@ export function DeletedChatsAdmin() {
   const [open, setOpen] = useState("");
   const [lines, setLines] = useState<Record<string, Line[]>>({});
   const [error, setError] = useState("");
-  const { tx } = useSiteTexts();
   useEffect(() => {
     api<{ conversations: Deleted[] }>("/api/admin/conversations")
       .then((d) => setList(d.conversations))
@@ -91,51 +90,7 @@ export function DeletedChatsAdmin() {
                   aria-label={`رسائل ${d.familyName} و${d.customerName}`}
                 >
                   {(lines[d.id] ?? []).map((m) => (
-                    <li
-                      key={m.id}
-                      className={m.customer ? "customer" : "family"}
-                    >
-                      <strong>{m.sender}</strong>{" "}
-                      <small>{when(m.createdAt)}</small>
-                      {m.voiceMs != null ? (
-                        <p>
-                          {/* biome-ignore lint/a11y/useMediaCaption: تسجيل صوتي بلا نص مكتوب */}
-                          <audio
-                            controls
-                            preload="none"
-                            src={`/api/admin/conversations/voice/${encodeURIComponent(m.id)}`}
-                          />
-                        </p>
-                      ) : m.image ? (
-                        <p>
-                          <a
-                            href={`/api/admin/conversations/image/${encodeURIComponent(m.id)}`}
-                            target="_blank"
-                            rel="noopener"
-                          >
-                            {/* biome-ignore lint/performance/noImgElement: صورة خاصة لا تمر بمحسّن الصور العام */}
-                            <img
-                              src={`/api/admin/conversations/image/${encodeURIComponent(m.id)}`}
-                              alt={tx("chat.image.admin")}
-                              loading="lazy"
-                              style={{
-                                maxWidth: "min(280px, 70vw)",
-                                height: "auto",
-                                borderRadius: 6,
-                              }}
-                            />
-                          </a>
-                          {m.body !== tx("chat.image.body") && (
-                            <>
-                              <br />
-                              {m.body}
-                            </>
-                          )}
-                        </p>
-                      ) : (
-                        <p>{m.body}</p>
-                      )}
-                    </li>
+                    <TranscriptLine key={m.id} m={m} />
                   ))}
                 </ol>
               )}
@@ -146,5 +101,47 @@ export function DeletedChatsAdmin() {
         <p className={s.notice}>لا توجد محادثات محذوفة.</p>
       )}
     </section>
+  );
+}
+
+/** سطر رسالة في نص محادثة للإدارة: نص، أو صوت يُشغَّل، أو صورة تُفتح كاملة. */
+export function TranscriptLine({ m }: { m: Line }) {
+  const { tx } = useSiteTexts();
+  const media = (kind: "voice" | "image") =>
+    `/api/admin/conversations/${kind}/${encodeURIComponent(m.id)}`;
+  return (
+    <li className={m.customer ? "customer" : "family"}>
+      <strong>{m.sender}</strong> <small>{when(m.createdAt)}</small>
+      {m.voiceMs != null ? (
+        <p>
+          {/* biome-ignore lint/a11y/useMediaCaption: تسجيل صوتي بلا نص مكتوب */}
+          <audio controls preload="none" src={media("voice")} />
+        </p>
+      ) : m.image ? (
+        <p>
+          <a href={media("image")} target="_blank" rel="noopener">
+            {/* biome-ignore lint/performance/noImgElement: صورة خاصة لا تمر بمحسّن الصور العام */}
+            <img
+              src={media("image")}
+              alt={tx("chat.image.admin")}
+              loading="lazy"
+              style={{
+                maxWidth: "min(280px, 70vw)",
+                height: "auto",
+                borderRadius: 6,
+              }}
+            />
+          </a>
+          {m.body !== tx("chat.image.body") && (
+            <>
+              <br />
+              {m.body}
+            </>
+          )}
+        </p>
+      ) : (
+        <p>{m.body}</p>
+      )}
+    </li>
   );
 }

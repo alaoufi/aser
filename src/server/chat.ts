@@ -14,6 +14,7 @@ import {
   readChatMedia,
   type StoredMedia,
 } from "./chat-media";
+import { logChatAccess } from "./chat-monitor";
 
 /** الطرف الآخر في المحادثة: أسرة منتجة، أو مندوب، أو عميل (تبويبات صفحة المحادثات). */
 export type Counterpart = "family" | "courier" | "customer";
@@ -888,41 +889,47 @@ export async function adminDeletedTranscript(
   }[];
 }
 
-/** صوت رسالة في محادثة محذوفة، للإدارة فقط. */
+/**
+ * صوت رسالة للإدارة: صلاحية «كل المحادثات» لأي رسالة (ويُسجَّل الاطلاع)،
+ * و«المحادثات المحذوفة» لرسائل المحادثات المحذوفة فقط.
+ */
 export async function adminVoice(user: SessionUser, messageId: string) {
-  if (!can(user, "deleted-chats"))
+  const all = can(user, "chats");
+  if (!all && !can(user, "deleted-chats"))
     throw new HttpError(403, "لا تملك صلاحية الوصول");
   if (!z.uuid().safeParse(messageId).success)
     throw new HttpError(404, "الرسالة غير موجودة");
   const row = (
     await db().query(
-      // صوت المحادثات المحذوفة فقط؛ المحادثات القائمة خاصة بطرفيها.
       `SELECT v.mime,v.data,v.object_key FROM jdatna.message_voice v JOIN jdatna.messages m ON m.id=v.message_id
-       WHERE v.message_id=$1 AND EXISTS(SELECT 1 FROM jdatna.conversation_deletions d
+       WHERE v.message_id=$1 AND ($2 OR EXISTS(SELECT 1 FROM jdatna.conversation_deletions d
          WHERE d.conversation_id=m.conversation_id AND m.created_at<=d.deleted_at
-           AND m.created_at>=COALESCE(d.visible_from,'-infinity'))`,
-      [messageId],
+           AND m.created_at>=COALESCE(d.visible_from,'-infinity')))`,
+      [messageId, all],
     )
   ).rows[0];
   if (!row) throw new HttpError(404, "الرسالة غير موجودة");
+  if (all) await logChatAccess(user, "chat.media", messageId);
   return { mime: row.mime as string, data: await readChatMedia(row) };
 }
 
-/** صورة رسالة في محادثة محذوفة، للإدارة فقط (مثل الصوت). */
+/** صورة رسالة للإدارة، بالقاعدة نفسها للصوت. */
 export async function adminImage(user: SessionUser, messageId: string) {
-  if (!can(user, "deleted-chats"))
+  const all = can(user, "chats");
+  if (!all && !can(user, "deleted-chats"))
     throw new HttpError(403, "لا تملك صلاحية الوصول");
   if (!z.uuid().safeParse(messageId).success)
     throw new HttpError(404, "الرسالة غير موجودة");
   const row = (
     await db().query(
       `SELECT i.data,i.object_key FROM jdatna.message_image i JOIN jdatna.messages m ON m.id=i.message_id
-       WHERE i.message_id=$1 AND EXISTS(SELECT 1 FROM jdatna.conversation_deletions d
+       WHERE i.message_id=$1 AND ($2 OR EXISTS(SELECT 1 FROM jdatna.conversation_deletions d
          WHERE d.conversation_id=m.conversation_id AND m.created_at<=d.deleted_at
-           AND m.created_at>=COALESCE(d.visible_from,'-infinity'))`,
-      [messageId],
+           AND m.created_at>=COALESCE(d.visible_from,'-infinity')))`,
+      [messageId, all],
     )
   ).rows[0];
   if (!row) throw new HttpError(404, "الرسالة غير موجودة");
+  if (all) await logChatAccess(user, "chat.media", messageId);
   return readChatMedia(row);
 }
