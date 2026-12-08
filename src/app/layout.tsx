@@ -1,4 +1,5 @@
 import { MobileNavigation } from "@/components/public/mobile-navigation";
+import { CountryBackdrop } from "@/components/public/country-mark";
 import { NotificationsBell } from "@/components/public/notifications-bell";
 import { PushChime } from "@/components/public/push-chime";
 import { activityTotals } from "@/server/activity";
@@ -256,6 +257,7 @@ export default async function RootLayout({
           </a>
           <SiteOnly>
             <header className="site-header">
+              <CountryBackdrop />
               <Link
                 href="/"
                 className="brand"

@@ -4473,3 +4473,25 @@ button.mine-seg {
   color: #fff;
   text-decoration: none;
 }
+
+/* دولة العضو (طلب المالك 2026-12-08): علمها كبيرًا شفافًا يملأ خلفية الرأس، وفوقه ظلال معالمها.
+   طبقات خلفية للرأس نفسه (المعالم، ثم غشاء بلون الصفحة يخفّف العلم، ثم العلم ممتدًا). */
+/* أقوى من قواعد الرأس على الجوال (:root body > header.site-header). */
+:root body > header.site-header[data-country],
+.site-header[data-country] {
+  background-image:
+    var(--country-landmark, none),
+    linear-gradient(
+      color-mix(in srgb, var(--paper) 82%, transparent),
+      color-mix(in srgb, var(--paper) 82%, transparent)
+    ),
+    var(--country-flag);
+  background-size:
+    100% 100%,
+    100% 100%,
+    100% 100%;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-origin: border-box;
+  background-clip: border-box;
+}

@@ -16,9 +16,11 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1164.0",
+    "country-flag-icons": "^1.6.20",
     "html-to-image": "1.11.13",
     "jspdf": "4.2.1",
     "leaflet": "^1.9.4",
+    "libphonenumber-js": "^1.13.18",
     "mmdb-lib": "3.0.5",
     "next": "16.4.5",
     "pg": "8.23.1",
