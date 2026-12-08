@@ -79,7 +79,7 @@ test("sending uses the Graph API with the server token, and fails closed", async
 });
 
 test(
-  "WhatsApp codes: 6 digits, 10 minutes, off until enabled; foreign numbers only via WhatsApp",
+  "WhatsApp codes: 4 digits, 10 minutes, off until enabled; foreign numbers only via WhatsApp; 3 tries per code; locked an hour after 10 failures a day",
   { skip: process.env.JDATNA_TEST_DB !== "true" || !process.env.DATABASE_URL },
   async () => {
     const { requestOtp, verifyOtp } = await import("../src/server/auth");
@@ -151,7 +151,7 @@ test(
         "whatsapp",
       );
       assert.equal(sent!.to, foreign.slice(1));
-      assert.match(sent!.code, /^\d{6}$/);
+      assert.match(sent!.code, /^\d{4}$/);
       const row = (
         await pool.query(
           "SELECT round(extract(epoch FROM expires_at-now())/60) AS m FROM jdatna.otp_challenges WHERE id=$1",
@@ -166,6 +166,66 @@ test(
         "signup",
       );
       assert.equal(done?.user.phone, foreign);
+
+      // ثلاث محاولات خاطئة، ثم الرابعة مرفوضة ولو كان الرمز صحيحًا.
+      const clear = () =>
+        pool.query(
+          "DELETE FROM jdatna.rate_limits WHERE key LIKE 'otp-wa-phone:%' OR key LIKE 'otp-phone%' OR key LIKE 'otp-wa-source:%' OR key LIKE 'verify%'",
+        );
+      await clear();
+      const second = await requestOtp(saudi, "signup", "wa-src", "whatsapp");
+      const right = sent!.code;
+      const wrong = right === "0000" ? "1111" : "0000";
+      for (let i = 0; i < 3; i++)
+        assert.equal(
+          await verifyOtp(
+            second.challengeId,
+            wrong,
+            "س",
+            "signup",
+            undefined,
+            "wa-src",
+          ),
+          null,
+        );
+      assert.equal(
+        await verifyOtp(
+          second.challengeId,
+          right,
+          "س",
+          "signup",
+          undefined,
+          "wa-src",
+        ),
+        null,
+      );
+      // عشر محاولات فاشلة في اليوم (3 سبقت): الجوال مقفل ساعة، فلا رمز جديد ولا تحقق.
+      for (let n = 0; n < 7; n++) {
+        await clear();
+        const c = await requestOtp(saudi, "signup", "wa-src-" + n, "whatsapp");
+        const bad = sent!.code === "0000" ? "1111" : "0000";
+        assert.equal(
+          await verifyOtp(
+            c.challengeId,
+            bad,
+            "س",
+            "signup",
+            undefined,
+            "wa-src-" + n,
+          ),
+          null,
+        );
+      }
+      await clear();
+      await assert.rejects(requestOtp(saudi, "reset", "wa-src-x", "whatsapp"), {
+        status: 429,
+      });
+      const lock = (
+        await pool.query(
+          "SELECT round(extract(epoch FROM reset_at-now())/60) AS m FROM jdatna.rate_limits WHERE key LIKE 'otp-lock:%' ORDER BY reset_at DESC LIMIT 1",
+        )
+      ).rows[0];
+      assert.equal(Number(lock.m), 60);
     } finally {
       globalThis.fetch = originalFetch;
       for (const [k, v] of Object.entries(prior))

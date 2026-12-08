@@ -177,6 +177,48 @@ export async function rateLimit(keyName: string, max: number, seconds: number) {
 /** نص من «نصوص الموقع». */
 const msgText = async (key: "otp.whatsappOff" | "otp.intlWhatsapp") =>
   (await import("./messages")).msg(key);
+/**
+ * رمز واتساب (قرار المالك 2026-12-08): 4 أرقام، و3 محاولات خاطئة للرمز ثم يُلغى، و10 محاولات فاشلة للجوال في اليوم
+ * تقفل رموزه ساعة كاملة (طلبًا وتحققًا، من كل القنوات).
+ */
+export const WHATSAPP_OTP = {
+  length: 4,
+  minutes: 10,
+  attemptsPerCode: 3,
+  failuresPerDay: 10,
+  lockSeconds: 3600,
+} as const;
+const lockKey = (phone: string) => "otp-lock:" + hash(phone);
+async function assertNotLocked(phone: string) {
+  const locked = (
+    await db().query(
+      "SELECT 1 FROM jdatna.rate_limits WHERE key=$1 AND reset_at>now()",
+      [lockKey(phone)],
+    )
+  ).rowCount;
+  if (locked) throw new HttpError(429, "محاولات كثيرة، يرجى المحاولة لاحقًا");
+}
+/** محاولة فاشلة لرمز واتساب: العاشرة في اليوم تقفل الجوال ساعة. */
+async function recordWhatsAppFailure(phone: string) {
+  const count = (
+    await db().query(
+      `INSERT INTO jdatna.rate_limits(key,count,reset_at) VALUES($1,1,now()+interval '1 day')
+       ON CONFLICT(key) DO UPDATE SET count=CASE WHEN rate_limits.reset_at<=now() THEN 1 ELSE rate_limits.count+1 END,
+         reset_at=CASE WHEN rate_limits.reset_at<=now() THEN now()+interval '1 day' ELSE rate_limits.reset_at END
+       RETURNING count`,
+      ["otp-wa-fail-day:" + hash(phone)],
+    )
+  ).rows[0].count as number;
+  if (count >= WHATSAPP_OTP.failuresPerDay) {
+    await db().query(
+      `INSERT INTO jdatna.rate_limits(key,count,reset_at) VALUES($1,1,now()+$2*interval '1 second')
+       ON CONFLICT(key) DO UPDATE SET count=1,reset_at=now()+$2*interval '1 second'`,
+      [lockKey(phone), WHATSAPP_OTP.lockSeconds],
+    );
+    const { recordSecurityEvent } = await import("./security-events");
+    await recordSecurityEvent("rate_limited", { detail: "otp-wa-lock" });
+  }
+}
 /** الإرسال بحساب الرسائل من «الإعدادات» إن ضُبط، وإلا بإعداد الخادم (2026-12-01). */
 const sendSiteSms = async (to: string, message: string) =>
   (await import("./sms-account")).sendSiteSms(to, message);
@@ -234,6 +276,7 @@ export async function requestOtp(
   // الرقم من خارج المملكة يصله الرمز عبر واتساب فقط (مزوّد الرسائل النصية سعودي).
   if (!phone.startsWith("+966") && !whatsapp)
     throw new HttpError(400, await msgText("otp.intlWhatsapp"));
+  await assertNotLocked(phone);
   await rateLimit("otp-global", 600, 3600);
   const from = source ?? "unknown";
   await rateLimit("otp-phone:" + hash(phone + "|" + from), 3, 900);
@@ -267,13 +310,19 @@ export async function requestOtp(
   if (purpose === "reset" && !exists)
     throw new HttpError(400, "لا يوجد حساب لهذا الجوال؛ أنشئ حسابًا جديدًا");
   const id = randomUUID(),
-    // واتساب: 6 أرقام على الأقل وصلاحية 10 دقائق؛ والرسالة النصية كما في «الإعدادات» و5 دقائق.
+    // واتساب: 4 أرقام وصلاحية 10 دقائق؛ والرسالة النصية كما في «الإعدادات» و5 دقائق.
     code =
-      fixed ??
-      createOtp(whatsapp ? Math.max(6, await otpLength()) : await otpLength());
+      fixed ?? createOtp(whatsapp ? WHATSAPP_OTP.length : await otpLength());
   await db().query(
-    "INSERT INTO jdatna.otp_challenges(id,phone,code_hash,expires_at,purpose) VALUES($1,$2,$3,now()+$5*interval '1 minute',$4)",
-    [id, phone, otpHash(id, code), purpose, whatsapp ? 10 : 5],
+    "INSERT INTO jdatna.otp_challenges(id,phone,code_hash,expires_at,purpose,channel) VALUES($1,$2,$3,now()+$5*interval '1 minute',$4,$6)",
+    [
+      id,
+      phone,
+      otpHash(id, code),
+      purpose,
+      whatsapp ? WHATSAPP_OTP.minutes : 5,
+      whatsapp ? "whatsapp" : "sms",
+    ],
   );
   if (fixed) return { challengeId: id };
   try {
@@ -310,11 +359,15 @@ export async function verifyOtp(
         !challenge ||
         challenge.consumed_at ||
         new Date(challenge.expires_at).getTime() < Date.now() ||
-        challenge.attempts >= (await otpLimits()).perCode ||
+        challenge.attempts >=
+          (challenge.channel === "whatsapp"
+            ? WHATSAPP_OTP.attemptsPerCode
+            : (await otpLimits()).perCode) ||
         !otpPurposeSchema.safeParse(challenge.purpose).success ||
         (purpose !== undefined && challenge.purpose !== purpose)
       )
         return null;
+      await assertNotLocked(challenge.phone);
       await client.query(
         "UPDATE jdatna.otp_challenges SET attempts=attempts+1 WHERE id=$1",
         [id],
@@ -337,8 +390,11 @@ export async function verifyOtp(
           Buffer.from(challenge.code_hash, "hex"),
           Buffer.from(otpHash(id, code), "hex"),
         )
-      )
+      ) {
+        if (challenge.channel === "whatsapp")
+          await recordWhatsAppFailure(challenge.phone);
         return null;
+      }
       await client.query(
         "UPDATE jdatna.otp_challenges SET consumed_at=now() WHERE id=$1",
         [id],
