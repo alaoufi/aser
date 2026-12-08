@@ -12,7 +12,11 @@
     "migrate": "tsx scripts/migrate.ts",
     "lint": "npx --yes @biomejs/biome@2.2.4 lint",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"tests/**/*.ts\" \"scripts/**/*.{ts,cjs}\"",
-    "test:filters": "playwright test tests/e2e/filters.spec.ts"
+    "test:filters": "playwright test tests/e2e/filters.spec.ts",
+    "quality:unused": "knip",
+    "quality:dup": "jscpd src --min-tokens 80 --threshold 1 --reporters console --silent",
+    "quality:complexity": "npx --yes @biomejs/biome@2.2.4 lint --only=complexity/noExcessiveCognitiveComplexity --max-diagnostics=0 src",
+    "quality": "npm run lint && npm run quality:unused && npm run quality:dup"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1164.0",
@@ -43,6 +47,8 @@
     "@types/sortablejs": "1.15.9",
     "@types/web-push": "^3.6.4",
     "esbuild": "0.28.2",
+    "jscpd": "5.4.3",
+    "knip": "6.48.0",
     "prettier": "3.9.10",
     "tsx": "4.23.15",
     "typescript": "7.0.2"

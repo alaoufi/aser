@@ -176,6 +176,18 @@ export default async function RootLayout({
       activityTotals(),
       publicVisitSnapshot(),
     ]);
+  // نصوص «ألوان الموقع» لمنتقي الرأس وقائمة الجوال معًا.
+  const paletteTexts = {
+    button: texts["palette.button"] || "ألوان الموقع",
+    title: texts["palette.title"] || "ألوان الموقع",
+    note: texts["palette.note"],
+    sadu: texts["palette.sadu"] || "السدو",
+    nakheel: texts["palette.nakheel"] || "النخيل",
+    teen: texts["palette.teen"] || "الطين",
+    qahwa: texts["palette.qahwa"] || "القهوة والهيل",
+    zafaran: texts["palette.zafaran"] || "الزعفران",
+    neel: texts["palette.neel"] || "النيلة",
+  };
   return (
     <html
       lang="ar"
@@ -299,20 +311,7 @@ export default async function RootLayout({
                   <T k="p.layout.t7" />
                 </Link>
               </nav>
-              <AppearancePicker
-                texts={{
-                  button: texts["palette.button"] || "ألوان الموقع",
-                  title: texts["palette.title"] || "ألوان الموقع",
-                  note: texts["palette.note"],
-                  sadu: texts["palette.sadu"] || "السدو",
-                  nakheel: texts["palette.nakheel"] || "النخيل",
-                  teen: texts["palette.teen"] || "الطين",
-                  qahwa: texts["palette.qahwa"] || "القهوة والهيل",
-                  zafaran: texts["palette.zafaran"] || "الزعفران",
-                  neel: texts["palette.neel"] || "النيلة",
-                }}
-                template={template}
-              />
+              <AppearancePicker texts={paletteTexts} template={template} />
               <div className="header-actions">
                 <TemplateSwitcher current={template} className="desktop-only" />
                 <FamilyStatusChip place="header" />
@@ -330,17 +329,7 @@ export default async function RootLayout({
                 tools={
                   <>
                     <AppearancePicker
-                      texts={{
-                        button: texts["palette.button"] || "ألوان الموقع",
-                        title: texts["palette.title"] || "ألوان الموقع",
-                        note: texts["palette.note"],
-                        sadu: texts["palette.sadu"] || "السدو",
-                        nakheel: texts["palette.nakheel"] || "النخيل",
-                        teen: texts["palette.teen"] || "الطين",
-                        qahwa: texts["palette.qahwa"] || "القهوة والهيل",
-                        zafaran: texts["palette.zafaran"] || "الزعفران",
-                        neel: texts["palette.neel"] || "النيلة",
-                      }}
+                      texts={paletteTexts}
                       template={template}
                       labelled
                     />

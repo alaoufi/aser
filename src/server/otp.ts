@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { toAsciiDigits } from "../lib/digits";
 import { randomInt } from "node:crypto";
 /**
  * رمز التحقق أربعة أرقام (قرار المالك 2026-12-01، بدل الستة من المراجعة الأمنية 2026-11-24):
@@ -9,3 +11,9 @@ export const OTP_LENGTH = 4;
 export const otpCodePattern = /^\d{4,8}$/;
 export const createOtp = (length = OTP_LENGTH) =>
   String(randomInt(0, 10 ** length)).padStart(length, "0");
+
+/** خانة الرمز في طلبات التحقق: بالأرقام العربية (١٢٣٤) أو اللاتينية، بعدد الأرقام المسموح. */
+export const otpCodeSchema = z
+  .string()
+  .transform((v) => toAsciiDigits(v.trim()))
+  .pipe(z.string().regex(otpCodePattern));

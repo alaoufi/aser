@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "scripts/**/*.{ts,mjs,cjs}",
+    "android/**/*.cjs",
+    "mobile/ios/scripts/**/*.{cjs,mjs}"
+  ],
+  "project": ["src/**/*.{ts,tsx}", "scripts/**/*.{ts,mjs,cjs}"],
+  "ignore": ["store/**"],
+  "ignoreDependencies": ["esbuild"],
+  "ignoreUnresolved": ["./server.js"],
+  "rules": {
+    "exports": "warn",
+    "types": "warn",
+    "duplicates": "warn"
+  }
+}

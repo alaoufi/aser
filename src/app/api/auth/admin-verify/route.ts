@@ -1,4 +1,3 @@
-import { toAsciiDigits } from "@/lib/digits";
 import { z } from "zod";
 import { api, jsonBody } from "@/server/http";
 import {
@@ -9,7 +8,7 @@ import {
   verifyAdminLogin,
 } from "@/server/auth";
 import { recordSecurityEvent, sourceKey } from "@/server/security-events";
-import { otpCodePattern } from "@/server/otp";
+import { otpCodeSchema } from "@/server/otp";
 import { HttpError } from "@/server/security";
 import { roleDestination } from "@/server/credentials";
 export const POST = api(async (request) => {
@@ -18,10 +17,7 @@ export const POST = api(async (request) => {
   const body = z
     .object({
       challengeId: z.uuid(),
-      code: z
-        .string()
-        .transform((v) => toAsciiDigits(v.trim()))
-        .pipe(z.string().regex(otpCodePattern)),
+      code: otpCodeSchema,
     })
     .strict()
     .parse(await jsonBody(request));
