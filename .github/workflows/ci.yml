@@ -28,6 +28,10 @@ jobs:
       - run: npm run typecheck
       - run: npm run format:check
       - run: npm run lint
+      - name: ملفات ومكتبات غير مستخدمة (knip)
+        run: npm run quality:unused
+      - name: التكرار في الكود (jscpd، الحد 1%)
+        run: npm run quality:dup
       - run: npm test
       - run: npm run build
       - name: ثغرات المكتبات (تقرير)

@@ -1,5 +1,4 @@
-import { toAsciiDigits } from "@/lib/digits";
-import { otpCodePattern } from "@/server/otp";
+import { otpCodeSchema } from "@/server/otp";
 import { z } from "zod";
 import { api, jsonBody } from "@/server/http";
 import {
@@ -20,10 +19,7 @@ export const POST = api(async (request) => {
     .object({
       challengeId: z.uuid(),
       // الرمز بالأرقام العربية (١٢٣٤) أو اللاتينية.
-      code: z
-        .string()
-        .transform((v) => toAsciiDigits(v.trim()))
-        .pipe(z.string().regex(otpCodePattern)),
+      code: otpCodeSchema,
       name: z.string().trim().min(2).max(120).optional(),
       purpose: otpPurposeSchema,
       // «ادعُ صديقًا»: «رقم الدعوة» (رقم عضو من دعاه أو جواله، اختياري).
