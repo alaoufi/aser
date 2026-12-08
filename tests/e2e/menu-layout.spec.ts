@@ -53,7 +53,11 @@ test("the owner reorders the admin menu and the sidebar follows at once", async 
     await page.waitForTimeout(450);
     await page.mouse.move(b.x + b.width / 2, b.y + 2, { steps: 12 });
     await page.mouse.up();
-  } else await reports.dragTo(first, { targetPosition: { x: 5, y: 2 } });
+  } else {
+    // السحب الأصلي يحتاج المجموعتين داخل الشاشة؛ القائمة طالت بـ«كل المحادثات» (9.18.6.6).
+    await page.setViewportSize({ width: 1280, height: 1600 });
+    await reports.dragTo(first, { targetPosition: { x: 5, y: 2 } });
+  }
   await expect(main.locator("[data-group]").first()).toHaveAttribute(
     "aria-label",
     "مجموعة التقارير",
