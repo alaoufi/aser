@@ -68,43 +68,41 @@ function countryName(cc: string) {
   }
 }
 
-/** العلم بجانب اسم الموقع. */
-export function CountryFlag() {
+/**
+ * خلفية الرأس (طلب المالك 2026-12-08: «الأفضل يكون العلم كبير وشفاف بالخلفية»): علم الدولة كبيرًا شفافًا يملأ
+ * الرأس، وفوقه ظلال معالمها إن رُسمت. لا تعترض الضغط، ويُقرأ اسم الدولة لقارئ الشاشة.
+ */
+export function CountryBackdrop() {
   const cc = useMemberCountry();
   const { txb } = useTx();
   if (!cc) return null;
-  return (
-    // biome-ignore lint/performance/noImgElement: علم SVG صغير من الموقع نفسه
-    <img
-      className="country-flag"
-      src={`/flags/${cc}`}
-      alt={txb("country.flagAlt", { country: countryName(cc) })}
-      width={27}
-      height={18}
-      data-country={cc}
-    />
-  );
-}
-
-/** معالم الدولة في خلفية الرأس. */
-export function CountryBackdrop() {
-  const cc = useMemberCountry();
   const landmark = landmarkOf(cc);
-  if (!cc || !landmark) return null;
   return (
-    <svg
+    <div
       className="country-backdrop"
-      viewBox="0 0 400 100"
-      preserveAspectRatio="xMidYMax meet"
-      aria-hidden="true"
-      focusable="false"
       data-country={cc}
+      role="img"
+      aria-label={txb("country.flagAlt", { country: countryName(cc) })}
     >
-      <path
-        d={landmark.d}
-        fill="currentColor"
-        fillRule={landmark.evenOdd ? "evenodd" : undefined}
+      <span
+        className="country-backdrop-flag"
+        style={{ backgroundImage: `url(/flags/${cc})` }}
       />
-    </svg>
+      {landmark && (
+        <svg
+          className="country-backdrop-landmark"
+          viewBox="0 0 400 100"
+          preserveAspectRatio="xMidYMax meet"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path
+            d={landmark.d}
+            fill="currentColor"
+            fillRule={landmark.evenOdd ? "evenodd" : undefined}
+          />
+        </svg>
+      )}
+    </div>
   );
 }

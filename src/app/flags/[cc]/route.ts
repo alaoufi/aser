@@ -10,7 +10,11 @@ export async function GET(
     ? (flags as Record<string, string>)[cc]
     : undefined;
   if (!svg) return new Response("Not found", { status: 404 });
-  return new Response(svg, {
+  // يمتد العلم على المساحة كلها (خلفية الرأس العريضة) بدل أن يبقى بنسبته في وسطها.
+  const body = svg.includes("preserveAspectRatio")
+    ? svg
+    : svg.replace("<svg", '<svg preserveAspectRatio="none"');
+  return new Response(body, {
     headers: {
       "Content-Type": "image/svg+xml; charset=utf-8",
       "Cache-Control": "public, max-age=31536000, immutable",
