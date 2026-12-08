@@ -178,16 +178,21 @@ export async function rateLimit(keyName: string, max: number, seconds: number) {
 const msgText = async (key: "otp.whatsappOff" | "otp.intlWhatsapp") =>
   (await import("./messages")).msg(key);
 /**
- * رمز واتساب (قرار المالك 2026-12-08): 4 أرقام، و3 محاولات خاطئة للرمز ثم يُلغى، و10 محاولات فاشلة للجوال في اليوم
- * تقفل رموزه ساعة كاملة (طلبًا وتحققًا، من كل القنوات).
+ * رمز واتساب (قرار المالك 2026-12-08): 4 أرقام صالحة 10 دقائق. المحاولات الخاطئة للرمز ومدة القفل بعد 10 محاولات
+ * فاشلة في اليوم من «الإعدادات ← الدخول والتحقق» (5 محاولات و30 دقيقة افتراضيًا)، والقفل يمنع الطلب والتحقق من كل القنوات.
  */
 export const WHATSAPP_OTP = {
   length: 4,
   minutes: 10,
-  attemptsPerCode: 3,
   failuresPerDay: 10,
-  lockSeconds: 3600,
 } as const;
+async function whatsappLimits() {
+  const v = await (await import("./admin-settings")).settingValues();
+  return {
+    attemptsPerCode: v["otp.whatsappAttempts"],
+    lockSeconds: v["otp.whatsappLockMinutes"] * 60,
+  };
+}
 const lockKey = (phone: string) => "otp-lock:" + hash(phone);
 async function assertNotLocked(phone: string) {
   const locked = (
@@ -213,7 +218,7 @@ async function recordWhatsAppFailure(phone: string) {
     await db().query(
       `INSERT INTO jdatna.rate_limits(key,count,reset_at) VALUES($1,1,now()+$2*interval '1 second')
        ON CONFLICT(key) DO UPDATE SET count=1,reset_at=now()+$2*interval '1 second'`,
-      [lockKey(phone), WHATSAPP_OTP.lockSeconds],
+      [lockKey(phone), (await whatsappLimits()).lockSeconds],
     );
     const { recordSecurityEvent } = await import("./security-events");
     await recordSecurityEvent("rate_limited", { detail: "otp-wa-lock" });
@@ -361,7 +366,7 @@ export async function verifyOtp(
         new Date(challenge.expires_at).getTime() < Date.now() ||
         challenge.attempts >=
           (challenge.channel === "whatsapp"
-            ? WHATSAPP_OTP.attemptsPerCode
+            ? (await whatsappLimits()).attemptsPerCode
             : (await otpLimits()).perCode) ||
         !otpPurposeSchema.safeParse(challenge.purpose).success ||
         (purpose !== undefined && challenge.purpose !== purpose)
