@@ -62,6 +62,8 @@ export type Producer = {
   deliveryAreas?: { cityId: string; cityName: string; fee: number | null }[];
 };
 export type Product = {
+  /** رقم المنتج القصير الثابت (طلب المالك 2026-12-08). */
+  productNo?: number;
   /** عدد طلباته المقبولة والمكتملة (رقم فقط). */
   orderCount?: number;
   /** لصاحب المنتج فقط: ظاهر للزوار؟ ومن أخفاه (الأسرة أو الإدارة). */

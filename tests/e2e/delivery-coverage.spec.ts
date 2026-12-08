@@ -102,6 +102,10 @@ test.describe("delivery coverage on the product page", () => {
     await expect(facts).toContainText(`التوصيل إلى: `);
     await expect(facts).toContainText(city.name);
     await expect(facts).not.toContainText("داخل نطاق التغطية");
+    // رقم المنتج في التفاصيل.
+    await expect(page.getByTestId("product-no")).toContainText(
+      /رقم المنتج\s*\d+/,
+    );
     await facts.screenshot({ path: info.outputPath("coverage-facts.png") });
 
     const form = page.getByRole("region", { name: "طلب المنتج" });
