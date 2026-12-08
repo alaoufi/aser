@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Noto Sans Arabic"; font-weight: 400 700; src: url("assets/fonts/noto-sans-arabic-arabic.woff2") format("woff2"); }
+      @font-face { font-family: "Amiri"; font-weight: 400; src: url("assets/fonts/amiri-arabic-400.woff2") format("woff2"); }
+      :root {
+        --paper: #fcf8f0; --cream: #f3e7d3; --sand: #e9d7bb; --ink: #2e1d12; --brown: #3a2618;
+        --rust: #9c2f1e; --olive: #4f5d36; --gold: #d6a35c; --sadu-white: #efe3cc; --sadu-black: #1f1a17;
+        --sans: "Noto Sans Arabic", sans-serif; --serif: "Amiri", "Noto Sans Arabic", serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--paper); }
+      #root { position: relative; width: 100%; height: 100%; font-family: var(--sans); color: var(--ink); direction: rtl; }
+      .shot { position: absolute; inset: 0; overflow: hidden; }
+      .sadu { position: absolute; left: 0; right: 0; height: 44px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='22'%3E%3Crect width='52' height='22' fill='%239c2f1e'/%3E%3Crect width='52' height='3' fill='%231f1a17'/%3E%3Crect y='19' width='52' height='3' fill='%231f1a17'/%3E%3Cpolygon points='0,19 13,6 26,19' fill='%231f1a17'/%3E%3Cpolygon points='26,3 39,16 52,3' fill='%23efe3cc'/%3E%3Cpolygon points='13,14 16,11 19,14 16,17' fill='%23efe3cc'/%3E%3Cpolygon points='36,8 39,5 42,8 39,11' fill='%239c2f1e'/%3E%3C/svg%3E") repeat-x; background-size: 104px 44px; }
+      .t { position: absolute; left: 120px; right: 192px; text-align: center; line-height: 1.35; }
+      .dish { position: absolute; filter: drop-shadow(0 30px 40px rgba(46,29,18,.28)); }
+      .tag { position: absolute; padding: 10px 34px; border-radius: 999px; font-weight: 700; font-size: 52px; }
+      .cta { display: inline-block; padding: 22px 70px; border-radius: 22px; background: var(--rust); color: var(--sadu-white);
+             font-weight: 700; font-size: 72px; box-shadow: 0 10px 0 #6e1f13; }
+      .url { font-family: var(--sans); font-weight: 700; font-size: 56px; direction: ltr; letter-spacing: .02em; }
+      .mud { background:
+          radial-gradient(#5e3a1e1a 1px, transparent 1.4px) 0 0 / 7px 7px,
+          radial-gradient(#ffffff59 1px, transparent 1.6px) 3px 5px / 11px 11px, var(--sand); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="15" data-width="1080" data-height="1920">
+      <section id="c1s1" class="shot clip " data-start="0" data-duration="3.5" data-track-index="0" data-layout-allow-overflow data-layout-allow-overlap style="background:radial-gradient(circle at 50% 75%, #5a3a22 0%, var(--ink) 60%)">
+        <div id="c1-q" class="t" style="top:520px;font-family:var(--serif);font-size:118px;color:var(--sadu-white)">تذكر طعم<br/>أكل جدتك؟</div>
+        <img id="c1-pot" class="dish" src="assets/food/clay-pot.webp" alt="" style="left:190px;top:1100px;width:700px;height:700px" />
+      </section>
+      <section id="c1s2" class="shot clip mud" data-start="3.5" data-duration="3.5" data-track-index="0" data-layout-allow-overflow data-layout-allow-overlap style="">
+        <div class="sadu" style="top:0"></div><div class="sadu" style="bottom:0"></div>
+        <img id="c1-pot2" class="dish" src="assets/food/clay-pot.webp" alt="" style="left:90px;top:380px;width:900px;height:900px" />
+        <div id="c1-name" class="tag" style="right:150px;top:1180px;background:var(--rust);color:var(--sadu-white)">مرقوق</div>
+      </section>
+      <section id="c1s3" class="shot clip " data-start="7" data-duration="4" data-track-index="0" data-layout-allow-overflow data-layout-allow-overlap style="background:var(--paper)">
+        <div class="sadu" style="top:0"></div>
+        <div id="c1-l1" class="t" style="top:300px;font-family:var(--serif);font-size:96px">بيد جدتنا وطعمها</div>
+        <img id="c1-d1" class="dish" src="assets/food/grain-plate.webp" alt="" style="left:540px;top:560px;width:500px;height:500px" />
+        <img id="c1-d2" class="dish" src="assets/food/traditional-platter.webp" alt="" style="left:60px;top:760px;width:520px;height:520px" />
+        <img id="c1-d3" class="dish" src="assets/food/rice-plate.webp" alt="" style="left:330px;top:1150px;width:520px;height:520px" />
+      </section>
+      <section id="c1s4" class="shot clip " data-start="11" data-duration="4" data-track-index="0" data-layout-allow-overflow data-layout-allow-overlap style="background:var(--ink)">
+        <img id="c1-logo" src="assets/brand/jdatna-white.webp" alt="أكلات جدتنا" style="position:absolute;left:330px;top:300px;width:400px;height:500px" />
+        <div id="c1-line" class="t" style="top:830px;font-size:60px;font-weight:700;color:var(--sadu-white)">أكل بيت من أسر بلدك</div>
+        <div id="c1-cta-wrap" class="t" style="top:960px"><span class="cta">اطلب الآن</span></div>
+        <div id="c1-url" class="t url" style="top:1140px;color:var(--sadu-white)">jdatna.com</div>
+      </section>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#c1-q", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" }, 0.2);
+      tl.fromTo("#c1-pot", { y: 260, opacity: 0 }, { y: 0, opacity: 1, duration: 1.4, ease: "power2.out" }, 0.6);
+      tl.fromTo("#c1-pot2", { scale: 0.92 }, { scale: 1.02, duration: 3.5, ease: "none" }, 3.5);
+      tl.fromTo("#c1-name", { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.5, ease: "power3.out" }, 4.1);
+      tl.fromTo("#c1-l1", { opacity: 0 }, { opacity: 1, duration: 0.6 }, 7.1);
+      tl.fromTo(["#c1-d1", "#c1-d2", "#c1-d3"], { opacity: 0, y: 80 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.5, ease: "back.out(1.4)" }, 7.4);
+      tl.fromTo("#c1-logo", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.8, ease: "power2.out" }, 11.1);
+      tl.fromTo(["#c1-line", "#c1-cta-wrap", "#c1-url"], { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.3 }, 11.7);
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
