@@ -13,6 +13,7 @@ import c from "./chat.module.css";
 import { UNREAD_REFRESH } from "@/components/public/message-alert";
 import { onLive } from "./live";
 import { ChatOrders } from "./chat-orders";
+import { useSiteTexts } from "./session";
 
 /** الطرف الآخر في المحادثة، ويحدد تبويبها. */
 type Kind = "family" | "courier" | "customer";
@@ -37,6 +38,8 @@ type Message = {
   createdAt: string;
   /** مدة الرسالة الصوتية بالميلي ثانية؛ غيابها يعني رسالة نصية. */
   voiceMs?: number | null;
+  /** أبعاد الصورة إن كانت الرسالة صورة. */
+  image?: { width: number; height: number } | null;
   /** تظهر فورًا قبل رد الخادم (🕓)، ثم تُستبدل بالرسالة المحفوظة. */
   pending?: boolean;
 };
@@ -345,6 +348,7 @@ function Conversation({
   const [reporting, setReporting] = useState(false);
   const [confirmBlock, setConfirmBlock] = useState(false);
   const [recording, setRecording] = useState(false);
+  const { tx } = useSiteTexts();
   const [notice, setNotice] = useState("");
   const bottom = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDetailsElement>(null);
@@ -751,6 +755,24 @@ function Conversation({
                     />
                     <small>🎤 {clock(m.voiceMs)}</small>
                   </span>
+                ) : m.image ? (
+                  <span className={c.photo}>
+                    <a
+                      href={`/api/conversations/${encodeURIComponent(id)}/image/${encodeURIComponent(m.id)}`}
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      {/* biome-ignore lint/performance/noImgElement: صورة خاصة بطرفي المحادثة لا تمر بمحسّن الصور العام */}
+                      <img
+                        src={`/api/conversations/${encodeURIComponent(id)}/image/${encodeURIComponent(m.id)}`}
+                        width={m.image.width}
+                        height={m.image.height}
+                        loading="lazy"
+                        alt={tx("chat.image.alt")}
+                      />
+                    </a>
+                    {m.body !== tx("chat.image.body") && m.body}
+                  </span>
                 ) : (
                   m.body
                 )}
@@ -813,6 +835,17 @@ function Conversation({
               }
             }}
           />
+          {!recording && (
+            <ImagePicker
+              id={id}
+              caption={draft}
+              onError={setError}
+              onSent={(m) => {
+                setDraft("");
+                merge([m]);
+              }}
+            />
+          )}
           {!draft.trim() && (
             <VoiceRecorder
               id={id}
@@ -840,6 +873,108 @@ function Conversation({
           </button>
         </form>
       )}
+    </>
+  );
+}
+
+/** يصغّر الصورة في المتصفح (1600 بكسل، JPEG) قبل رفعها، فيسرع الرفع على الجوال. */
+async function shrinkImage(file: File): Promise<Blob> {
+  if (typeof createImageBitmap === "undefined") return file;
+  try {
+    const bitmap = await createImageBitmap(file, {
+      imageOrientation: "from-image",
+    });
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas
+      .getContext("2d")
+      ?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((done) =>
+      canvas.toBlob(done, "image/jpeg", 0.85),
+    );
+    return blob && blob.size < file.size ? blob : file;
+  } catch {
+    // صيغة لا يقرؤها المتصفح (مثل HEIC في بعض المتصفحات): يُرسل الأصل ويحكم الخادم.
+    return file;
+  }
+}
+
+/**
+ * إرسال صورة (طلب المالك 2026-12-08): ما في حقل الكتابة يُرسل تعليقًا عليها.
+ * الخادم يعيد معالجتها فيحذف بيانات الموقع ونوع الجهاز، ولا يراها إلا طرفا المحادثة.
+ */
+function ImagePicker({
+  id,
+  caption,
+  onError,
+  onSent,
+}: {
+  id: string;
+  caption: string;
+  onError: (message: string) => void;
+  onSent: (message: Message) => void;
+}) {
+  const { tx } = useSiteTexts();
+  const [sending, setSending] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+  async function pick(chosen: File | undefined) {
+    if (!chosen) return;
+    onError("");
+    setSending(true);
+    try {
+      const form = new FormData();
+      form.append("file", await shrinkImage(chosen), "image");
+      if (caption.trim()) form.append("caption", caption.trim());
+      onSent(
+        await api<Message>(
+          `/api/conversations/${encodeURIComponent(id)}/image`,
+          { method: "POST", body: form },
+        ),
+      );
+    } catch (e) {
+      onError((e as Error).message);
+    } finally {
+      setSending(false);
+      if (file.current) file.current.value = "";
+    }
+  }
+  return (
+    <>
+      <input
+        ref={file}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/*"
+        hidden
+        data-testid="chat-image-input"
+        onChange={(e) => pick(e.currentTarget.files?.[0])}
+      />
+      <button
+        type="button"
+        className={c.attach}
+        onClick={() => file.current?.click()}
+        disabled={sending}
+        aria-label={
+          sending ? tx("chat.image.sending") : tx("chat.image.button")
+        }
+        title={tx("chat.image.button")}
+      >
+        {sending ? (
+          <span className={c.recDot} aria-hidden="true" />
+        ) : (
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5z" />
+          </svg>
+        )}
+      </button>
     </>
   );
 }

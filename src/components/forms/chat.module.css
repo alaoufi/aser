@@ -241,6 +241,10 @@
 .send:disabled {
   opacity: 0.5;
 }
+/* الميكروفون مكان زر الإرسال حين يكون الحقل فارغًا (كان الزر يظهر باهتًا بجانبه). */
+.send[hidden] {
+  display: none;
+}
 .empty {
   margin: auto;
   padding: 24px;
@@ -386,6 +390,38 @@
 .safety summary {
   width: 36px;
   height: 36px;
+}
+
+/* الصور في المحادثات */
+.photo {
+  display: grid;
+  gap: 4px;
+  white-space: pre-wrap;
+}
+.photo img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(280px, 64vw);
+  max-height: 320px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: #e9edef;
+}
+.attach {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #54656f;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.attach:disabled {
+  opacity: 0.6;
 }
 
 /* الرسائل الصوتية */

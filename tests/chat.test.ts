@@ -16,7 +16,18 @@ import {
   adminDeletedConversations,
   adminDeletedTranscript,
   adminVoice,
+  sendImage,
+  imageOf,
+  adminImage,
+  imageMime,
 } from "../src/server/chat";
+import sharp from "sharp";
+import {
+  S3Client,
+  PutObjectCommand,
+  GetObjectCommand,
+  DeleteObjectCommand,
+} from "@aws-sdk/client-s3";
 
 test(
   "isolated chat: members start with approved families, only participants read, messages persist and unread clears",
@@ -312,8 +323,128 @@ test(
       await assert.rejects(sendVoice(outsider, id, webm, 3000), {
         status: 404,
       });
+      // الصور: تُعاد معالجتها WebP مصغّرة بلا بيانات الموقع، ولطرفي المحادثة فقط.
+      const photo = await sharp({
+        create: {
+          width: 3000,
+          height: 2000,
+          channels: 3,
+          background: { r: 200, g: 120, b: 40 },
+        },
+      })
+        .jpeg()
+        .withExif({ IFD0: { Make: "SecretPhone", Model: "X" } })
+        .toBuffer();
+      assert.equal(imageMime(photo), "image/jpeg");
+      const pic = await sendImage(customer, id, photo, "");
+      assert.equal(pic.body, "📷 صورة");
+      assert.deepEqual(pic.image, { width: 1600, height: 1067 });
+      const captioned = await sendImage(family, id, photo, " على الطاولة ");
+      assert.equal(captioned.body, "على الطاولة");
+      const seen = (await conversationMessages(family, id)).messages.find(
+        (m) => m.id === pic.id,
+      );
+      assert.deepEqual(seen?.image, { width: 1600, height: 1067 });
+      assert.equal(seen?.voiceMs, null);
+      const stored = await imageOf(family, id, pic.id);
+      const meta = await sharp(stored).metadata();
+      assert.equal(meta.format, "webp");
+      assert.equal(meta.width, 1600);
+      assert.equal(meta.exif, undefined);
+      assert.equal(stored.includes(Buffer.from("SecretPhone")), false);
+      await assert.rejects(imageOf(outsider, id, pic.id), { status: 404 });
+      await assert.rejects(imageOf(family, id, voice.id), { status: 404 });
+      await assert.rejects(imageOf(family, id, "x"), { status: 404 });
+      await assert.rejects(sendImage(outsider, id, photo, ""), {
+        status: 404,
+      });
+      await assert.rejects(sendImage(customer, id, webm, ""), { status: 400 });
+      await assert.rejects(sendImage(customer, id, new Uint8Array(50), ""), {
+        status: 400,
+      });
+      // ملف بتوقيع JPEG لكنه تالف.
+      const broken = new Uint8Array(500).fill(9);
+      broken.set([0xff, 0xd8, 0xff]);
+      await assert.rejects(sendImage(customer, id, broken, ""), {
+        status: 400,
+      });
+      // التخزين الخاص (R2) مهيأ: الملف يُحفظ هناك مشفّرًا، لا في قاعدة البيانات.
+      const env = { ...process.env };
+      const originalSend = S3Client.prototype.send;
+      const objects = new Map<string, Buffer>();
+      Object.assign(process.env, {
+        S3_BUCKET: "isolated-test",
+        S3_REGION: "test",
+        S3_ACCESS_KEY_ID: "test",
+        S3_SECRET_ACCESS_KEY: "test",
+        DOCUMENT_ENCRYPTION_KEY:
+          process.env.DOCUMENT_ENCRYPTION_KEY ?? "ab".repeat(32),
+      });
+      // biome-ignore lint/suspicious/noExplicitAny: بديل التخزين في الاختبار
+      (S3Client.prototype as any).send = async (command: any) => {
+        const key = command.input.Key as string;
+        if (command instanceof PutObjectCommand) {
+          objects.set(key, Buffer.from(command.input.Body as Uint8Array));
+          return {};
+        }
+        if (command instanceof GetObjectCommand)
+          return {
+            Body: { transformToByteArray: async () => objects.get(key)! },
+          };
+        if (command instanceof DeleteObjectCommand) {
+          objects.delete(key);
+          return {};
+        }
+        throw new Error("Unexpected storage command");
+      };
+      try {
+        const remote = await sendImage(customer, id, photo, "");
+        const row = (
+          await pool.query(
+            "SELECT data,object_key FROM jdatna.message_image WHERE message_id=$1",
+            [remote.id],
+          )
+        ).rows[0];
+        assert.equal(row.data, null);
+        assert.match(row.object_key, /^private\/chat-media\//);
+        const encrypted = objects.get(row.object_key)!;
+        assert.equal(
+          await sharp(encrypted)
+            .metadata()
+            .catch(() => null),
+          null,
+        );
+        assert.equal(
+          (await sharp(await imageOf(family, id, remote.id)).metadata()).format,
+          "webp",
+        );
+        const remoteVoice = await sendVoice(family, id, webm, 2500);
+        const vrow = (
+          await pool.query(
+            "SELECT data,object_key FROM jdatna.message_voice WHERE message_id=$1",
+            [remoteVoice.id],
+          )
+        ).rows[0];
+        assert.equal(vrow.data, null);
+        assert.deepEqual(
+          new Uint8Array((await voiceOf(customer, id, remoteVoice.id)).data),
+          webm,
+        );
+        // فشل الحفظ بعد الرفع (غريب): لا يبقى ملف يتيم.
+        const count = objects.size;
+        await assert.rejects(sendImage(outsider, id, photo, ""), {
+          status: 404,
+        });
+        assert.equal(objects.size, count);
+      } finally {
+        S3Client.prototype.send = originalSend;
+        for (const key of Object.keys(process.env))
+          if (!(key in env)) delete process.env[key];
+        Object.assign(process.env, env);
+      }
       await moderateConversation(customer, id, { action: "block" });
       await assert.rejects(sendVoice(family, id, webm, 3000), { status: 403 });
+      await assert.rejects(sendImage(family, id, photo, ""), { status: 403 });
 
       // حذف المحادثة: تختفي من الطرفين، وتبقى كاملة للإدارة.
       const admin = { ...mk("customer", "مدير"), role: "admin" as const };
@@ -351,6 +482,13 @@ test(
       assert.equal(transcript.length, before);
       assert.ok(transcript.some((m) => m.body === "تم"));
       assert.equal((await adminVoice(admin, voice.id)).mime, "audio/webm");
+      assert.ok(transcript.find((m) => m.id === pic.id)?.image);
+      assert.equal(transcript.find((m) => m.id === voice.id)?.image, false);
+      assert.equal(
+        (await sharp(await adminImage(admin, pic.id)).metadata()).format,
+        "webp",
+      );
+      await assert.rejects(adminImage(family, pic.id), { status: 403 });
       await assert.rejects(adminDeletedTranscript(family, deletion.id), {
         status: 403,
       });
@@ -378,6 +516,8 @@ test(
       // صوت محادثة قائمة لا تسمعه الإدارة من هنا.
       const live = await sendVoice(customer, id, webm, 2000);
       await assert.rejects(adminVoice(admin, live.id), { status: 404 });
+      const livePic = await sendImage(customer, id, photo, "");
+      await assert.rejects(adminImage(admin, livePic.id), { status: 404 });
       assert.equal(
         (await adminDeletedTranscript(admin, deletion.id)).length,
         before,

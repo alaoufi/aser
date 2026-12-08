@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Message, api, s } from "./shared";
+import { useSiteTexts } from "./session";
 
 type Deleted = {
   id: string;
@@ -18,6 +19,7 @@ type Line = {
   sender: string;
   customer: boolean;
   voiceMs: number | null;
+  image: boolean;
 };
 const when = (at: string) =>
   new Intl.DateTimeFormat("ar-SA-u-nu-latn", {
@@ -35,6 +37,7 @@ export function DeletedChatsAdmin() {
   const [open, setOpen] = useState("");
   const [lines, setLines] = useState<Record<string, Line[]>>({});
   const [error, setError] = useState("");
+  const { tx } = useSiteTexts();
   useEffect(() => {
     api<{ conversations: Deleted[] }>("/api/admin/conversations")
       .then((d) => setList(d.conversations))
@@ -102,6 +105,32 @@ export function DeletedChatsAdmin() {
                             preload="none"
                             src={`/api/admin/conversations/voice/${encodeURIComponent(m.id)}`}
                           />
+                        </p>
+                      ) : m.image ? (
+                        <p>
+                          <a
+                            href={`/api/admin/conversations/image/${encodeURIComponent(m.id)}`}
+                            target="_blank"
+                            rel="noopener"
+                          >
+                            {/* biome-ignore lint/performance/noImgElement: صورة خاصة لا تمر بمحسّن الصور العام */}
+                            <img
+                              src={`/api/admin/conversations/image/${encodeURIComponent(m.id)}`}
+                              alt={tx("chat.image.admin")}
+                              loading="lazy"
+                              style={{
+                                maxWidth: "min(280px, 70vw)",
+                                height: "auto",
+                                borderRadius: 6,
+                              }}
+                            />
+                          </a>
+                          {m.body !== tx("chat.image.body") && (
+                            <>
+                              <br />
+                              {m.body}
+                            </>
+                          )}
                         </p>
                       ) : (
                         <p>{m.body}</p>
