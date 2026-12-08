@@ -8,7 +8,8 @@ import { coordsOf, pointInPolygon, type LatLng } from "../lib/geo";
  * مناطق توصيل الأسرة كما تظهر للعميل في تفاصيل المنتج ونموذج الطلب، ويُفحص بها موقعه عند
  * الطلب (قرار المالك 2026-12-07): قائمة التغطية (منطقة/محافظة/مدينة/مركز/حي) ومناطق الخريطة.
  */
-export type DeliveryArea = { id: string; label: string };
+/** regionId: المنطقة الإدارية للنطاق، لمطابقة موقع العميل تلقائيًا بمنطقته (قرار المالك 2026-12-08). */
+export type DeliveryArea = { id: string; label: string; regionId?: string };
 export type DeliveryCoverage = {
   areas: DeliveryArea[];
   zones: { name: string; points: LatLng[] }[];
@@ -35,20 +36,20 @@ export async function deliveryCoverage(
   // متتابعان: داخل معاملة الطلب لا يُرسل استعلامان معًا على الاتصال نفسه.
   const areas = await q.query(
     `WITH RECURSIVE up AS (
-         SELECT pc.node_id AS id,n.parent_id,n.name::text AS label,0 AS depth
+         SELECT pc.node_id AS id,n.parent_id,n.name::text AS label,0 AS depth,n.region_id
            FROM jdatna.producer_coverage pc JOIN jdatna.coverage_nodes n ON n.id=pc.node_id
           WHERE pc.producer_id=$1
          UNION ALL
-         SELECT up.id,p.parent_id,p.name||' / '||up.label,up.depth+1
+         SELECT up.id,p.parent_id,p.name||' / '||up.label,up.depth+1,up.region_id
            FROM up JOIN jdatna.coverage_nodes p ON p.id=up.parent_id
           WHERE up.depth<6
        )
-       SELECT id,label FROM up WHERE parent_id IS NULL
+       SELECT id,label,region_id AS "regionId" FROM up WHERE parent_id IS NULL
        UNION ALL
-       SELECT 'legacy:'||d.city_id,c.name FROM jdatna.delivery_areas d JOIN jdatna.cities c ON c.id=d.city_id
+       SELECT 'legacy:'||d.city_id,c.name,c.region_id FROM jdatna.delivery_areas d JOIN jdatna.cities c ON c.id=d.city_id
         WHERE d.producer_id=$1 AND NOT EXISTS(SELECT 1 FROM jdatna.producer_coverage pc WHERE pc.producer_id=$1 AND pc.node_id='city:'||d.city_id)
        UNION ALL
-       SELECT 'detail:'||d.id::text,concat_ws(' / ',n.name,d.center,d.neighborhood)
+       SELECT 'detail:'||d.id::text,concat_ws(' / ',n.name,d.center,d.neighborhood),n.region_id
          FROM jdatna.producer_coverage_details d JOIN jdatna.coverage_nodes n ON n.id=d.city_node_id
         WHERE d.producer_id=$1`,
     [producerId],
@@ -60,7 +61,11 @@ export async function deliveryCoverage(
   const seen = new Set<string>();
   return {
     areas: (areas.rows as DeliveryArea[])
-      .map((a) => ({ id: a.id, label: shortCoverageLabel(a.label) }))
+      .map((a) => ({
+        id: a.id,
+        label: shortCoverageLabel(a.label),
+        regionId: a.regionId,
+      }))
       .filter((a) => !seen.has(a.id) && seen.add(a.id))
       .sort((a, b) => a.label.localeCompare(b.label, "ar")),
     zones: zones.rows as DeliveryCoverage["zones"],

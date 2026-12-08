@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MapView } from "@/components/maps/map-view";
 import { useTx } from "@/components/site-texts";
 import { coordsOf, type LatLng } from "@/lib/geo";
@@ -54,12 +54,21 @@ export function LocationInput({
   hint,
   defaultValue,
   required,
+  autoLocate = false,
+  onCoords,
 }: {
   name: string;
   label: string;
   hint: string;
   defaultValue?: string | null;
   required?: boolean;
+  /**
+   * يحدد الموقع تلقائيًا عند ظهور الخانة فارغة (قرار المالك 2026-12-08: «يوثق المكان بشكل آلي» عند اختيار التوصيل
+   * في الطلب). يظهر إذن المتصفح بعد ضغطة العميل على «توصيل»، فلا يُطلب عند فتح الصفحة.
+   */
+  autoLocate?: boolean;
+  /** إحداثيات الموقع كلما تغيّر (أو null إن كان عنوانًا مكتوبًا). */
+  onCoords?: (point: LatLng | null) => void;
 }) {
   const { tx, txb } = useTx();
   const [value, setValue] = useState(defaultValue ?? "");
@@ -70,7 +79,17 @@ export function LocationInput({
   const [focus, setFocus] = useState<LatLng | null>(() =>
     coordsOf(defaultValue ?? ""),
   );
-  // لا يُطلب إذن الموقع تلقائيًا (قرار المالك 2026-12-04): فقط عند ضغط الزر.
+  useEffect(() => {
+    onCoords?.(pin);
+  }, [pin, onCoords]);
+  // لا يُطلب إذن الموقع عند فتح الصفحة (قرار المالك 2026-12-04): عند ضغط الزر، أو عند اختيار «توصيل» في الطلب.
+  const autoTried = useRef(false);
+  useEffect(() => {
+    if (!autoLocate || autoTried.current || value.trim()) return;
+    autoTried.current = true;
+    locate();
+    // biome-ignore lint/correctness/useExhaustiveDependencies: مرة واحدة عند الظهور
+  }, [autoLocate]);
   function locate() {
     if (!navigator.geolocation) {
       setState(tx("loc.noGeo"));

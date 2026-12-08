@@ -256,14 +256,21 @@ export function Guard({
 export function LoginForm({
   register = false,
   onVerified,
+  quick,
 }: {
   register?: boolean;
   onVerified?: (user: SessionUser) => void;
+  /**
+   * التسجيل الميسّر من داخل الطلب (قرار المالك 2026-12-08): الاسم والجوال وكلمة المرور ثم الرمز، ويعود للطلب
+   * مباشرة بعد التحقق بلا شاشة «تم التسجيل».
+   */
+  quick?: { name?: string };
 }) {
   const session = useSession();
   const [mode, setMode] = useState<"password" | "signup" | "recover">(
-    "password",
+    quick ? "signup" : "password",
   );
+  const [quickName, setQuickName] = useState(quick?.name ?? "");
   const [intent, setIntent] = useState("customer");
   const [challenge, setChallenge] = useState("");
   const [adminChallenge, setAdminChallenge] = useState("");
@@ -510,6 +517,9 @@ export function LoginForm({
             challengeId: challenge,
             code: f.get("code"),
             purpose: mode === "signup" ? "signup" : "reset",
+            ...(quick && mode === "signup" && quickName.trim().length >= 2
+              ? { name: quickName.trim() }
+              : {}),
             ...(mode === "signup" && String(f.get("invite") ?? "").trim()
               ? { invite: String(f.get("invite")).trim() }
               : {}),
@@ -531,6 +541,11 @@ export function LoginForm({
           setSignupPassword("");
           trackVisitStep("registered");
           primeSession(saved.user);
+          // من الطلب: يعود للطلب مباشرة.
+          if (quick && onVerified) {
+            onVerified(saved.user);
+            return;
+          }
           setRegistered(saved.user);
           return;
         }
@@ -853,6 +868,20 @@ export function LoginForm({
                 disabled={!!challenge}
               />
             </label>
+            {mode === "signup" && !challenge && quick && (
+              <label className={s.field}>
+                {txb("order.signupName")}
+                <input
+                  name="signupName"
+                  autoComplete="name"
+                  minLength={2}
+                  maxLength={120}
+                  required
+                  value={quickName}
+                  onChange={(e) => setQuickName(e.target.value)}
+                />
+              </label>
+            )}
             {mode === "signup" && !challenge && (
               <>
                 <PasswordField

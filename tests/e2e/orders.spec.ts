@@ -95,25 +95,84 @@ test.describe("requests on a real isolated catalog product", () => {
     await form.getByLabel("تاريخ البداية", { exact: true }).fill(dateAfter(2));
     return form;
   }
-  test("a visitor browses the product but must verify a phone before ordering", async ({
+  test("a visitor writes the order first, then registers in place and sends it without losing it", async ({
     page,
-  }) => {
-    await session(page);
-    let sent = 0;
+  }, info) => {
+    // قرار المالك 2026-12-08: لا يُرفض طلب الزائر؛ يسجّل تسجيلًا ميسّرًا (الاسم والجوال وكلمة المرور ثم الرمز) ويكمل.
+    let signedIn = false;
+    const member = {
+      id: userId,
+      name: "زائر سجّل",
+      phone: "+966500000009",
+      role: "customer",
+    };
+    await page.route("**/api/session", (route) =>
+      route.fulfill({
+        json: { user: signedIn ? member : null, registrationOpen: true },
+      }),
+    );
+    const calls: Record<string, unknown> = {};
+    await page.route("**/api/auth/request-otp", (r) => {
+      calls.request = r.request().postDataJSON();
+      return r.fulfill({ json: { challengeId: "guest-challenge" } });
+    });
+    await page.route("**/api/auth/verify-otp", (r) => {
+      calls.verify = r.request().postDataJSON();
+      return r.fulfill({
+        json: { user: member, next: "/orders", canSetCredentials: true },
+      });
+    });
+    await page.route("**/api/auth/credentials", (r) => {
+      calls.credentials = r.request().postDataJSON();
+      signedIn = true;
+      return r.fulfill({ json: { user: member, next: "/orders" } });
+    });
+    const sent: Record<string, unknown>[] = [];
     await page.route("**/api/orders", (route) => {
-      sent++;
-      return route.fulfill({ status: 500, json: { error: "Unexpected" } });
+      sent.push(route.request().postDataJSON());
+      return route.fulfill({
+        status: 201,
+        json: { id: receiptId, status: "pending" },
+      });
     });
     await page.goto(`/products/${productId}`);
-    await expect(
-      page.getByRole("heading", { name: productName, level: 1 }),
-    ).toBeVisible();
     const form = page.getByRole("region", { name: "طلب المنتج" });
-    await expect(form).toContainText("سجّل برقم جوالك لإرسال الطلب");
-    await expect(
-      form.getByRole("button", { name: "مراجعة الطلب قبل الإرسال" }),
-    ).toHaveCount(0);
-    expect(sent).toBe(0);
+    // الزائر يرى نموذج الطلب كاملًا (بلا خانة الجوال؛ يكتبه في التسجيل).
+    await form.getByLabel("الاسم", { exact: true }).fill("زائر سجّل");
+    await expect(form.getByLabel("الجوال", { exact: true })).toHaveCount(0);
+    await form.getByLabel("تاريخ البداية", { exact: true }).fill(dateAfter(2));
+    await form
+      .getByRole("combobox", { name: "الوجبة", exact: true })
+      .selectOption("lunch");
+    await form
+      .getByRole("button", { name: "مراجعة الطلب قبل الإرسال" })
+      .click();
+    // التسجيل الميسّر داخل الطلب، والاسم من الطلب.
+    const signup = form.getByTestId("order-signup");
+    await expect(signup).toContainText("سجّل لإكمال طلبك");
+    await expect(signup.getByLabel("الاسم", { exact: true })).toHaveValue(
+      "زائر سجّل",
+    );
+    await signup.getByLabel("رقم الجوال", { exact: true }).fill("0500000009");
+    await signup.screenshot({ path: info.outputPath("order-signup.png") });
+    await signup.getByLabel("كلمة المرور", { exact: true }).fill("ab#1");
+    await signup.getByLabel("تأكيد كلمة المرور").fill("ab#1");
+    await signup.getByRole("button", { name: "أرسل رمز التحقق" }).click();
+    await signup.getByLabel("رمز التحقق", { exact: true }).fill("1234");
+    await signup.getByRole("button", { name: "تحقق ومتابعة" }).click();
+    expect(calls.verify).toMatchObject({
+      name: "زائر سجّل",
+      purpose: "signup",
+    });
+    // يعود للطلب مباشرة: المراجعة بالجوال الجديد، ثم الإرسال.
+    const review = form.getByRole("region", { name: "مراجعة الطلب" });
+    await expect(review).toBeVisible();
+    await expect(review).toContainText("+966500000009");
+    await review.getByRole("button", { name: "تأكيد وإرسال الطلب" }).click();
+    await expect(form.getByRole("status")).toContainText(
+      "تم إرسال طلبك للأسرة المنتجة",
+    );
+    expect(sent.at(-1)).toMatchObject({ name: "زائر سجّل", meal: "lunch" });
   });
   test("member week, month and inclusive end-date submit clear non-payment requests", async ({
     page,
