@@ -108,7 +108,11 @@ async function signupUntilDone(
   await page.getByLabel("كلمة المرور", { exact: true }).fill("ab#1");
   await page.getByLabel("تأكيد كلمة المرور").fill("ab#1");
   await page.getByRole("button", { name: "أرسل رمز التحقق" }).click();
-  expect(calls.request).toEqual({ phone: "0500000001", purpose: "signup" });
+  expect(calls.request).toEqual({
+    phone: "0500000001",
+    purpose: "signup",
+    channel: "sms",
+  });
   await page.getByLabel("رمز التحقق", { exact: true }).fill("1234");
   await page.getByRole("button", { name: "تحقق ومتابعة" }).click();
   const done = page.getByRole("region", { name: "تم التسجيل ✓" });
@@ -198,7 +202,11 @@ test("password recovery requires matching passwords and reports credential error
   await page.getByRole("button", { name: "أرسل رمز التحقق" }).click();
   await page.getByLabel("رمز التحقق", { exact: true }).fill("1234");
   await page.getByRole("button", { name: "تحقق ومتابعة" }).click();
-  expect(resetRequest).toEqual({ phone: "0500000001", purpose: "reset" });
+  expect(resetRequest).toEqual({
+    phone: "0500000001",
+    purpose: "reset",
+    channel: "sms",
+  });
   expect(resetVerify).toEqual({
     challengeId: "test-challenge",
     code: "1234",

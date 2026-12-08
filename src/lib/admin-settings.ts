@@ -118,6 +118,13 @@ export const SETTINGS = {
     default: 4,
     choices: [4, 5, 6, 7, 8],
   },
+  "otp.whatsapp": {
+    tab: "sms",
+    type: "bool",
+    label: "رمز التحقق عبر واتساب",
+    help: "يظهر للعضو عند إنشاء الحساب و«نسيت كلمة المرور» خيار «واتساب» أو «رسالة نصية». يحتاج ضبط WhatsApp في الخادم، ويُفعَّل بعد نجاح الاختبار الحقيقي.",
+    default: false,
+  },
   "otp.dailyPerPhone": {
     tab: "auth",
     type: "int",

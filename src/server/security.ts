@@ -17,8 +17,13 @@ export class HttpError extends Error {
  */
 export function normalizePhone(value: string) {
   const ascii = toAsciiDigits(value);
-  if (/\p{L}/u.test(ascii))
-    throw new HttpError(400, "رقم الجوال السعودي غير صحيح");
+  const invalid = () =>
+    new HttpError(
+      400,
+      "رقم الجوال غير صحيح. لغير الجوال السعودي اكتبه مع رمز الدولة، مثل ‎+971501234567",
+      { textKey: "phone.invalid" },
+    );
+  if (/\p{L}/u.test(ascii)) throw invalid();
   const digits = ascii.replace(/[^\d+]/g, "");
   const phone = digits
     .replace(/^\+?00966/, "+966")
@@ -26,9 +31,12 @@ export function normalizePhone(value: string) {
     .replace(/^\+9660(?=5\d{8}$)/, "+966")
     .replace(/^0(?=5\d{8}$)/, "+966")
     .replace(/^(?=5\d{8}$)/, "+966");
-  if (!/^\+9665\d{8}$/.test(phone))
-    throw new HttpError(400, "رقم الجوال السعودي غير صحيح");
-  return phone;
+  if (/^\+9665\d{8}$/.test(phone)) return phone;
+  // أرقام العالم (قرار المالك 2026-12-08): مع رمز الدولة بـ«+» أو «00»، بصيغة E.164.
+  // الرقم السعودي غير الجوال يبقى مرفوضًا.
+  const intl = phone.replace(/^00/, "+");
+  if (/^\+[1-9]\d{7,14}$/.test(intl) && !intl.startsWith("+966")) return intl;
+  throw invalid();
 }
 /**
  * عناوين الموقع الرسمية: jdtna.sa (الأساسي من 2026-11-22) وjdatna.com (يبقى يخدم الموقع نفسه، فالتطبيقات

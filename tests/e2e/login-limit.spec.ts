@@ -92,7 +92,7 @@ test.describe("login attempt limit", () => {
       .click();
     await expect(dialog).toBeHidden();
     await expect(page.getByLabel("رمز التحقق")).toBeVisible();
-    expect(sent).toEqual({ phone: local, purpose: "reset" });
+    expect(sent).toEqual({ phone: local, purpose: "reset", channel: "sms" });
     await expect(
       page.getByRole("heading", { name: "نسيت كلمة المرور" }),
     ).toBeVisible();
