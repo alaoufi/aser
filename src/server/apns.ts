@@ -160,7 +160,7 @@ export async function notifyApns(userId: string, message: ApnsMessage) {
         if (r.status === 200) {
           sent++;
           await db().query(
-            "UPDATE jdatna.apns_devices SET last_used_at=now() WHERE token=$1",
+            "UPDATE jdatna.apns_devices SET last_used_at=now(),last_attempt_at=now(),last_status=200,last_error=NULL WHERE token=$1",
             [token],
           );
         } else if (
@@ -172,6 +172,14 @@ export async function notifyApns(userId: string, message: ApnsMessage) {
           await db().query("DELETE FROM jdatna.apns_devices WHERE token=$1", [
             token,
           ]);
+        // سبب الرفض كما ردّت Apple، ليظهر في «إشعارات هذا الجهاز» (2026-12-09).
+        else
+          await db()
+            .query(
+              "UPDATE jdatna.apns_devices SET last_attempt_at=now(),last_status=$2,last_error=$3 WHERE token=$1",
+              [token, r.status, (r.reason || "خطأ في الاتصال").slice(0, 300)],
+            )
+            .catch(() => {});
       }),
     );
     return sent;

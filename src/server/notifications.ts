@@ -61,7 +61,20 @@ const COLUMNS = `id,title,body,url,created_at AS "createdAt",(read_at IS NOT NUL
  * الجرس: كل غير المقروء (الأحدث فالأقدم) بالأعلى، ثم آخر ثلاثة مقروءة فقط؛ والباقي في «صندوق الإشعارات»
  * (طلبا المالك 2026-12-05 و2026-12-06). total عدد الكل لرابط الصندوق.
  */
+/** وسم الإشعار التجريبي: يُحذف تلقائيًا بعد ساعة (طلب المالك 2026-12-09). */
+export const TEST_TAG = "push-test";
+/** يحذف إشعارات العضو التجريبية التي مضت عليها ساعة، قبل عرض الجرس والصندوق. */
+async function dropExpiredTests(userId: string) {
+  await db()
+    .query(
+      "DELETE FROM jdatna.notifications WHERE user_id=$1 AND tag=$2 AND created_at<now()-interval '1 hour'",
+      [userId, TEST_TAG],
+    )
+    .catch(() => {});
+}
+
 export async function myNotifications(user: SessionUser) {
+  await dropExpiredTests(user.id);
   const [items, counts] = await Promise.all([
     db().query(
       `(SELECT ${COLUMNS},created_at AS at FROM jdatna.notifications WHERE user_id=$1 AND read_at IS NULL AND handled_at IS NULL)
@@ -91,6 +104,7 @@ const boxQuery = z
 /** «صندوق الإشعارات» للعضو: كل إشعاراته الأحدث فالأقدم، ٣٠ في الصفحة. */
 export async function notificationsBox(user: SessionUser, input: unknown) {
   const { before } = boxQuery.parse(input);
+  await dropExpiredTests(user.id);
   const rows = (
     await db().query(
       `SELECT ${COLUMNS} FROM jdatna.notifications
