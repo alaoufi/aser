@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { api, s as forms } from "@/components/forms/shared";
 import { INBOX_CHANGED } from "./admin-frame";
 import css from "./inbox-admin.module.css";
+import { DevicePushCard } from "@/components/public/device-push";
 
 /**
  * «صندوق الإشعارات» في الإدارة (طلب المالك 2026-12-05): كل إشعار أُرسل لأعضاء الإدارة، بمصدره ونصه وتاريخه،
@@ -154,6 +155,8 @@ export function InboxAdmin() {
         القائمة ويبقى في «المؤرشفة»، ويبقى الإشعار في جرس كل عضو وصله للرجوع
         إليه.
       </p>
+      {/* إشعارات جهاز المدير نفسه، والإشعار التجريبي (طلب المالك 2026-12-09). */}
+      <DevicePushCard />
       <div className={css.filters}>
         <label className={forms.field}>
           الحالة
