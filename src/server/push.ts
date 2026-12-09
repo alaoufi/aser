@@ -134,6 +134,38 @@ export async function notifyUser(userId: string, payload: PushPayload) {
   ]);
   return web + iphone;
 }
+/** عدد أجهزة الحساب المسجلة: المتصفح وأندرويد (Web Push)، والآيفون (Apple). */
+export async function pushDeviceCounts(userId: string) {
+  if (!databaseConfigured()) return { web: 0, iphone: 0 };
+  const r = (
+    await db().query(
+      `SELECT (SELECT count(*)::int FROM jdatna.push_subscriptions WHERE user_id=$1) AS web,
+              (SELECT count(*)::int FROM jdatna.apns_devices WHERE user_id=$1) AS iphone`,
+      [userId],
+    )
+  ).rows[0] as { web: number; iphone: number };
+  return r;
+}
+
+/**
+ * إشعار تجريبي (طلب المالك 2026-12-09: «يهمني اكثر من حمل التطبيقات يصله رسالة او اشعار حتى لو كان
+ * التطبيق مغلق»): يُرسل لأجهزة الحساب بعد ثوانٍ، فيغلق العضو التطبيق ويتأكد أنه يصل. لا يُحفظ في الجرس.
+ */
+export async function sendTestPush(
+  userId: string,
+  payload: PushPayload,
+  delayMs = 10_000,
+) {
+  const devices = await pushDeviceCounts(userId);
+  if (devices.web + devices.iphone > 0)
+    setTimeout(() => {
+      void Promise.all([
+        notifyWeb(userId, payload),
+        notifyApns(userId, payload),
+      ]);
+    }, delayMs);
+  return devices;
+}
 async function notifyWeb(userId: string, payload: PushPayload) {
   try {
     if (!databaseConfigured()) return 0;

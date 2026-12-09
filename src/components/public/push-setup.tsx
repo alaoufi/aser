@@ -157,6 +157,42 @@ export async function stopPushOnLogout() {
   }
 }
 
+/** حالة الإشعارات على هذا الجهاز، لصندوق الإشعارات وزر الإشعار التجريبي. */
+export type DevicePush =
+  "on" | "off" | "denied" | "unsupported" | "ios-install";
+export async function devicePushState(): Promise<DevicePush> {
+  const push = nativePush();
+  if (push) {
+    const { receive } = await push.checkPermissions();
+    return receive === "granted"
+      ? "on"
+      : receive === "denied"
+        ? "denied"
+        : "off";
+  }
+  if (!supported())
+    return isIos() && !installed() ? "ios-install" : "unsupported";
+  if (Notification.permission === "denied") return "denied";
+  if (Notification.permission !== "granted") return "off";
+  const reg = await navigator.serviceWorker.getRegistration("/");
+  return (await reg?.pushManager.getSubscription()) ? "on" : "off";
+}
+/** يطلب الإذن ويربط الجهاز بالحساب؛ يعيد هل صارت الإشعارات مفعّلة. */
+export async function enableDevicePush() {
+  const push = nativePush();
+  if (push) {
+    const { receive } = await push.requestPermissions();
+    if (receive !== "granted") return false;
+    await registerNative(push);
+    return true;
+  }
+  if (!supported()) return false;
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") return false;
+  await subscribe();
+  return true;
+}
+
 type Texts = {
   title: string;
   body: string;

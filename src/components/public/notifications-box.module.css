@@ -82,3 +82,28 @@
 .more {
   justify-self: center;
 }
+
+/* «إشعارات هذا الجهاز» وزر الإشعار التجريبي (2026-12-09). */
+.device {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--paper) 92%, var(--olive) 8%);
+}
+.device h2 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+.device p {
+  margin: 0 0 10px;
+}
+.deviceActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.deviceNote {
+  margin: 10px 0 0 !important;
+  font-weight: 700;
+}
