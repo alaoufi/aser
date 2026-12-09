@@ -18,15 +18,17 @@ type Report = {
   lastStatus: number | null;
   lastError: string | null;
 };
-/** اسم الخدمة التي تحمل الإشعار، كما يعرفه العضو. */
+/** اسم الخدمة التي تحمل الإشعار، كما يعرفه العضو. المطابقة بالنطاق نفسه أو نطاق فرعي منه. */
+const within = (host: string, domain: string) =>
+  host === domain || host.endsWith(`.${domain}`);
 const serviceName = (host: string) =>
-  host.endsWith("googleapis.com")
+  within(host, "googleapis.com")
     ? "Google"
-    : host.includes("apple.com")
+    : within(host, "push.apple.com")
       ? "Apple"
-      : host.includes("mozilla")
+      : within(host, "push.services.mozilla.com")
         ? "Firefox"
-        : host.includes("windows") || host.includes("microsoft")
+        : within(host, "notify.windows.com")
           ? "Microsoft"
           : host;
 import css from "./notifications-box.module.css";
