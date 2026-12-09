@@ -28,7 +28,7 @@ export function unlockAudio() {
     const done = () => {
       for (const e of events) window.removeEventListener(e, unlock, true);
     };
-    if (c.state === "running") return done();
+    if (c.state === "running" || typeof c.resume !== "function") return done();
     c.resume()
       .then(() => {
         // صوت صامت قصير: بعض المتصفحات لا تعدّ المشغّل مفتوحًا حتى يشغّل شيئًا.
@@ -75,7 +75,9 @@ export function chime(notes: number[] = [880, 1175, 880]) {
   try {
     const c = audio();
     if (c) {
-      if (c.state === "running") play(c, notes);
+      // مشغّل موقوف (لم يُفتح بلمسة بعد): يُستأنف ثم تُشغَّل النغمة، وغيره يُشغَّل مباشرة.
+      if (c.state === "running" || typeof c.resume !== "function")
+        play(c, notes);
       else
         c.resume()
           .then(() => play(c, notes))
