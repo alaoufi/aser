@@ -1,0 +1,195 @@
+"use client";
+import { useTx } from "@/components/site-texts";
+import { ChatButton } from "../chat";
+import { LocationInput } from "../location-share";
+import { s } from "../shared";
+import type { Method, PeriodMode } from "./order-logic";
+import type { useDeliveryCoverage } from "./use-delivery-coverage";
+
+/** تاريخ البداية وطريقة تحديد المدة (عدد أيام، أو حتى تاريخ، أو أسبوع، أو شهر). */
+export function PeriodFields({
+  minStart,
+  defaultDays,
+  mode,
+  onMode,
+}: {
+  minStart: string;
+  defaultDays?: number;
+  mode: PeriodMode;
+  onMode: (mode: PeriodMode) => void;
+}) {
+  return (
+    <>
+      <label className={s.field}>
+        تاريخ البداية
+        <input name="startDate" type="date" required min={minStart} />
+      </label>
+      <label className={s.field}>
+        <span className="sr-only">طريقة تحديد المدة</span>
+        <select value={mode} onChange={(e) => onMode(e.target.value)}>
+          <option value="" disabled>
+            اختر المدة
+          </option>
+          <option value="days">عدد الأيام</option>
+          <option value="endDate">حتى تاريخ معين (شامل)</option>
+          <option value="week">أسبوع (7 أيام)</option>
+          <option value="month">شهر (30 يومًا)</option>
+        </select>
+      </label>
+      {mode === "days" && (
+        <label className={s.field}>
+          عدد الأيام
+          <input
+            name="days"
+            type="number"
+            min={1}
+            max={366}
+            step={1}
+            required
+            defaultValue={defaultDays ?? 1}
+          />
+        </label>
+      )}
+      {mode === "endDate" && (
+        <label className={s.field}>
+          تاريخ النهاية (شامل)
+          <input name="endDate" type="date" min={minStart} required />
+        </label>
+      )}
+    </>
+  );
+}
+
+type Coverage = ReturnType<typeof useDeliveryCoverage>;
+
+/** طريقة الاستلام، ومنطقة التوصيل وموقعه، وتأكيد أن الموقع ضمن نطاق الأسرة. */
+export function FulfillmentFields({
+  offered,
+  method,
+  onMethod,
+  coverage,
+  deliveryAreas,
+  defaultLocation,
+}: {
+  offered: Method[];
+  method: string;
+  onMethod: (m: Method) => void;
+  coverage: Coverage;
+  deliveryAreas: { id: string; label: string }[];
+  defaultLocation?: string | null;
+}) {
+  const { tx } = useTx();
+  return (
+    <>
+      {offered.length > 0 && (
+        <fieldset>
+          <legend>طريقة الاستلام</legend>
+          <div className={s.checks}>
+            {offered.map((m) => (
+              <label key={m}>
+                <input
+                  type="radio"
+                  name="fulfillment"
+                  value={m}
+                  checked={method === m}
+                  onChange={() => onMethod(m)}
+                  required
+                />
+                {m === "pickup"
+                  ? "تسليم مباشر (أستلم من موقع الأسرة)"
+                  : "توصيل (لموقعي)"}
+              </label>
+            ))}
+          </div>
+          {method === "pickup" && (
+            <p className={s.muted}>
+              يظهر لك موقع التسليم في «طلباتي» بعد قبول الأسرة طلبك.
+            </p>
+          )}
+        </fieldset>
+      )}
+      {coverage.askArea && (
+        <label className={s.field}>
+          {tx("order.area")}
+          <select
+            name="deliveryArea"
+            value={coverage.area}
+            onChange={(e) => coverage.pickArea(e.target.value)}
+            required
+            aria-describedby="order-area-hint"
+          >
+            <option value="">{tx("order.areaPick")}</option>
+            {deliveryAreas.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.label}
+              </option>
+            ))}
+            <option value="other">{tx("order.areaOther")}</option>
+          </select>
+          <small id="order-area-hint" className={s.muted}>
+            {tx("order.areaHint")}
+          </small>
+        </label>
+      )}
+      {method === "delivery" && (
+        <LocationInput
+          name="deliveryLocation"
+          label="موقع التوصيل"
+          hint="اكتب عنوانك أو الصق رابط موقعك من الخرائط، أو اضغط «استخدم موقعي الحالي». يصل للأسرة مع الطلب."
+          defaultValue={defaultLocation}
+          required
+          autoLocate={coverage.autoLocate}
+          onCoords={coverage.onCoords}
+        />
+      )}
+      {coverage.inside && (
+        <p className={s.notice} role="status" data-testid="order-inside">
+          {tx("order.coverageInside")}
+        </p>
+      )}
+    </>
+  );
+}
+
+/**
+ * خارج مناطق الأسرة: اعتذار بدل زر الطلب (قرار المالك 2026-12-07)، وزر مراسلة الأسرة
+ * برسالة مقترحة فيها موقع العميل المكتوب إن وُجد، تُرسل فور فتح المحادثة.
+ */
+export function OutsideApology({
+  productName,
+  producerName,
+  producerSlug,
+}: {
+  productName: string;
+  producerName?: string;
+  producerSlug?: string;
+}) {
+  const { tx } = useTx();
+  return (
+    <div className={s.error} role="alert" data-testid="order-outside">
+      <p>
+        {tx("order.areaApology", {
+          product: productName,
+          family: producerName ?? "",
+        })}
+      </p>
+      {producerSlug && (
+        <ChatButton
+          producerSlug={producerSlug}
+          className={s.buttonSecondary}
+          label={tx("order.areaChat")}
+          text={(button) => {
+            const where = (
+              button.form?.elements.namedItem("deliveryLocation") as
+                HTMLInputElement | HTMLTextAreaElement | null
+            )?.value.trim();
+            return tx("order.areaChatText", {
+              product: productName,
+              area: where || tx("order.areaChatUnknown"),
+            });
+          }}
+        />
+      )}
+    </div>
+  );
+}
