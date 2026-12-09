@@ -4,7 +4,15 @@ import { test, expect, type Page } from "@playwright/test";
  * «إشعارات هذا الجهاز» في صندوق الإشعارات (طلب المالك 2026-12-09): الحالة، والتفعيل، والإشعار التجريبي
  * الذي يصل بعد عشر ثوانٍ ليتأكد العضو أنه يصل والتطبيق مغلق. ردود محاكاة.
  */
-async function open(page: Page, devices: { web: number; iphone: number }) {
+async function open(
+  page: Page,
+  devices: { web: number; iphone: number },
+  permission: NotificationPermission = "default",
+) {
+  // إذن الإشعارات ثابت في الاختبار: المتصفح الآلي يبدؤه «ممنوعًا» في بعض البيئات.
+  await page.addInitScript((p) => {
+    Object.defineProperty(Notification, "permission", { get: () => p });
+  }, permission);
   await page.route("**/api/session", (r) =>
     r.fulfill({
       json: {
@@ -53,6 +61,18 @@ test("the device card shows the state and sends a test notification", async ({
   await card.screenshot({
     path: info.outputPath(`device-push-${info.project.name}.png`),
   });
+});
+
+test("notifications blocked before: the card explains how to allow them", async ({
+  page,
+}) => {
+  const { card } = await open(page, { web: 0, iphone: 0 }, "denied");
+  await expect(card).toContainText(
+    "منعتَ الإشعارات لهذا الموقع من قبل. اسمح بها من إعدادات المتصفح",
+  );
+  await expect(
+    card.getByRole("button", { name: "تفعيل الإشعارات" }),
+  ).toBeVisible();
 });
 
 test("without a registered device the test explains how to enable first", async ({
