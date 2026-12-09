@@ -1,12 +1,14 @@
 "use client";
 import { useEffect } from "react";
-import { chime } from "@/lib/chime";
+import { chime, unlockAudio } from "@/lib/chime";
 
 /**
  * تنبيه صوتي بوصول إشعار والموقع مفتوح (قرار المالك 2026-11-27): عامل الخدمة يرسل للصفحات
  * المفتوحة رسالة مع كل إشعار، فتُصدر نغمة واهتزازًا. والموقع مغلق: صوت إشعار الجهاز نفسه.
  */
 export function PushChime() {
+  // يُفتح الصوت بأول لمسة في أي صفحة، فتعمل نغمات الرسائل والإشعارات بعدها.
+  useEffect(() => unlockAudio(), []);
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
     const onMessage = (event: MessageEvent) => {

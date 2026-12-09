@@ -1704,6 +1704,13 @@ button.food-dish:focus-visible .food-dish-visual {
   line-height: 1;
   box-shadow: 0 0 0 2px var(--surface);
 }
+/* الرقم بجانب «المحادثات» في قائمة الجوال (لا فوق أيقونة). */
+.messages-badge.menu-badge {
+  position: static;
+  display: inline-grid;
+  margin-inline-start: 8px;
+  vertical-align: middle;
+}
 @keyframes messages-ring {
   0%,
   100% {

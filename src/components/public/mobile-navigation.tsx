@@ -1,5 +1,6 @@
 "use client";
 import { T } from "@/components/site-texts";
+import { useUnread } from "./message-alert";
 import Link from "next/link";
 import { AccountGreeting, AccountLink, FamilyMenuLinks } from "./account-link";
 import { LogoutButton } from "./logout-button";
@@ -97,9 +98,7 @@ export function MobileNavigation({
         <Link href="/orders">
           <T k="c.mobileNav.t6" />
         </Link>
-        <Link href="/messages">
-          <T k="c.mobileNav.t7" />
-        </Link>
+        <MessagesMenuLink />
         <Link href="/about">
           <T k="c.mobileNav.t8" />
         </Link>
@@ -122,5 +121,23 @@ export function MobileNavigation({
         <LogoutButton />
       </nav>
     </details>
+  );
+}
+
+/** «المحادثات» في قائمة الجوال، مع عدد الرسائل الجديدة (طلب المالك 2026-12-09). */
+function MessagesMenuLink() {
+  const count = useUnread();
+  return (
+    <Link
+      href="/messages"
+      aria-label={count ? `المحادثات، ${count} رسالة جديدة` : undefined}
+    >
+      <T k="c.mobileNav.t7" />
+      {count > 0 && (
+        <span className="messages-badge menu-badge" aria-hidden="true">
+          {count > 99 ? "99+" : count}
+        </span>
+      )}
+    </Link>
   );
 }
