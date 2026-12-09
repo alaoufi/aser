@@ -44,8 +44,10 @@ test("signup lets the member pick WhatsApp or SMS, and a foreign number goes by 
   await expect(choice.getByRole("radio")).toHaveCount(0);
   await page.getByRole("button", { name: "أرسل رمز التحقق" }).click();
   await expect(page.getByTestId("otp-sent")).toContainText(
-    "أرسلنا رمز التحقق من أكلات جدتنا إلى واتساب",
+    "أرسلنا رمز التحقق من أكلات جدتنا إلى واتساب على الرقم +971501234567",
   );
+  // اسم الحساب الموحّد لم يُحدَّد بعد: لا يظهر سطره.
+  await expect(page.getByTestId("otp-sender")).toHaveCount(0);
   expect(sent.at(-1)).toMatchObject({
     phone: "+971501234567",
     channel: "whatsapp",

@@ -277,7 +277,13 @@ export function OtpFields({
       )}
       {challenge && sentBy && (
         <p className={s.muted} role="status" data-testid="otp-sent">
-          {tx(`otp.sent.${sentBy}`)}
+          {tx(`otp.sent.${sentBy}`, { phone: phone.trim() })}
+        </p>
+      )}
+      {/* حساب واتساب موحّد لمواقع المالك (قرار المالك 2026-12-09): يُعرَّف باسمه ليطمئن العضو. */}
+      {challenge && sentBy === "whatsapp" && tx("otp.whatsappSenderName") && (
+        <p className={s.muted} data-testid="otp-sender">
+          {tx("otp.whatsappSender", { sender: tx("otp.whatsappSenderName") })}
         </p>
       )}
       {challenge && (
