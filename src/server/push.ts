@@ -147,9 +147,59 @@ export async function pushDeviceCounts(userId: string) {
   return r;
 }
 
+export type DeviceReport = {
+  kind: "web" | "iphone";
+  /** آخر 16 حرفًا من رابط الاشتراك: تعرف به الصفحة جهازها الحالي، دون كشف الرابط كاملًا. */
+  tail: string;
+  /** الخدمة التي تحمل الإشعار: fcm.googleapis.com لأندرويد وChrome، وغيرها للمتصفحات الأخرى. */
+  service: string;
+  createdAt: string;
+  lastAttemptAt: string | null;
+  lastStatus: number | null;
+  lastError: string | null;
+};
+/** أجهزة الحساب ونتيجة آخر إرسال لكل منها، دون رابط الاشتراك نفسه. */
+export async function pushDeviceReport(userId: string) {
+  if (!databaseConfigured()) return [] as DeviceReport[];
+  const web = (
+    await db().query(
+      `SELECT endpoint,created_at AS "createdAt",last_attempt_at AS "lastAttemptAt",
+         last_status AS "lastStatus",last_error AS "lastError"
+       FROM jdatna.push_subscriptions WHERE user_id=$1 ORDER BY created_at DESC`,
+      [userId],
+    )
+  ).rows.map(({ endpoint, ...r }) => ({
+    kind: "web" as const,
+    tail: String(endpoint).slice(-16),
+    service: (() => {
+      try {
+        return new URL(endpoint).hostname;
+      } catch {
+        return "";
+      }
+    })(),
+    ...r,
+  }));
+  const iphone = (
+    await db().query(
+      `SELECT created_at AS "createdAt",last_attempt_at AS "lastAttemptAt",
+         last_status AS "lastStatus",last_error AS "lastError"
+       FROM jdatna.apns_devices WHERE user_id=$1 ORDER BY created_at DESC`,
+      [userId],
+    )
+  ).rows.map((r) => ({
+    kind: "iphone" as const,
+    tail: "",
+    service: "api.push.apple.com",
+    ...r,
+  }));
+  return [...web, ...iphone] as DeviceReport[];
+}
+
 /**
  * إشعار تجريبي (طلب المالك 2026-12-09: «يهمني اكثر من حمل التطبيقات يصله رسالة او اشعار حتى لو كان
- * التطبيق مغلق»): يُرسل لأجهزة الحساب بعد ثوانٍ، فيغلق العضو التطبيق ويتأكد أنه يصل. لا يُحفظ في الجرس.
+ * التطبيق مغلق»): يصل بعد ثوانٍ كأي إشعار حقيقي، فيغلق العضو التطبيق ويتأكد أنه يصل.
+ * ويُحفظ في الجرس ويُبلَّغ الموقع المفتوح، فيظهر الرقم والنغمة (طلب المالك: «لا يظهر رقم ولا صوت»).
  */
 export async function sendTestPush(
   userId: string,
@@ -157,13 +207,13 @@ export async function sendTestPush(
   delayMs = 10_000,
 ) {
   const devices = await pushDeviceCounts(userId);
-  if (devices.web + devices.iphone > 0)
-    setTimeout(() => {
-      void Promise.all([
-        notifyWeb(userId, payload),
-        notifyApns(userId, payload),
-      ]);
-    }, delayMs);
+  setTimeout(() => {
+    void (async () => {
+      await notifyUser(userId, payload).catch(() => 0);
+      const { publishLive } = await import("./live");
+      await publishLive([userId], { type: "message", c: "" }).catch(() => {});
+    })();
+  }, delayMs);
   return devices;
 }
 async function notifyWeb(userId: string, payload: PushPayload) {
@@ -202,16 +252,36 @@ async function notifyWeb(userId: string, payload: PushPayload) {
           );
           sent++;
           await db().query(
-            "UPDATE jdatna.push_subscriptions SET last_used_at=now() WHERE endpoint=$1",
+            "UPDATE jdatna.push_subscriptions SET last_used_at=now(),last_attempt_at=now(),last_status=201,last_error=NULL WHERE endpoint=$1",
             [s.endpoint],
           );
         } catch (e) {
-          const status = (e as { statusCode?: number }).statusCode;
+          const err = e as {
+            statusCode?: number;
+            body?: string;
+            message?: string;
+          };
+          const status = err.statusCode;
           if (status === 404 || status === 410)
             await db().query(
               "DELETE FROM jdatna.push_subscriptions WHERE endpoint=$1",
               [s.endpoint],
             );
+          // سبب الرفض كما ردّت الخدمة، ليظهر في «إشعارات هذا الجهاز» (2026-12-09).
+          else
+            await db()
+              .query(
+                "UPDATE jdatna.push_subscriptions SET last_attempt_at=now(),last_status=$2,last_error=$3 WHERE endpoint=$1",
+                [
+                  s.endpoint,
+                  status ?? 0,
+                  String(err.body || err.message || "خطأ في الاتصال").slice(
+                    0,
+                    300,
+                  ),
+                ],
+              )
+              .catch(() => {});
         }
       }),
     );

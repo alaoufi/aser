@@ -34,6 +34,29 @@ async function open(
   );
   let tested = 0;
   await page.route("**/api/push/test", (r) => {
+    if (r.request().method() === "GET")
+      return r.fulfill({
+        json: {
+          devices: [
+            {
+              kind: "web",
+              tail: "abc",
+              service: "fcm.googleapis.com",
+              lastAttemptAt: "2026-12-09T16:00:00Z",
+              lastStatus: 201,
+              lastError: null,
+            },
+            {
+              kind: "web",
+              tail: "old",
+              service: "fcm.googleapis.com",
+              lastAttemptAt: "2026-12-09T16:00:00Z",
+              lastStatus: 403,
+              lastError: "mismatched sender",
+            },
+          ],
+        },
+      });
     tested++;
     return r.fulfill({ json: { devices } });
   });
@@ -41,9 +64,10 @@ async function open(
   return { card: page.getByTestId("device-push"), tested: () => tested };
 }
 
-test("the device card shows the state and sends a test notification", async ({
+test("the device card shows the state, sends a test notification and reports each device", async ({
   page,
 }, info) => {
+  test.setTimeout(60_000);
   const { card, tested } = await open(page, { web: 1, iphone: 1 });
   await expect(
     card.getByRole("heading", { name: "إشعارات هذا الجهاز" }),
@@ -55,9 +79,19 @@ test("the device card shows the state and sends a test notification", async ({
   ).toBeVisible();
   await card.getByRole("button", { name: "أرسل إشعارًا تجريبيًا" }).click();
   await expect(card.getByRole("status")).toHaveText(
-    "سيصلك إشعار تجريبي خلال 10 ثوانٍ على 2 جهاز. أغلق التطبيق الآن لتتأكد أنه يصل وهو مغلق.",
+    "سيصلك إشعار تجريبي خلال 10 ثوانٍ على 2 جهاز، ويظهر في الإشعارات بالرقم ونغمة الجرس، ويُحذف بعد ساعة. أغلق التطبيق الآن لتتأكد أنه يصل وهو مغلق.",
   );
   expect(tested()).toBe(1);
+  // بعد الإرسال: نتيجة كل جهاز كما ردّت الخدمة (2026-12-09).
+  await expect(card.getByText("نتحقق من وصول الإشعار…")).toBeVisible();
+  const report = card.getByTestId("device-push-report");
+  await expect(report).toBeVisible({ timeout: 20_000 });
+  await expect(report.locator("li").nth(0)).toContainText(
+    "✓ قبلت خدمة Google الإشعار وأرسلته للجوال",
+  );
+  await expect(report.locator("li").nth(1)).toContainText(
+    "✗ رفضت خدمة Google الإشعار (403: mismatched sender)",
+  );
   await card.screenshot({
     path: info.outputPath(`device-push-${info.project.name}.png`),
   });

@@ -48,18 +48,29 @@ export function unlockAudio() {
   };
 }
 
+/**
+ * نغمة جرس (طلب المالك 2026-12-09: «الاهم الرقم والصوت يطلع جرس تنبيه»): لكل ضربة نغمة أساسية
+ * ونغمتان أعلى منها كرنين الجرس المعدني، تخفت تدريجيًا في ثانية تقريبًا.
+ */
 function play(c: AudioContext, notes: number[]) {
+  const partials = [
+    [1, 0.32],
+    [2.76, 0.12],
+    [5.4, 0.05],
+  ] as const;
   notes.forEach((freq, i) => {
-    const at = c.currentTime + i * 0.16;
-    const osc = c.createOscillator();
-    const gain = c.createGain();
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(0.25, at + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.3);
-    osc.connect(gain).connect(c.destination);
-    osc.start(at);
-    osc.stop(at + 0.35);
+    const at = c.currentTime + i * 0.28;
+    for (const [ratio, level] of partials) {
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.frequency.value = freq * ratio;
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(level, at + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 1.1 / ratio ** 0.3);
+      osc.connect(gain).connect(c.destination);
+      osc.start(at);
+      osc.stop(at + 1.2);
+    }
   });
 }
 
@@ -68,7 +79,7 @@ function play(c: AudioContext, notes: number[]) {
  * مشتركة بين تنبيه الطلب الجديد والرسالة الجديدة والإشعار الواصل والموقع مفتوح.
  * إن لم يُفتح الصوت بعد (لم يلمس الزائر الصفحة) يبقى الاهتزاز وصوت إشعار الجهاز.
  */
-export function chime(notes: number[] = [880, 1175, 880]) {
+export function chime(notes: number[] = [988, 784]) {
   const now = Date.now();
   if (now - lastAt < 4000) return;
   lastAt = now;

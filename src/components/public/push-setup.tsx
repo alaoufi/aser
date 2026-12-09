@@ -111,16 +111,33 @@ async function registration() {
   return navigator.serviceWorker.register("/sw.js", { scope: "/" });
 }
 
-/** يربط هذا الجهاز بإشعارات الحساب الحالي. */
-async function subscribe() {
+const sameKey = (a: ArrayBuffer | null | undefined, b: Uint8Array) =>
+  Boolean(a) &&
+  new Uint8Array(a as ArrayBuffer).length === b.length &&
+  new Uint8Array(a as ArrayBuffer).every((v, i) => v === b[i]);
+
+/**
+ * يربط هذا الجهاز بإشعارات الحساب الحالي. اشتراك قديم بمفتاح غير مفتاح الخادم (أو `fresh`) يُلغى
+ * ويُجدَّد، لأن الخدمة ترفض إشعاراته (2026-12-09).
+ */
+async function subscribe(fresh = false) {
   const reg = await registration();
   await navigator.serviceWorker.ready;
+  const { publicKey } = await api<{ publicKey: string }>("/api/push/key");
+  const key = base64ToBytes(publicKey);
   let sub = await reg.pushManager.getSubscription();
+  if (sub && (fresh || !sameKey(sub.options?.applicationServerKey, key))) {
+    await api("/api/push/subscribe", {
+      method: "DELETE",
+      body: JSON.stringify({ endpoint: sub.endpoint }),
+    }).catch(() => {});
+    await sub.unsubscribe().catch(() => false);
+    sub = null;
+  }
   if (!sub) {
-    const { publicKey } = await api<{ publicKey: string }>("/api/push/key");
     sub = await reg.pushManager.subscribe({
       userVisibleOnly: true,
-      applicationServerKey: base64ToBytes(publicKey),
+      applicationServerKey: key,
     });
   }
   await api("/api/push/subscribe", {
@@ -176,6 +193,23 @@ export async function devicePushState(): Promise<DevicePush> {
   if (Notification.permission !== "granted") return "off";
   const reg = await navigator.serviceWorker.getRegistration("/");
   return (await reg?.pushManager.getSubscription()) ? "on" : "off";
+}
+/** إعادة ربط الجهاز: اشتراك جديد بدل القديم (وفي الآيفون رمز جديد من Apple). */
+export async function relinkDevicePush() {
+  const push = nativePush();
+  if (push) {
+    await registerNative(push);
+    return true;
+  }
+  if (!supported() || Notification.permission !== "granted") return false;
+  await subscribe(true);
+  return true;
+}
+/** آخر 16 حرفًا من اشتراك هذا الجهاز، ليُعرف في تقرير الأجهزة. */
+export async function deviceTail() {
+  if (!supported()) return "";
+  const reg = await navigator.serviceWorker.getRegistration("/");
+  return (await reg?.pushManager.getSubscription())?.endpoint.slice(-16) ?? "";
 }
 /** يطلب الإذن ويربط الجهاز بالحساب؛ يعيد هل صارت الإشعارات مفعّلة. */
 export async function enableDevicePush() {

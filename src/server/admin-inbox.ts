@@ -147,11 +147,13 @@ export async function handleAdminAlert(
        WHERE tag=$1 AND handled_at IS NULL`,
       [tag, user.id, note.slice(0, 300)],
     );
-    // أجراس أعضاء الإدارة فقط: إشعار العضو أو الأسرة بالوسم نفسه يبقى له.
+    // أجراس أعضاء الإدارة فقط: إشعار العضو أو الأسرة بالوسم نفسه يبقى له. والمدير المخصص (عضو أُعطي
+    // أقسامًا) من الإدارة أيضًا؛ كان إشعاره يبقى غير مقروء بعد معالجته فيبدو جديدًا (2026-12-09).
     await db().query(
       `UPDATE jdatna.notifications n SET handled_at=now(),read_at=COALESCE(n.read_at,now())
          FROM jdatna.users u
-        WHERE n.tag=$1 AND n.handled_at IS NULL AND u.id=n.user_id AND u.role IN ('admin','staff')`,
+        WHERE n.tag=$1 AND n.handled_at IS NULL AND u.id=n.user_id
+          AND (u.role IN ('admin','staff') OR cardinality(u.permissions)>0)`,
       [tag],
     );
   } catch {}

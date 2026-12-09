@@ -107,3 +107,18 @@
   margin: 10px 0 0 !important;
   font-weight: 700;
 }
+.deviceReport {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.deviceReport li {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--olive) 12%, var(--paper));
+}
+.deviceReport li[data-ok="false"] {
+  background: color-mix(in srgb, var(--rust) 14%, var(--paper));
+}
