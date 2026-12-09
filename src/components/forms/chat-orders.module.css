@@ -75,11 +75,21 @@
   font-weight: 600;
   cursor: pointer;
 }
-.primary,
-.orderButton {
+.primary {
   border: 1px solid var(--olive, #4f5d36);
   background: var(--olive, #4f5d36);
   color: #fff;
+}
+/* زر الطلب في المحادثة بالأحمر ليلفت النظر (طلب المالك 2026-12-09: «بدل البني يكون احمر»). */
+.orderButton {
+  border: 1px solid #b3261e;
+  background: #b3261e;
+  color: #fff;
+}
+.orderButton:hover,
+.orderButton:focus-visible {
+  background: #931f18;
+  border-color: #931f18;
 }
 .secondary {
   border: 1px solid #d1c3ad;
