@@ -1,0 +1,66 @@
+import { test, expect, type Page } from "@playwright/test";
+
+/**
+ * «إشعارات هذا الجهاز» في صندوق الإشعارات (طلب المالك 2026-12-09): الحالة، والتفعيل، والإشعار التجريبي
+ * الذي يصل بعد عشر ثوانٍ ليتأكد العضو أنه يصل والتطبيق مغلق. ردود محاكاة.
+ */
+async function open(page: Page, devices: { web: number; iphone: number }) {
+  await page.route("**/api/session", (r) =>
+    r.fulfill({
+      json: {
+        user: {
+          id: "c1",
+          name: "عميل",
+          phone: "+966500000001",
+          role: "customer",
+        },
+        registrationOpen: true,
+      },
+    }),
+  );
+  await page.route("**/api/notifications", (r) =>
+    r.fulfill({ json: { items: [], unread: 0 } }),
+  );
+  await page.route("**/api/notifications/box**", (r) =>
+    r.fulfill({ json: { items: [], more: false } }),
+  );
+  let tested = 0;
+  await page.route("**/api/push/test", (r) => {
+    tested++;
+    return r.fulfill({ json: { devices } });
+  });
+  await page.goto("/notifications");
+  return { card: page.getByTestId("device-push"), tested: () => tested };
+}
+
+test("the device card shows the state and sends a test notification", async ({
+  page,
+}, info) => {
+  const { card, tested } = await open(page, { web: 1, iphone: 1 });
+  await expect(
+    card.getByRole("heading", { name: "إشعارات هذا الجهاز" }),
+  ).toBeVisible();
+  // متصفح الاختبار لم يأذن بالإشعارات بعد: «غير مفعّلة» وزر التفعيل.
+  await expect(card).toContainText("الإشعارات غير مفعّلة على هذا الجهاز");
+  await expect(
+    card.getByRole("button", { name: "تفعيل الإشعارات" }),
+  ).toBeVisible();
+  await card.getByRole("button", { name: "أرسل إشعارًا تجريبيًا" }).click();
+  await expect(card.getByRole("status")).toHaveText(
+    "سيصلك إشعار تجريبي خلال 10 ثوانٍ على 2 جهاز. أغلق التطبيق الآن لتتأكد أنه يصل وهو مغلق.",
+  );
+  expect(tested()).toBe(1);
+  await card.screenshot({
+    path: info.outputPath(`device-push-${info.project.name}.png`),
+  });
+});
+
+test("without a registered device the test explains how to enable first", async ({
+  page,
+}) => {
+  const { card } = await open(page, { web: 0, iphone: 0 });
+  await card.getByRole("button", { name: "أرسل إشعارًا تجريبيًا" }).click();
+  await expect(card.getByRole("status")).toHaveText(
+    "لا يوجد جهاز مسجل لإشعارات حسابك. فعّل الإشعارات أولًا ثم جرّب.",
+  );
+});

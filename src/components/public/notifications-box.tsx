@@ -1,4 +1,5 @@
 "use client";
+import { DevicePushCard } from "./device-push";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, useSession } from "@/components/forms/session";
@@ -88,6 +89,7 @@ export function NotificationsBox() {
         )}
       </div>
       <p className={css.help}>{txb("notif.box.help")}</p>
+      <DevicePushCard />
       {error && (
         <p role="alert" className={css.empty}>
           {error}

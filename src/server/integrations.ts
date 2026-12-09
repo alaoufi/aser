@@ -50,6 +50,17 @@ export async function integrations(user: SessionUser): Promise<Integration[]> {
       if (h.ok === false) smsDown = h.reason || "تعذّر الربط";
     } catch {}
   }
+  // عدد الأجهزة المسجلة في الإشعارات (طلب المالك 2026-12-09): يُعرف به هل تصل لأعضاء التطبيقين.
+  let devices = { web: 0, webUsers: 0, iphone: 0, iphoneUsers: 0 };
+  if (database)
+    devices = (
+      await db().query(
+        `SELECT (SELECT count(*)::int FROM jdatna.push_subscriptions) AS web,
+                (SELECT count(DISTINCT user_id)::int FROM jdatna.push_subscriptions) AS "webUsers",
+                (SELECT count(*)::int FROM jdatna.apns_devices) AS iphone,
+                (SELECT count(DISTINCT user_id)::int FROM jdatna.apns_devices) AS "iphoneUsers"`,
+      )
+    ).rows[0];
   const prod = process.env.NODE_ENV === "production";
   const env = (k: string) => Boolean(process.env[k]?.trim());
   return [
@@ -99,14 +110,14 @@ export async function integrations(user: SessionUser): Promise<Integration[]> {
       label: "إشعارات تطبيق الآيفون (Apple)",
       what: "إشعار الطلبات والرسائل على أجهزة الآيفون.",
       ok: apnsConfigured(),
-      note: "بدونها لا تصل الإشعارات لتطبيق الآيفون.",
+      note: `بدونها لا تصل الإشعارات لتطبيق الآيفون. المسجّل الآن: ${devices.iphone} جهاز لـ ${devices.iphoneUsers} عضو.`,
     },
     {
       id: "web-push",
       label: "إشعارات المتصفح والأندرويد",
       what: "إشعار الطلبات والرسائل في المتصفح وتطبيق الأندرويد.",
       ok: database,
-      note: "مفاتيحها تُولَّد تلقائيًا وتُحفظ في قاعدة البيانات.",
+      note: `مفاتيحها تُولَّد تلقائيًا وتُحفظ في قاعدة البيانات. المسجّل الآن: ${devices.web} جهاز لـ ${devices.webUsers} عضو.`,
     },
     {
       id: "geoip",
