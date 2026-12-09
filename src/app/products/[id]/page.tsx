@@ -3,7 +3,7 @@ import { T } from "@/components/site-texts";
 import { productStatusLabels } from "@/lib/site-texts";
 import { AdSlot } from "@/components/public/ad-slot";
 import { ReportButton } from "@/components/public/report-button";
-import { OrderRequestForm } from "@/components/forms/orders";
+import { OrderRequestForm } from "@/components/forms/order-request/order-request-form";
 import { ChatButton } from "@/components/forms/chat";
 import { LocationCheck } from "@/components/maps/location-check";
 import { getSiteTexts } from "@/server/settings";
