@@ -125,6 +125,12 @@ test("the inbox shows the source, who saw and who handled each alert, with the o
     return r.fulfill({ json: { ok: true } });
   });
   await page.goto("/admin/inbox");
+  // إشعارات جهاز المدير والإشعار التجريبي في صندوق الإدارة أيضًا (2026-12-09).
+  await expect(
+    page.getByTestId("device-push").getByRole("button", {
+      name: "أرسل إشعارًا تجريبيًا",
+    }),
+  ).toBeVisible();
   // شارة القائمة بعدد غير المعالَج (على الجوال القائمة خلف ☰).
   const badge = (n: number) =>
     page.locator('a[href="/admin/inbox"]', { hasText: String(n) });
