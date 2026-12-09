@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, useSession } from "@/components/forms/session";
 import { useTx } from "@/components/site-texts";
+import { onLive } from "@/components/forms/live";
+import { chime } from "@/lib/chime";
 
 type Item = {
   id: string;
@@ -72,11 +74,15 @@ export function NotificationsBell() {
   const [items, setItems] = useState<Item[]>([]);
   const [unread, setUnread] = useState(0);
   const box = useRef<HTMLDetailsElement>(null);
+  // آخر عدد غير مقروء: زيادته بعد أول تحميل = إشعار جديد، فتُصدر نغمة (طلب المالك 2026-12-09).
+  const known = useRef<number | null>(null);
   const load = useCallback(async () => {
     try {
       const d = await api<{ items: Item[]; unread: number }>(
         "/api/notifications",
       );
+      if (known.current !== null && d.unread > known.current) chime();
+      known.current = d.unread;
       setItems(d.items);
       setUnread(d.unread);
       appBadge(d.unread);
@@ -97,6 +103,10 @@ export function NotificationsBell() {
       if (e.data?.type === "jdatna:push") setTimeout(load, 800);
     };
     navigator.serviceWorker?.addEventListener("message", onPush);
+    // رسالة أو حدث لحظي: قد يصحبه إشعار، فيُحدَّث الجرس دون انتظار الدقيقة.
+    const off = onLive((e) => {
+      if (e.type === "message" || e.type === "sync") setTimeout(load, 800);
+    });
     const outside = (e: PointerEvent) => {
       if (box.current?.open && !box.current.contains(e.target as Node))
         box.current.open = false;
@@ -106,6 +116,7 @@ export function NotificationsBell() {
       clearInterval(t);
       window.removeEventListener("focus", onFocus);
       navigator.serviceWorker?.removeEventListener("message", onPush);
+      off();
       document.removeEventListener("pointerdown", outside);
     };
   }, [user, load]);
@@ -116,6 +127,7 @@ export function NotificationsBell() {
         "/api/notifications",
         { method: "POST", body: JSON.stringify(body) },
       );
+      known.current = d.unread;
       setItems(d.items);
       setUnread(d.unread);
       appBadge(d.unread);

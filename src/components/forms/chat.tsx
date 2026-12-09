@@ -12,6 +12,7 @@ import {
 import c from "./chat.module.css";
 import { UNREAD_REFRESH } from "@/components/public/message-alert";
 import { onLive } from "./live";
+import { chime } from "@/lib/chime";
 import { ChatOrders } from "./chat-orders";
 import { useSiteTexts } from "./session";
 
@@ -404,6 +405,8 @@ function Conversation({
       const seen = new Set(t.messages.map((m) => m.id));
       const fresh = incoming.filter((m) => !seen.has(m.id));
       if (!fresh.length) return t;
+      // رسالة من الطرف الآخر والمحادثة مفتوحة: نغمة واحدة (طلب المالك 2026-12-09).
+      if (fresh.some((m) => !m.mine)) chime([880]);
       const messages = [...t.messages, ...fresh].sort(
         (a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt),
       );
