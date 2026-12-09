@@ -105,7 +105,8 @@ export function MessageAlert() {
       const sig = signature(result);
       if (result.total > 0 && sig !== seen()) {
         setData(result);
-        if (!onMessages) chime();
+        // في صفحة المحادثات أيضًا (طلب المالك 2026-12-09): الشارة وحدها لا تكفي.
+        chime();
       } else if (result.total === 0) setData(null);
     } catch {
       // انقطاع مؤقت أو انتهاء الجلسة: نعيد المحاولة في الدورة التالية.
