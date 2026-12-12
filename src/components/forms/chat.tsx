@@ -15,6 +15,7 @@ import { onLive } from "./live";
 import { chime } from "@/lib/chime";
 import { ChatOrders } from "./chat-orders";
 import { useSiteTexts } from "./session";
+import { ReceiptCard } from "./receipt-card";
 
 /** الطرف الآخر في المحادثة، ويحدد تبويبها. */
 type Kind = "family" | "courier" | "customer";
@@ -41,6 +42,14 @@ type Message = {
   voiceMs?: number | null;
   /** أبعاد الصورة إن كانت الرسالة صورة. */
   image?: { width: number; height: number } | null;
+  /** سند (صورة أو PDF) إن كانت الرسالة سندًا. */
+  receipt?: {
+    mime: string;
+    name: string;
+    size: number;
+    width: number | null;
+    height: number | null;
+  } | null;
   /** تظهر فورًا قبل رد الخادم (🕓)، ثم تُستبدل بالرسالة المحفوظة. */
   pending?: boolean;
 };
@@ -758,6 +767,12 @@ function Conversation({
                     />
                     <small>🎤 {clock(m.voiceMs)}</small>
                   </span>
+                ) : m.receipt ? (
+                  <ReceiptCard
+                    src={`/api/conversations/${encodeURIComponent(id)}/receipt/${encodeURIComponent(m.id)}`}
+                    receipt={m.receipt}
+                    caption={m.body}
+                  />
                 ) : m.image ? (
                   <span className={c.photo}>
                     <a
@@ -839,15 +854,21 @@ function Conversation({
             }}
           />
           {!recording && (
-            <ImagePicker
-              id={id}
-              caption={draft}
-              onError={setError}
-              onSent={(m) => {
-                setDraft("");
-                merge([m]);
-              }}
-            />
+            <>
+              {(["receipt", "image"] as const).map((kind) => (
+                <AttachPicker
+                  key={kind}
+                  kind={kind}
+                  id={id}
+                  caption={draft}
+                  onError={setError}
+                  onSent={(m) => {
+                    setDraft("");
+                    merge([m]);
+                  }}
+                />
+              ))}
+            </>
           )}
           {!draft.trim() && (
             <VoiceRecorder
@@ -905,22 +926,45 @@ async function shrinkImage(file: File): Promise<Blob> {
   }
 }
 
+/** نوعا المرفق من زر في خانة الكتابة: صورة (تُصغَّر) أو سند (بدقته الأصلية، صورة أو PDF). */
+const ATTACH = {
+  image: {
+    path: "image",
+    accept: "image/jpeg,image/png,image/webp,image/*",
+    button: "chat.image.button",
+    sending: "chat.image.sending",
+    icon: "M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5z",
+  },
+  receipt: {
+    path: "receipt",
+    accept: "image/jpeg,image/png,image/webp,application/pdf,image/*",
+    button: "chat.receipt.button",
+    sending: "chat.receipt.sending",
+    // ورقة سند بسطور وطرف مسنّن.
+    icon: "M6 2h12v20l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 22zm3 5v2h6V7zm0 4v2h6v-2zm0 4v2h4v-2z",
+  },
+} as const;
+
 /**
- * إرسال صورة (طلب المالك 2026-12-08): ما في حقل الكتابة يُرسل تعليقًا عليها.
- * الخادم يعيد معالجتها فيحذف بيانات الموقع ونوع الجهاز، ولا يراها إلا طرفا المحادثة.
+ * إرسال صورة (طلب المالك 2026-12-08) أو سند (2026-12-12): ما في حقل الكتابة يُرسل تعليقًا عليه.
+ * الصورة تُصغَّر في المتصفح ثم يعيد الخادم معالجتها؛ السند يُرفع كما هو بدقته (حتى 10 ميجابايت)
+ * والخادم يحذف بيانات الصورة المخفية فقط. لا يراه إلا طرفا المحادثة.
  */
-function ImagePicker({
+function AttachPicker({
+  kind,
   id,
   caption,
   onError,
   onSent,
 }: {
+  kind: keyof typeof ATTACH;
   id: string;
   caption: string;
   onError: (message: string) => void;
   onSent: (message: Message) => void;
 }) {
   const { tx } = useSiteTexts();
+  const a = ATTACH[kind];
   const [sending, setSending] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   async function pick(chosen: File | undefined) {
@@ -929,11 +973,13 @@ function ImagePicker({
     setSending(true);
     try {
       const form = new FormData();
-      form.append("file", await shrinkImage(chosen), "image");
+      if (kind === "image")
+        form.append("file", await shrinkImage(chosen), "image");
+      else form.append("file", chosen, chosen.name);
       if (caption.trim()) form.append("caption", caption.trim());
       onSent(
         await api<Message>(
-          `/api/conversations/${encodeURIComponent(id)}/image`,
+          `/api/conversations/${encodeURIComponent(id)}/${a.path}`,
           { method: "POST", body: form },
         ),
       );
@@ -949,9 +995,9 @@ function ImagePicker({
       <input
         ref={file}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/*"
+        accept={a.accept}
         hidden
-        data-testid="chat-image-input"
+        data-testid={`chat-${kind}-input`}
         onChange={(e) => pick(e.currentTarget.files?.[0])}
       />
       <button
@@ -959,10 +1005,8 @@ function ImagePicker({
         className={c.attach}
         onClick={() => file.current?.click()}
         disabled={sending}
-        aria-label={
-          sending ? tx("chat.image.sending") : tx("chat.image.button")
-        }
-        title={tx("chat.image.button")}
+        aria-label={sending ? tx(a.sending) : tx(a.button)}
+        title={tx(a.button)}
       >
         {sending ? (
           <span className={c.recDot} aria-hidden="true" />
@@ -974,7 +1018,7 @@ function ImagePicker({
             fill="currentColor"
             aria-hidden="true"
           >
-            <path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5z" />
+            <path d={a.icon} />
           </svg>
         )}
       </button>

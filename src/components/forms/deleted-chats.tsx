@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Message, api, s } from "./shared";
 import { useSiteTexts } from "./session";
+import { ReceiptCard, type ReceiptFile } from "./receipt-card";
 
 type Deleted = {
   id: string;
@@ -20,6 +21,7 @@ export type Line = {
   customer: boolean;
   voiceMs: number | null;
   image: boolean;
+  receipt?: ReceiptFile | null;
 };
 export const when = (at: string) =>
   new Intl.DateTimeFormat("ar-SA-u-nu-latn", {
@@ -112,7 +114,15 @@ export function TranscriptLine({ m }: { m: Line }) {
   return (
     <li className={m.customer ? "customer" : "family"}>
       <strong>{m.sender}</strong> <small>{when(m.createdAt)}</small>
-      {m.voiceMs != null ? (
+      {m.receipt ? (
+        <p>
+          <ReceiptCard
+            src={`/api/admin/conversations/receipt/${encodeURIComponent(m.id)}`}
+            receipt={m.receipt}
+            caption={m.body}
+          />
+        </p>
+      ) : m.voiceMs != null ? (
         <p>
           {/* biome-ignore lint/a11y/useMediaCaption: تسجيل صوتي بلا نص مكتوب */}
           <audio controls preload="none" src={media("voice")} />

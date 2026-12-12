@@ -80,10 +80,12 @@ export async function adminChatTranscript(user: SessionUser, id: string) {
   return (
     await db().query(
       `SELECT m.id,m.body,m.created_at AS "createdAt",u.name AS sender,
-         m.sender_id=$2 AS customer,v.duration_ms AS "voiceMs",(i.message_id IS NOT NULL) AS image
+         m.sender_id=$2 AS customer,v.duration_ms AS "voiceMs",(i.message_id IS NOT NULL) AS image,
+         CASE WHEN rc.message_id IS NULL THEN NULL ELSE json_build_object('mime',rc.mime,'name',rc.file_name,'size',rc.size,'width',rc.width,'height',rc.height) END AS receipt
        FROM jdatna.messages m JOIN jdatna.users u ON u.id=m.sender_id
        LEFT JOIN jdatna.message_voice v ON v.message_id=m.id
        LEFT JOIN jdatna.message_image i ON i.message_id=m.id
+       LEFT JOIN jdatna.message_receipt rc ON rc.message_id=m.id
        WHERE m.conversation_id=$1 ORDER BY m.created_at DESC LIMIT 2000`,
       [id, c.customer_id],
     )
@@ -95,5 +97,12 @@ export async function adminChatTranscript(user: SessionUser, id: string) {
     customer: boolean;
     voiceMs: number | null;
     image: boolean;
+    receipt: {
+      mime: string;
+      name: string;
+      size: number;
+      width: number | null;
+      height: number | null;
+    } | null;
   }[];
 }
