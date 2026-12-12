@@ -1,12 +1,11 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * سطر «وش تطلب اليوم» والمنطقة في الرئيسية على الجوال (9.0.3.1، طلب المالك):
- * إطار واحد (اللون والسماكة والزوايا) وارتفاع واحد، وخانة البحث بطول عبارتها والباقي للمنطقة،
- * والتركيز لا يرسم إطارًا ثانيًا خارج خانة المنطقة (كان يبقى بعد الاختيار فيبدو أطول).
+ * البحث العام في الرئيسية (طلب المالك 2026-12-12): سطر الكلمة وزر البحث، وتحته المنطقة والمدينة والقسم
+ * قوائم منسدلة بارتفاع واحد. على كل عرض جوال: لا تمرير أفقي، وعبارة الخانة كاملة.
  */
 for (const width of [320, 360, 390, 412]) {
-  test(`home search and region share one frame at ${width}px`, async ({
+  test(`home search row and its three lists fit at ${width}px`, async ({
     browser,
   }) => {
     const page = await browser.newPage({
@@ -15,52 +14,28 @@ for (const width of [320, 360, 390, 412]) {
       isMobile: true,
     });
     await page.goto("/");
-    const read = () =>
-      page.evaluate(() => {
-        const box = (sel: string) => {
-          const el = document.querySelector(sel)!;
-          const c = getComputedStyle(el),
-            r = el.getBoundingClientRect();
-          return {
-            w: r.width,
-            h: r.height,
-            top: r.top,
-            color: c.borderTopColor,
-            size: c.borderTopWidth,
-            radius: c.borderTopLeftRadius,
-            outline: c.outlineStyle,
-          };
-        };
-        const input =
-          document.querySelector<HTMLInputElement>(".hero-search input")!;
-        const ctx = document.createElement("canvas").getContext("2d")!;
-        ctx.font = getComputedStyle(input).font;
-        return {
-          search: box(".hero-copy .hero-search"),
-          region: box(".hero-region select"),
-          placeholder: ctx.measureText(input.placeholder).width,
-          inputWidth: input.clientWidth,
-          overflow: document.documentElement.scrollWidth > innerWidth,
-        };
-      });
-    const r = await read();
+    const search = page.getByRole("search", { name: "البحث في الموقع" });
+    await expect(search).toBeVisible();
+    const lists = search.getByRole("combobox");
+    await expect(lists).toHaveCount(3);
+    const r = await page.evaluate(() => {
+      const boxes = [
+        ...document.querySelectorAll(".site-search-filters select"),
+      ].map((el) => el.getBoundingClientRect());
+      return {
+        overflow: document.documentElement.scrollWidth > innerWidth,
+        heights: boxes.map((b) => Math.round(b.height)),
+        tops: boxes.map((b) => Math.round(b.top)),
+        inputWidth: document.querySelector<HTMLInputElement>(
+          ".site-search-text input",
+        )!.clientWidth,
+      };
+    });
     expect(r.overflow).toBe(false);
-    expect(Math.abs(r.search.h - r.region.h)).toBeLessThan(1);
-    expect(Math.abs(r.search.top - r.region.top)).toBeLessThan(1);
-    expect(r.region.color).toBe(r.search.color);
-    expect(r.region.size).toBe(r.search.size);
-    expect(r.region.radius).toBe(r.search.radius);
-    // عبارة البحث كاملة، والخانة لا تزيد عليها كثيرًا.
-    expect(r.inputWidth + 1).toBeGreaterThanOrEqual(r.placeholder);
-    expect(r.inputWidth).toBeLessThan(r.placeholder + 12);
-    if (width >= 390) expect(r.region.w).toBeGreaterThan(r.search.w);
-
-    // بعد اختيار المنطقة يبقى الإطار نفسه بلون التركيز، بلا إطار خارجي.
-    await page.locator(".hero-region select").focus();
-    const f = await read();
-    expect(f.region.outline).toBe("none");
-    expect(f.region.color).not.toBe(r.region.color);
-    expect(Math.abs(f.region.h - f.search.h)).toBeLessThan(1);
+    expect(new Set(r.heights).size).toBe(1);
+    expect(new Set(r.tops).size).toBe(1);
+    expect(r.heights[0]).toBeGreaterThanOrEqual(44);
+    expect(r.inputWidth).toBeGreaterThan(width * 0.5);
     await page.close();
   });
 }

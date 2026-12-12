@@ -29,7 +29,8 @@ export const metadata: Metadata = {
 };
 import { cookies } from "next/headers";
 import { TodayTable, regionsOf } from "@/components/public/today-table";
-import { RegionPicker } from "@/components/public/region-picker";
+import { SiteSearch } from "@/components/public/site-search";
+import { settingValues } from "@/server/admin-settings";
 import {
   getCities,
   latestProducts,
@@ -62,6 +63,7 @@ export default async function Home({
   const scope = await pageMemberScope(undefined);
   const mine = scope.filters;
   const [
+    settings,
     template,
     texts,
     categories,
@@ -71,6 +73,8 @@ export default async function Home({
     today,
     latest,
   ] = await Promise.all([
+    // إخفاء أقسام أعلى الرئيسية وإظهارها من الإدارة (طلب المالك 2026-12-12).
+    settingValues(),
     visitorTemplate(),
     getSiteTexts(),
     // لا يظهر القسم إلا إن كان فيه منتج قابل للطلب في نطاق الزائر.
@@ -107,114 +111,73 @@ export default async function Home({
       <PlatesProvider plates={plates}>
         {/* ترتيب الرئيسية (طلب المالك 2026-11-28): البوابة، ثم مائدة اليوم، ثم «اعرض لي» و«وش تطلب»
             و«منطقتي»، ثم الأسر المنتجة، ثم الأقسام، ثم المنتجات. */}
-        <section className="hero hero-gate wrap">
-          {/* عنوان الصفحة لقارئات الشاشة ومحركات البحث فقط؛ النصوص التعريفية حُذفت بطلب المالك. */}
-          <h1 className="sr-only">
-            <T k="p.home.t1" />
-          </h1>
-          <div className="hero-visual">
-            {template === "najdi" ? <NajdiDoor /> : <FoodPhotos gate={gate} />}
-          </div>
-          {/* الجوال (النموذج 1 الذي اختاره المالك): تحت الصورة «متوفر الآن» و«اطلب الآن» متجاورتان. */}
-          <div className="hero-side">
-            <Link href="/browse?status=available" className="hero-chip">
-              <span className="hero-chip-icon" aria-hidden="true">
-                <span className="status-dot" />
-              </span>
-              <span className="hero-chip-text">
-                <strong>{texts["avail.now"] || "متوفر الآن"}</strong>
-                {texts["avail.nowHint"] && (
-                  <small>{texts["avail.nowHint"]}</small>
+        {/* عنوان الصفحة لقارئات الشاشة ومحركات البحث فقط؛ يبقى ولو أُخفيت البوابة. */}
+        <h1 className="sr-only">
+          <T k="p.home.t1" />
+        </h1>
+        {(settings["home.gate"] || settings["home.availability"]) && (
+          <section className="hero hero-gate wrap">
+            {settings["home.gate"] && (
+              <div className="hero-visual">
+                {template === "najdi" ? (
+                  <NajdiDoor />
+                ) : (
+                  <FoodPhotos gate={gate} />
                 )}
-              </span>
-            </Link>
-            <Link href="/browse?status=preorder" className="hero-chip warm">
-              <span className="hero-chip-icon" aria-hidden="true">
-                ◷
-              </span>
-              <span className="hero-chip-text">
-                <strong>{texts["avail.order"] || "اطلب الآن"}</strong>
-                {texts["avail.orderHint"] && (
-                  <small>{texts["avail.orderHint"]}</small>
-                )}
-              </span>
-            </Link>
-          </div>
-        </section>
+              </div>
+            )}
+            {/* الجوال (النموذج 1 الذي اختاره المالك): تحت الصورة «متوفر الآن» و«اطلب الآن» متجاورتان. */}
+            {settings["home.availability"] && (
+              <div className="hero-side">
+                <Link href="/browse?status=available" className="hero-chip">
+                  <span className="hero-chip-icon" aria-hidden="true">
+                    <span className="status-dot" />
+                  </span>
+                  <span className="hero-chip-text">
+                    <strong>{texts["avail.now"] || "متوفر الآن"}</strong>
+                    {texts["avail.nowHint"] && (
+                      <small>{texts["avail.nowHint"]}</small>
+                    )}
+                  </span>
+                </Link>
+                <Link href="/browse?status=preorder" className="hero-chip warm">
+                  <span className="hero-chip-icon" aria-hidden="true">
+                    ◷
+                  </span>
+                  <span className="hero-chip-text">
+                    <strong>{texts["avail.order"] || "اطلب الآن"}</strong>
+                    {texts["avail.orderHint"] && (
+                      <small>{texts["avail.orderHint"]}</small>
+                    )}
+                  </span>
+                </Link>
+              </div>
+            )}
+          </section>
+        )}
       </PlatesProvider>
       <AdSlot placement="home_top" className="wrap" />
-      <TodayTable
-        products={today}
-        regions={regions}
-        region={region}
-        capacity={18}
-        path="/"
-        picker={false}
-        texts={texts}
-      />
-      <section className="home-find wrap" aria-label="وش تطلب">
-        <div className="hero-copy">
-          <form action="/browse" className="hero-search" autoComplete="off">
-            <label>
-              <span className="sr-only">
-                {texts["home.search"] || "وش تطلب اليوم"}
-              </span>
-              <input
-                type="search"
-                name="q"
-                autoComplete="off"
-                placeholder={texts["home.search"]}
-              />
-            </label>
-            <button
-              className="button"
-              type="submit"
-              aria-label={texts["home.searchButton"] || "ابحث"}
-            >
-              <span className="hero-search-word">
-                {texts["home.searchButton"] || "ابحث"}
-              </span>{" "}
-              <span className="hero-search-arrow" aria-hidden="true">
-                ←
-              </span>
-              {/* الجوال: عدسة بدل الكلمة، فتتسع خانة «وش تطلب اليوم». */}
-              <svg
-                className="hero-search-icon"
-                viewBox="0 0 24 24"
-                width="20"
-                height="20"
-                aria-hidden="true"
-              >
-                <circle
-                  cx="11"
-                  cy="11"
-                  r="6.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                />
-                <path
-                  d="m16 16 4.5 4.5"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </button>
-          </form>
-          {/* المنطقة بجانب «وش تطلب اليوم» في السطر نفسه (وهي منطقة المائدة تحتها أيضًا). */}
-          <div className="hero-region">
-            <RegionPicker
-              regions={regions.map((r) => ({
-                ...r,
-                // «القصيم» بدل «منطقة القصيم»: الاسم كاملًا يُقص في سطر البحث على الجوال.
-                name: r.name.replace(/^منطقة\s+/, ""),
-              }))}
-              value={region}
-              path="/"
-            />
-          </div>
-        </div>
+      {settings["home.table"] && (
+        <TodayTable
+          products={today}
+          regions={regions}
+          region={region}
+          capacity={18}
+          path="/"
+          picker={false}
+          texts={texts}
+        />
+      )}
+      {/* البحث العام (طلب المالك 2026-12-12) بدل «وش تطلب اليوم»: الكلمة، ثم المنطقة والمدينة والقسم.
+          المنطقة هنا هي منطقة المائدة أيضًا. */}
+      <section className="home-find wrap" aria-label="البحث">
+        <SiteSearch
+          regions={regions}
+          cities={cities}
+          categories={categories}
+          value={{ region }}
+          tableRegion
+        />
       </section>
       {certificates.length > 0 && texts["certificate.announce"] && (
         <section

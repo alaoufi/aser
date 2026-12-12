@@ -26,7 +26,7 @@ test("food photography stays visible and separate from search across tablet brea
     await expect(page.locator(".food-showcase .food-dish-name")).toHaveCount(0);
     await expect(page.locator(".food-showcase .dish-number")).toHaveCount(0);
     const overlaps = await page.evaluate((sel) => {
-      const a = document.querySelector(".hero-search")!.getBoundingClientRect(),
+      const a = document.querySelector(".site-search")!.getBoundingClientRect(),
         b = document.querySelector(sel)!.getBoundingClientRect();
       return (
         a.left < b.right - 1 &&

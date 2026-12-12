@@ -1,0 +1,183 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { T } from "@/components/site-texts";
+import { SiteSearch } from "@/components/public/site-search";
+import { regionsOf } from "@/components/public/today-table";
+import { ProducerCard, ProductCard } from "@/components/public/ui";
+import {
+  countProducts,
+  getCities,
+  normalizeArabic,
+  publicCategories,
+  searchProducers,
+  searchProducts,
+  searchWords,
+} from "@/server/catalog";
+import { getSiteTexts } from "@/server/settings";
+import { fillText } from "@/server/messages";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: "البحث",
+  // نتائج البحث لا تُفهرس؛ الصفحات نفسها مفهرسة.
+  robots: { index: false, follow: true },
+};
+
+/**
+ * البحث العام (طلب المالك 2026-12-12: «بحث عام بكل الموقع، اي كلمة في الموقع سواء الاسر المنتجات
+ * المدن المناطق»): صفحة نتائج مقسمة، تضيقها المنطقة والمدينة والقسم.
+ */
+export default async function SearchPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const raw = await searchParams;
+  const val = (k: string) =>
+    typeof raw[k] === "string" ? (raw[k] as string).slice(0, 120).trim() : "";
+  const [cities, categories, texts] = await Promise.all([
+    getCities(),
+    publicCategories(),
+    getSiteTexts(),
+  ]);
+  const regions = regionsOf(cities);
+  // قيم القوائم من القائمة نفسها فقط؛ غيرها يُهمل.
+  const region = regions.some((r) => r.id === val("region"))
+    ? val("region")
+    : "";
+  const city = cities.some(
+    (c) => c.id === val("city") && (!region || c.regionId === region),
+  )
+    ? val("city")
+    : "";
+  const category = categories.some((c) => c.id === val("category"))
+    ? val("category")
+    : "";
+  const q = val("q");
+  const filters = { q, region, city, category };
+  const asked = Boolean(q || region || city || category);
+  const words = searchWords(q);
+  const matches = (name: string) => {
+    const n = normalizeArabic(name);
+    return words.length > 0 && words.every((w) => n.includes(w));
+  };
+  const [products, total, producers] = asked
+    ? await Promise.all([
+        searchProducts(filters),
+        countProducts(filters),
+        searchProducers(filters),
+      ])
+    : [[], 0, []];
+  // المدن والمناطق والأقسام بالاسم: روابط إلى تصفح ما فيها.
+  const placeRegions = regions.filter((r) => matches(r.name));
+  const placeCities = cities.filter((c) => matches(c.name)).slice(0, 12);
+  const sections = categories.filter((c) => matches(c.name)).slice(0, 12);
+  const browse = (extra: Record<string, string>) =>
+    `/browse?${new URLSearchParams(
+      Object.entries({ ...filters, ...extra }).filter(([, v]) => v),
+    )}`;
+  const nothing =
+    asked &&
+    !products.length &&
+    !producers.length &&
+    !placeRegions.length &&
+    !placeCities.length &&
+    !sections.length;
+  return (
+    <div className="wrap search-page">
+      <h1>
+        <T k="search.title" />
+      </h1>
+      <SiteSearch
+        regions={regions}
+        cities={cities}
+        categories={categories}
+        value={filters}
+      />
+      {!asked && (
+        <p className="search-hint">
+          <T k="search.hint" />
+        </p>
+      )}
+      {nothing && (
+        <p className="search-hint" role="status">
+          {fillText(texts["search.none"], { q })}
+        </p>
+      )}
+      {(placeRegions.length > 0 || placeCities.length > 0) && (
+        <section aria-labelledby="search-places" className="search-group">
+          <h2 id="search-places">
+            <T k="search.places" />
+          </h2>
+          <ul className="search-chips">
+            {placeRegions.map((r) => (
+              <li key={r.id}>
+                <Link href={`/browse?region=${encodeURIComponent(r.id)}`}>
+                  {r.name}
+                </Link>
+              </li>
+            ))}
+            {placeCities.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/browse?region=${encodeURIComponent(c.regionId)}&city=${encodeURIComponent(c.id)}`}
+                >
+                  {c.name} <small>({c.regionName})</small>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {sections.length > 0 && (
+        <section aria-labelledby="search-sections" className="search-group">
+          <h2 id="search-sections">
+            <T k="search.sections" />
+          </h2>
+          <ul className="search-chips">
+            {sections.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/browse?by=category&category=${encodeURIComponent(c.id)}`}
+                >
+                  {c.icon} {c.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {producers.length > 0 && (
+        <section aria-labelledby="search-families" className="search-group">
+          <h2 id="search-families">
+            <T k="search.families" vars={{ n: producers.length }} />
+          </h2>
+          <div className="producer-grid compact">
+            {producers.slice(0, 12).map((p) => (
+              <ProducerCard key={p.id} producer={p} />
+            ))}
+          </div>
+        </section>
+      )}
+      {products.length > 0 && (
+        <section aria-labelledby="search-products" className="search-group">
+          <div className="section-heading">
+            <h2 id="search-products">
+              <T k="search.products" vars={{ n: total }} />
+            </h2>
+            {total > products.length && (
+              <Link className="text-link" href={browse({})}>
+                <T k="search.allProducts" />
+              </Link>
+            )}
+          </div>
+          <div className="product-grid">
+            {products.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

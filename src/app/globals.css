@@ -4495,3 +4495,117 @@ button.mine-seg {
   background-origin: border-box;
   background-clip: border-box;
 }
+
+/* البحث العام (طلب المالك 2026-12-12): سطر الكلمة وزر البحث، وتحته المنطقة والمدينة والقسم. */
+.site-search {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.site-search-row {
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 10px 32px #44341b06;
+}
+.site-search-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.site-search-text input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 6px 10px;
+  min-height: 40px;
+  font-size: 15px;
+  color: var(--ink);
+}
+.site-search-row .button {
+  min-width: 96px;
+  gap: 10px;
+}
+.site-search-row .hero-search-icon {
+  display: none;
+}
+.site-search-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.site-search-filters label {
+  min-width: 0;
+}
+.site-search-filters select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+@media (max-width: 600px) {
+  .site-search-row .button {
+    min-width: 48px;
+    padding-inline: 12px;
+  }
+  .site-search-row .hero-search-word {
+    display: none;
+  }
+  .site-search-row .hero-search-icon {
+    display: block;
+  }
+  .site-search-filters select {
+    font-size: 13px;
+    padding: 0 6px;
+  }
+}
+.search-page {
+  padding-block: 18px 40px;
+}
+.search-page h1 {
+  margin: 0;
+}
+.search-hint {
+  margin: 18px 0;
+  color: var(--muted);
+}
+.search-group {
+  margin-top: 26px;
+}
+.search-group h2 {
+  font-size: 1.15rem;
+  margin: 0 0 12px;
+}
+.search-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.search-chips a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  text-decoration: none;
+}
+.search-chips small {
+  color: var(--muted);
+}

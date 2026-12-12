@@ -54,6 +54,7 @@ test("settings tabs: general links, then edit a value and switch a toggle", asyn
   const tabs = page.getByRole("tablist", { name: "أقسام الإعدادات" });
   await expect(tabs.getByRole("tab")).toHaveText([
     "عام",
+    "الصفحة الرئيسية",
     "الطلبات والاستلام",
     "التقييم والشهادة",
     "الدخول والتحقق",
