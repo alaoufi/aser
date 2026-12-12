@@ -2310,8 +2310,11 @@ label:has(> select) {
   .brand {
     font-size: 12px;
   }
+  /* السطر الصغير يبقى ظاهرًا في الجوالات الضيقة أيضًا بخط أصغر (طلب المالك 2026-12-13). */
   .brand small {
-    display: none;
+    font-size: 10px;
+    letter-spacing: 0;
+    margin-top: 2px;
   }
 }
 
