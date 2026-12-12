@@ -1,3 +1,4 @@
+import { siteDate } from "@/lib/site-dates";
 import { cache } from "react";
 import { T } from "@/components/site-texts";
 import { LicenseBadge } from "@/components/public/license-badge";
@@ -183,6 +184,14 @@ export default async function ProducerDetail({
               {p.regionName} · {p.cityName}
             </p>
             <MemberNo no={p.memberNo} />
+            {p.createdAt && (
+              <p className="family-joined">
+                <T k="family.joinedAt" />{" "}
+                <time dateTime={new Date(p.createdAt).toISOString()}>
+                  {siteDate(p.createdAt)}
+                </time>
+              </p>
+            )}
             <h1>
               {p.name}
               {p.adminVerified && texts["family.verifiedBadge"] && (

@@ -20,6 +20,8 @@ export type City = {
   regionName: string;
 };
 export type Producer = {
+  /** تاريخ تسجيل الأسرة (طلب المالك 2026-12-13). */
+  createdAt?: string;
   notCookingToday?: boolean;
   /** علامة «موثّقة» اليدوية من الإدارة (2026-11-28). */
   adminVerified?: boolean;
@@ -62,6 +64,8 @@ export type Producer = {
   deliveryAreas?: { cityId: string; cityName: string; fee: number | null }[];
 };
 export type Product = {
+  /** وقت إضافة المنتج (طلب المالك 2026-12-13). */
+  createdAt?: string;
   /** رقم المنتج القصير الثابت (طلب المالك 2026-12-08). */
   productNo?: number;
   /** عدد طلباته المقبولة والمكتملة (رقم فقط). */
