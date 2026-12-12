@@ -106,6 +106,23 @@ test.describe("site search over an isolated family and product", () => {
     ).toHaveAttribute("href", new RegExp(`city=${city.id}`));
   });
 
+  test("a region or city name lists all its families and products, not only text matches", async ({
+    page,
+  }) => {
+    // ملاحظة المالك 2026-12-13: «كتبت القصيم… ظهر منتج واحد» والموجود أكثر.
+    for (const name of [city.region.replace(/^منطقة\s+/, ""), city.name]) {
+      await page.goto(`/search?q=${encodeURIComponent(name)}`);
+      await expect(
+        page
+          .getByRole("region", { name: /الأسر المنتجة/ })
+          .getByRole("link", { name: new RegExp(family) }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: new RegExp(dish) }).first(),
+      ).toBeVisible();
+    }
+  });
+
   test("choosing a region lists only its cities", async ({ page }) => {
     await page.goto("/search");
     const region = page.getByRole("combobox", { name: "المنطقة" });
