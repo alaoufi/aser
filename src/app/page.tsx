@@ -1,6 +1,4 @@
 import { REGION_COOKIE } from "@/lib/region-cookie";
-import { CategoryIcon } from "@/components/public/category-icon";
-import { categoryIdentity } from "@/lib/category-identity";
 import { fillText } from "@/server/messages";
 import { pickGateStyle } from "@/lib/gate-styles";
 import { T } from "@/components/site-texts";
@@ -38,6 +36,7 @@ import {
   regionalProducts,
   todayProducts,
   regionalProducers,
+  producerProductNames,
 } from "@/server/catalog";
 import { ProductCard, ProducerCard } from "@/components/public/ui";
 import { ForYou } from "@/components/public/for-you";
@@ -59,8 +58,20 @@ export default async function Home({
   const saved = jar.get(REGION_COOKIE)?.value ?? "";
   const region =
     [asked ?? saved].find((r) => r && regions.some((x) => x.id === r)) ?? "";
+  // فلاتر الرئيسية (طلب المالك 2026-12-13: «تأكد من دقة الفلاتر»): المدينة والقسم يحصران الأسر.
+  // المدينة تُقبل فقط إن كانت في المنطقة المختارة.
+  const city =
+    typeof raw.city === "string" &&
+    cities.some((c) => c.id === raw.city && (!region || c.regionId === region))
+      ? raw.city
+      : "";
   // «اعرض لي» مخفية في الرئيسية (طلب المالك 2026-11-29)، فلا تُطبَّق خياراتها هنا من رابط قديم.
   const scope = await pageMemberScope(undefined);
+  // القسم يُتحقق منه بعد جلب الأقسام؛ القيمة غير المعروفة لا تُرجع شيئًا، فتُفرغ.
+  const askedCategory =
+    typeof raw.category === "string" && /^[\w-]{1,40}$/.test(raw.category)
+      ? raw.category
+      : "";
   const mine = scope.filters;
   const [
     settings,
@@ -81,7 +92,7 @@ export default async function Home({
     publicCategories(region),
     // منتجات المنطقة ثم ما يُشحن لكل المناطق، ثم الأسر بنفس الترتيب.
     regionalProducts({ region, mine }, 4),
-    regionalProducers({ region, mine }),
+    regionalProducers({ region, city, category: askedCategory, mine }),
     recentCertificates(),
     todayProducts({ region, mine }),
     latestProducts(9),
@@ -102,10 +113,21 @@ export default async function Home({
   // في الموقع منتج له صورة، فلا يبقى القوس فارغًا.
   if (!plates.length) plates.push(...SITE_PLATES);
   const homeProducts = [...products.local, ...products.nationwide].slice(0, 4);
-  const homeProducers = [...producers.local, ...producers.nationwide].slice(
+  // الأسر المنتجة هي الأساس (طلب المالك 2026-12-13): مربعات أكثر (العدد من الإدارة)، وتحتها قائمة.
+  // أسر الاختيار أولًا، ثم من يشحن لكل المملكة من خارجه في مجموعة مستقلة بعنوانها، فلا تبدو
+  // أسرة الرس كأنها في عسير (ملاحظة المالك 2026-12-13).
+  const allProducers = [...producers.local, ...producers.nationwide];
+  const cardLimit = settings["home.familyCards"];
+  const localCards = producers.local.slice(0, cardLimit);
+  const shippingCards = producers.nationwide.slice(
     0,
-    6,
+    Math.max(0, cardLimit - localCards.length),
   );
+  const filtered = Boolean(region || city || askedCategory);
+  const nationwideIds = new Set(producers.nationwide.map((p) => p.id));
+  const familyProducts = settings["home.familyList"]
+    ? await producerProductNames(allProducers.map((p) => p.id))
+    : {};
   return (
     <>
       <PlatesProvider plates={plates}>
@@ -175,7 +197,7 @@ export default async function Home({
           regions={regions}
           cities={cities}
           categories={categories}
-          value={{ region }}
+          value={{ region, city, category: askedCategory }}
           tableRegion
         />
       </section>
@@ -200,7 +222,7 @@ export default async function Home({
           ))}
         </section>
       )}
-      {homeProducers.length > 0 && (
+      {(allProducers.length > 0 || filtered) && (
         <section
           className="section wrap home-producers"
           aria-labelledby="home-producers-title"
@@ -214,66 +236,93 @@ export default async function Home({
               <T k="p.home.t3" />
             </Link>
           </div>
-          <div className="producer-grid compact">
-            {homeProducers.map((p) => (
-              <ProducerCard key={p.id} producer={p} />
-            ))}
-          </div>
-        </section>
-      )}
-      {categories.length > 0 && (
-        <section className="section wrap" aria-label="الأقسام">
-          <div className="category-grid">
-            {categories
-              .filter((c) => !c.parentId)
-              .sort(
-                (a, b) =>
-                  (a.id === "13" || a.id === "14" ? -1 : 0) -
-                  (b.id === "13" || b.id === "14" ? -1 : 0),
-              )
-              .map((c, i) => ({ c, ident: categoryIdentity(c.id, i) }))
-              .map(({ c, ident }) => (
-                <Link
-                  href={`/browse?category=${encodeURIComponent(c.id)}`}
-                  key={c.id}
-                  className={`category-tile shape-${ident.shape} motif-${ident.motif}`}
-                  style={
-                    {
-                      "--id-tone": ident.tone,
-                      "--id-soft": ident.soft,
-                    } as React.CSSProperties
-                  }
-                >
-                  {/* هوية القسم: لونه وشكله النجدي وزخرفة السدو (طلب المالك 2026-11-29، البديل C). */}
-                  <span className="category-emblem" aria-hidden="true">
-                    <CategoryIcon id={c.id} />
-                  </span>
-                  <h3>{c.name}</h3>
-                  {categories.some((child) => child.parentId === c.id) && (
-                    <small className="category-subs">
-                      {categories
-                        .filter((child) => child.parentId === c.id)
-                        .map((child) => child.name)
-                        .join(" · ")}
-                    </small>
-                  )}
-                  <span className="category-counts">
-                    <span>
-                      {fillText(texts["home.cat.families"], {
-                        n: c.familyCount ?? 0,
-                      })}
-                    </span>
-                    <span>
-                      {fillText(texts["home.cat.products"], {
-                        n: c.productCount ?? 0,
-                      })}
-                    </span>
-                  </span>
-                </Link>
+          {localCards.length > 0 ? (
+            <div className="producer-grid compact family-local">
+              {localCards.map((p) => (
+                <ProducerCard key={p.id} producer={p} />
               ))}
-          </div>
+            </div>
+          ) : (
+            filtered && (
+              <p className="family-empty">
+                <T k="home.families.none" />
+              </p>
+            )
+          )}
+          {shippingCards.length > 0 && (
+            <>
+              {filtered && (
+                <h3 className="family-shipping-title">
+                  <T k="home.families.shipping" />
+                </h3>
+              )}
+              <div className="producer-grid compact family-shipping">
+                {shippingCards.map((p) => (
+                  <ProducerCard key={p.id} producer={p} />
+                ))}
+              </div>
+            </>
+          )}
+          {settings["home.familyList"] && allProducers.length > 0 && (
+            <div className="family-list">
+              <h3 id="home-family-list">
+                <T k="home.familyList.title" />
+              </h3>
+              <table aria-labelledby="home-family-list">
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <T k="home.familyList.name" />
+                    </th>
+                    <th scope="col">
+                      <T k="home.familyList.products" />
+                    </th>
+                    <th scope="col">
+                      <T k="home.familyList.region" />
+                    </th>
+                    <th scope="col">
+                      <T k="home.familyList.city" />
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {allProducers.map((p) => {
+                    const names = familyProducts[p.id] ?? [];
+                    const more =
+                      (p.productCount ?? names.length) - names.length;
+                    return (
+                      <tr key={p.id}>
+                        <th scope="row">
+                          <Link href={`/producers/${p.slug}`}>{p.name}</Link>
+                          {filtered && nationwideIds.has(p.id) && (
+                            <small className="family-ships">
+                              <T k="home.families.shipsBadge" />
+                            </small>
+                          )}
+                        </th>
+                        <td>
+                          {names.join("، ") || "—"}
+                          {more > 0 && (
+                            <small>
+                              {" "}
+                              {fillText(texts["home.familyList.more"], {
+                                n: more,
+                              })}
+                            </small>
+                          )}
+                        </td>
+                        <td>{p.regionName || "—"}</td>
+                        <td>{p.cityName || "—"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       )}
+      {/* مربعات الأقسام مخفية (طلب المالك 2026-12-13): القسم يُختار من القائمة بجانب المدينة. */}
       <section className="availability-section wrap" aria-label="التوفر">
         <Link href="/browse?status=available" className="availability-card">
           <span className="status-dot" />

@@ -4612,3 +4612,97 @@ button.mine-seg {
 .search-chips small {
   color: var(--muted);
 }
+
+/* قائمة الأسر تحت مربعاتها، والأسر التي تشحن للمملكة مفصولة (طلب المالك 2026-12-13). */
+.family-empty {
+  margin: 0;
+  padding: 14px;
+  border: 1px dashed #d1c3ad;
+  border-radius: 12px;
+  background: #fffaf2;
+  color: var(--muted);
+}
+.family-shipping-title {
+  margin: 18px 0 8px;
+  font-size: 16px;
+  color: var(--muted);
+}
+.family-list .family-ships {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+}
+/* أثناء تحديث الرئيسية بعد تغيير الفلتر: النتائج القديمة باهتة حتى تصل الجديدة. */
+html[data-filtering] .home-producers,
+html[data-filtering] .today-table {
+  opacity: 0.45;
+  transition: opacity 0.15s;
+}
+.site-search-status {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.family-list {
+  margin-top: 18px;
+  overflow-x: auto;
+}
+.family-list h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.family-list table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border: 1px solid var(--line, #e6d8c2);
+  border-radius: 12px;
+  font-size: 14px;
+}
+.family-list th,
+.family-list td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #efe4d2;
+  text-align: start;
+  vertical-align: top;
+}
+.family-list thead th {
+  background: #f6ecdc;
+  font-size: 13px;
+}
+.family-list tbody th a {
+  color: var(--ink, #2e1d12);
+  font-weight: 700;
+}
+.family-list small {
+  color: var(--muted);
+}
+/* الجوال: كل أسرة بطاقة صغيرة بدل أعمدة ضيقة. */
+@media (max-width: 600px) {
+  .family-list thead {
+    display: none;
+  }
+  .family-list tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid #efe4d2;
+  }
+  .family-list tbody th,
+  .family-list td {
+    border: 0;
+    padding: 4px 10px;
+  }
+  .family-list tbody th,
+  .family-list td:nth-of-type(1) {
+    grid-column: 1 / -1;
+  }
+  .family-list tbody th {
+    padding-top: 10px;
+  }
+  .family-list td:nth-of-type(2)::before {
+    content: "📍 ";
+  }
+  .family-list td:nth-of-type(3) {
+    padding-bottom: 10px;
+  }
+}

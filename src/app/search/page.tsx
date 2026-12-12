@@ -61,11 +61,28 @@ export default async function SearchPage({
     const n = normalizeArabic(name);
     return words.length > 0 && words.every((w) => n.includes(w));
   };
+  // كلمة هي اسم مكان (ملاحظة المالك 2026-12-13: «كتبت القصيم… ظهر منتج واحد والموجود فعلًا أسرة في
+  // القصيم وعدد من المنتجات»): تصير فلتر المنطقة أو المدينة، فتظهر أسرها ومنتجاتها كلها، لا ما ذُكر
+  // فيه الاسم نصًا فقط. يُطبَّق إن لم يختر الزائر منطقة أو مدينة، وكانت كل الكلمات في اسم مكان واحد.
+  const bare = (name: string) => normalizeArabic(name.replace(/^منطقة\s+/, ""));
+  const onlyPlace = <T extends { name: string }>(list: T[]) => {
+    if (!words.length || region || city) return undefined;
+    const exact = list.filter((x) => bare(x.name) === words.join(" "));
+    const hits = exact.length ? exact : list.filter((x) => matches(x.name));
+    return hits.length === 1 ? hits[0] : undefined;
+  };
+  const placeCity = onlyPlace(cities);
+  const placeRegion = placeCity ? undefined : onlyPlace(regions);
+  const query = placeCity
+    ? { ...filters, q: "", city: placeCity.id }
+    : placeRegion
+      ? { ...filters, q: "", region: placeRegion.id }
+      : filters;
   const [products, total, producers] = asked
     ? await Promise.all([
-        searchProducts(filters),
-        countProducts(filters),
-        searchProducers(filters),
+        searchProducts(query),
+        countProducts(query),
+        searchProducers(query),
       ])
     : [[], 0, []];
   // المدن والمناطق والأقسام بالاسم: روابط إلى تصفح ما فيها.
@@ -74,7 +91,7 @@ export default async function SearchPage({
   const sections = categories.filter((c) => matches(c.name)).slice(0, 12);
   const browse = (extra: Record<string, string>) =>
     `/browse?${new URLSearchParams(
-      Object.entries({ ...filters, ...extra }).filter(([, v]) => v),
+      Object.entries({ ...query, ...extra }).filter(([, v]) => v),
     )}`;
   const nothing =
     asked &&
