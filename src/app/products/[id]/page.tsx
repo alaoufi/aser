@@ -1,3 +1,4 @@
+import { siteDateTime } from "@/lib/site-dates";
 import { cache } from "react";
 import { T } from "@/components/site-texts";
 import { productStatusLabels } from "@/lib/site-texts";
@@ -229,6 +230,18 @@ export default async function ProductDetail({
               </strong>
               <span>{p.unit}</span>
             </p>
+            {p.createdAt && (
+              <p>
+                <strong>
+                  <T k="product.addedAt" />
+                </strong>
+                <span>
+                  <time dateTime={new Date(p.createdAt).toISOString()}>
+                    {siteDateTime(p.createdAt)}
+                  </time>
+                </span>
+              </p>
+            )}
             {p.preparationTime && (
               <p>
                 <strong>

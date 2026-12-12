@@ -1,3 +1,4 @@
+import { siteDate } from "@/lib/site-dates";
 import { REGION_COOKIE } from "@/lib/region-cookie";
 import { fillText } from "@/server/messages";
 import { pickGateStyle } from "@/lib/gate-styles";
@@ -283,6 +284,9 @@ export default async function Home({
                     <th scope="col">
                       <T k="home.familyList.city" />
                     </th>
+                    <th scope="col">
+                      <T k="home.familyList.joined" />
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -313,6 +317,7 @@ export default async function Home({
                         </td>
                         <td>{p.regionName || "—"}</td>
                         <td>{p.cityName || "—"}</td>
+                        <td>{siteDate(p.createdAt) || "—"}</td>
                       </tr>
                     );
                   })}

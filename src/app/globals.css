@@ -4702,7 +4702,20 @@ html[data-filtering] .today-table {
   .family-list td:nth-of-type(2)::before {
     content: "📍 ";
   }
-  .family-list td:nth-of-type(3) {
+  .family-list td:nth-of-type(4) {
+    grid-column: 1 / -1;
     padding-bottom: 10px;
+    color: var(--muted);
+    font-size: 12px;
   }
+  .family-list td:nth-of-type(4)::before {
+    content: "🗓️ ";
+  }
+}
+
+/* تاريخ تسجيل الأسرة تحت رقم العضوية (طلب المالك 2026-12-13). */
+.family-joined {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
 }
