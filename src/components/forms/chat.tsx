@@ -774,6 +774,15 @@ function Conversation({
                         alt={tx("chat.image.alt")}
                       />
                     </a>
+                    <a
+                      className={c.download}
+                      href={`/api/conversations/${encodeURIComponent(id)}/image/${encodeURIComponent(m.id)}?download=1`}
+                      download="jdatna-image.webp"
+                      aria-label={tx("chat.image.download")}
+                      title={tx("chat.image.download")}
+                    >
+                      ↓
+                    </a>
                     {m.body !== tx("chat.image.body") && m.body}
                   </span>
                 ) : (

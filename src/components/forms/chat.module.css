@@ -394,6 +394,7 @@
 
 /* الصور في المحادثات */
 .photo {
+  position: relative;
   display: grid;
   gap: 4px;
   white-space: pre-wrap;
@@ -407,6 +408,24 @@
   border-radius: 6px;
   object-fit: cover;
   background: #e9edef;
+}
+.download {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 6px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(17, 27, 33, 0.62);
+  color: #fff;
+  font-size: 1.1rem;
+  line-height: 32px;
+  text-align: center;
+  text-decoration: none;
+}
+.download:hover,
+.download:focus-visible {
+  background: rgba(17, 27, 33, 0.85);
 }
 .attach {
   flex: none;
