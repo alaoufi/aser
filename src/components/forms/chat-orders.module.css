@@ -143,3 +143,17 @@
   padding-top: 8px;
   border-top: 1px dashed #d9c6a3;
 }
+
+/* تنبيه طريقة الطلب للطرفين (طلب المالك 2026-12-12)، بلون زر الطلب الأحمر. */
+.guide {
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid #f0c4bf;
+  border-inline-start: 4px solid #b3261e;
+  border-radius: 8px;
+  background: #fdf1f0;
+  color: #7a1b15;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+}

@@ -91,6 +91,9 @@ test("the customer orders from the chat: product, quantity and a note", async ({
   });
   await page.goto(`/messages?c=${id}`);
   const bar = page.getByRole("region", { name: "الطلبات في هذه المحادثة" });
+  await expect(
+    bar.getByText(/لتنفيذ طلبك اضغط الزر الأحمر «🧾 اطلب من هذه المحادثة»/),
+  ).toBeVisible();
   await bar.getByRole("button", { name: /اطلب من هذه المحادثة/ }).click();
   await bar.getByLabel("الكمية").fill("2");
   await bar.getByLabel("ملاحظة (اختياري)").fill("بدون سمسم");
@@ -145,6 +148,9 @@ test("the family approves and completes, then sees the 10-minute cancel window",
   await page.goto(`/messages?c=${id}`);
   const bar = page.getByRole("region", { name: "الطلبات في هذه المحادثة" });
   await expect(bar.getByRole("button", { name: /اطلب/ })).toHaveCount(0);
+  await expect(
+    bar.getByText(/لا تقبل أي طلب إلا بعد أن يضغط العميل الزر الأحمر/),
+  ).toBeVisible();
   await bar.getByRole("button", { name: "تأكيد الموافقة" }).click();
   expect(action).toEqual({ orderId, action: "complete" });
   await expect(bar.getByText("تم الاتفاق", { exact: true })).toBeVisible();
@@ -179,4 +185,19 @@ test("after the window, a cancel request waits for the other side to agree", asy
   ).toBeVisible();
   await expect(bar.getByRole("button", { name: "إبقاء الطلب" })).toBeVisible();
   await expect(bar.getByRole("button", { name: "إلغاء الطلب" })).toHaveCount(0);
+});
+
+test("the family sees how orders work even before any order arrives", async ({
+  page,
+}) => {
+  await setup(page, "producer");
+  await page.route(`**/api/conversations/${id}/orders`, (r) =>
+    r.fulfill({ json: { side: "producer", products: [], orders: [] } }),
+  );
+  await page.goto(`/messages?c=${id}`);
+  const bar = page.getByRole("region", { name: "الطلبات في هذه المحادثة" });
+  await expect(
+    bar.getByText(/ثم توافق عليه بزر «تأكيد الموافقة»\. بهذا يكتمل الطلب/),
+  ).toBeVisible();
+  await expect(bar.getByRole("button")).toHaveCount(0);
 });
