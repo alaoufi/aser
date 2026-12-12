@@ -115,7 +115,15 @@ export function ChatOrders({
 
   if (!data) return null;
   const canOrder = data.side === "customer" && data.products.length > 0;
-  if (!canOrder && data.orders.length === 0) return null;
+  const producer = data.side === "producer";
+  if (!canOrder && !producer && data.orders.length === 0) return null;
+  // تنبيه دائم للطرفين بطريقة الطلب (طلب المالك 2026-12-12): العميل يضغط الزر الأحمر،
+  // والأسرة لا تقبل إلا ما وصل منه ثم توافق. اسم الزر من نصه في «نصوص الموقع».
+  const guide = canOrder
+    ? tx("chatOrder.guideCustomer", { button: tx("chatOrder.button") })
+    : producer
+      ? tx("chatOrder.guideFamily", { button: tx("chatOrder.button") })
+      : "";
 
   async function post(body: Record<string, unknown>) {
     setBusy(true);
@@ -154,6 +162,11 @@ export function ChatOrders({
 
   return (
     <section className={o.bar} aria-label={tx("chatOrder.title")}>
+      {guide && (
+        <p className={o.guide} data-side={data.side}>
+          {guide}
+        </p>
+      )}
       {data.orders.length > 0 && (
         <ul className={o.list}>
           {data.orders.slice(0, open ? 20 : 3).map((x) => (
