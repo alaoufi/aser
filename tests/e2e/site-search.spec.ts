@@ -1,0 +1,126 @@
+import { test, expect } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { Pool } from "pg";
+
+/**
+ * البحث العام (طلب المالك 2026-12-12): كلمة واحدة تجد الأسر والمنتجات والمدن والمناطق والأقسام،
+ * والمنطقة والمدينة والقسم تضيّقها. على منتج وأسرة معزولين في قاعدة الاختبار.
+ */
+test.describe("site search over an isolated family and product", () => {
+  test.skip(
+    process.env.JDATNA_TEST_DB !== "true" || !process.env.DATABASE_URL,
+    "Requires isolated database environment",
+  );
+  const tag = randomUUID().slice(0, 6);
+  const userId = randomUUID(),
+    producerId = randomUUID(),
+    productId = randomUUID();
+  const family = `مطبخ البحث ${tag}`;
+  const dish = `مرقوق البحث ${tag}`;
+  let pool: Pool;
+  let city: { id: string; name: string; region_id: string; region: string };
+  test.beforeAll(async () => {
+    pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 2 });
+    expect(
+      (
+        (await pool.query("SELECT current_database() AS n")).rows[0].n as string
+      ).startsWith("jdatna_test_"),
+    ).toBe(true);
+    city = (
+      await pool.query(
+        "SELECT c.id,c.name,c.region_id,r.name AS region FROM jdatna.cities c JOIN jdatna.regions r ON r.id=c.region_id WHERE c.id !~ '^[0-9a-f]{8}-' ORDER BY c.id LIMIT 1",
+      )
+    ).rows[0];
+    const phone =
+      "+9665" + String(Math.floor(Math.random() * 1e8)).padStart(8, "0");
+    await pool.query(
+      "INSERT INTO jdatna.users(id,name,phone,role,phone_verified_at) VALUES($1,'بحث',$2,'producer',now())",
+      [userId, phone],
+    );
+    await pool.query(
+      "INSERT INTO jdatna.producer_profiles(id,user_id,slug,name,city_id,phone,status) VALUES($1,$2,$3,$4,$5,$6,'approved')",
+      [producerId, userId, "search-" + producerId, family, city.id, phone],
+    );
+    await pool.query(
+      "INSERT INTO jdatna.products(id,producer_id,name,description,price,unit,status) VALUES($1,$2,$3,'منتج معزول لاختبار البحث',20,'طبق','available')",
+      [productId, producerId, dish],
+    );
+  });
+  test.afterAll(async () => {
+    await pool.query("DELETE FROM jdatna.products WHERE id=$1", [productId]);
+    await pool.query("DELETE FROM jdatna.producer_profiles WHERE id=$1", [
+      producerId,
+    ]);
+    await pool.query("DELETE FROM jdatna.users WHERE id=$1", [userId]);
+    await pool.end();
+  });
+
+  test("one word finds the family and its product; region and city narrow the results", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const search = page.getByRole("search", { name: "البحث في الموقع" });
+    await search.getByRole("searchbox").fill(`البحث ${tag}`);
+    await search.getByRole("button", { name: "ابحث" }).click();
+    await expect(page).toHaveURL(/\/search\?/);
+    await expect(
+      page.getByRole("heading", { name: /الأسر المنتجة/ }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("region", { name: /الأسر المنتجة/ })
+        .getByRole("link", { name: new RegExp(family) }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: new RegExp(dish) }).first(),
+    ).toBeVisible();
+
+    // مدينة الأسرة ومنطقتها: تبقى النتائج.
+    await page.goto(
+      `/search?q=${encodeURIComponent(dish)}&region=${city.region_id}&city=${city.id}`,
+    );
+    await expect(
+      page.getByRole("link", { name: new RegExp(dish) }).first(),
+    ).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "المدينة" })).toHaveValue(
+      city.id,
+    );
+    // منطقة أخرى: لا نتائج.
+    const other = (
+      await pool.query(
+        "SELECT id FROM jdatna.regions WHERE id<>$1 ORDER BY id LIMIT 1",
+        [city.region_id],
+      )
+    ).rows[0].id;
+    await page.goto(`/search?q=${encodeURIComponent(dish)}&region=${other}`);
+    await expect(page.getByRole("status")).toContainText("لا توجد نتائج");
+  });
+
+  test("a city name finds the city as a link to browse it", async ({
+    page,
+  }) => {
+    await page.goto(`/search?q=${encodeURIComponent(city.name)}`);
+    const places = page.getByRole("region", { name: "المدن والمناطق" });
+    await expect(
+      places.getByRole("link", { name: new RegExp(city.name) }).first(),
+    ).toHaveAttribute("href", new RegExp(`city=${city.id}`));
+  });
+
+  test("choosing a region lists only its cities", async ({ page }) => {
+    await page.goto("/search");
+    const region = page.getByRole("combobox", { name: "المنطقة" });
+    await region.selectOption(city.region_id);
+    const options = await page
+      .getByRole("combobox", { name: "المدينة" })
+      .locator("option")
+      .evaluateAll((o) =>
+        o.map((x) => (x as HTMLOptionElement).value).filter(Boolean),
+      );
+    const expected = (
+      await pool.query("SELECT id FROM jdatna.cities WHERE region_id=$1", [
+        city.region_id,
+      ])
+    ).rows.map((r) => r.id);
+    expect(options.sort()).toEqual(expected.sort());
+  });
+});
