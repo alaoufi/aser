@@ -54,6 +54,25 @@ export const SETTINGS = {
     help: "الزران بجانب البوابة (وتحتها على الجوال).",
     default: true,
   },
+  // الأسر المنتجة هي الأساس في الرئيسية (طلب المالك 2026-12-13): مربعات أكثر، وتحتها قائمة.
+  "home.familyCards": {
+    tab: "home",
+    type: "int",
+    label: "عدد مربعات الأسر المنتجة",
+    help: "بطاقات الأسر في الرئيسية؛ أسر المنطقة أولًا ثم من يشحن للمملكة.",
+    unit: "أسرة",
+    min: 3,
+    max: 24,
+    default: 12,
+    choices: [6, 9, 12, 18, 24],
+  },
+  "home.familyList": {
+    tab: "home",
+    type: "bool",
+    label: "قائمة الأسر المنتجة",
+    help: "جدول تحت المربعات: اسم الأسرة ومنتجاتها والمنطقة والمدينة.",
+    default: true,
+  },
   "order.cancelMinutes": {
     tab: "orders",
     type: "int",

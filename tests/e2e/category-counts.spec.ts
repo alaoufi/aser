@@ -2,10 +2,11 @@ import { expect, test } from "@playwright/test";
 import { Pool } from "pg";
 
 /**
- * الأقسام في الرئيسية (طلب المالك 2026-11-29): شكل القوس برسم القسم، وعليه عدد الأسر المنتجة والمنتجات.
+ * الأقسام في الرئيسية قائمة منسدلة (طلب المالك 2026-12-13)، وعلى كل قسم عدد منتجاته.
  * الأعداد تطابق قاعدة الاختبار: المنتجات القابلة للطلب لأسر معتمدة في القسم وفروعه، بلا تكرار.
+ * اختيار القسم يفتح «تصفح» به.
  */
-test("each category shows its families and products, matching the database", async ({
+test("the categories dropdown lists each category with its products, matching the database", async ({
   page,
 }) => {
   test.skip(
@@ -29,25 +30,22 @@ test("each category shows its families and products, matching the database", asy
       )
     ).rows as { id: string; families: number; products: number }[];
     await page.goto("/");
-    const tiles = page.locator(".category-tile");
+    const menu = page.locator("#home-category");
     if (!rows.length) {
-      await expect(tiles).toHaveCount(0);
+      await expect(menu).toHaveCount(0);
       return;
     }
-    await expect(tiles.first()).toBeVisible();
+    await expect(menu).toBeVisible();
     for (const r of rows) {
-      const tile = page.locator(
-        `.category-tile[href="/browse?category=${encodeURIComponent(r.id)}"]`,
-      );
-      if (!(await tile.count())) continue; // قسم فرعي ظاهر تحت أصله.
-      await expect(tile.locator("svg")).toHaveCount(1);
-      await expect(tile.locator(".category-counts")).toContainText(
-        `${r.families} أسرة منتجة`,
-      );
-      await expect(tile.locator(".category-counts")).toContainText(
-        `${r.products} منتج`,
-      );
+      const option = menu.locator(`option[value="${r.id}"]`);
+      await expect(option).toHaveCount(1);
+      await expect(option).toContainText(`${r.products} منتج`);
     }
+    await menu.selectOption(rows[0].id);
+    await expect(page).toHaveURL(
+      new RegExp(`/browse\\?category=${encodeURIComponent(rows[0].id)}`),
+    );
+    await page.goto("/");
     // البطاقة لا تخرج عن الشاشة على الجوال.
     expect(
       await page.evaluate(

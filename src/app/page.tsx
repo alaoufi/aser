@@ -1,6 +1,4 @@
 import { REGION_COOKIE } from "@/lib/region-cookie";
-import { CategoryIcon } from "@/components/public/category-icon";
-import { categoryIdentity } from "@/lib/category-identity";
 import { fillText } from "@/server/messages";
 import { pickGateStyle } from "@/lib/gate-styles";
 import { T } from "@/components/site-texts";
@@ -38,7 +36,9 @@ import {
   regionalProducts,
   todayProducts,
   regionalProducers,
+  producerProductNames,
 } from "@/server/catalog";
+import { CategoryMenu } from "@/components/public/category-menu";
 import { ProductCard, ProducerCard } from "@/components/public/ui";
 import { ForYou } from "@/components/public/for-you";
 import { recentCertificates } from "@/server/certificates";
@@ -102,10 +102,12 @@ export default async function Home({
   // في الموقع منتج له صورة، فلا يبقى القوس فارغًا.
   if (!plates.length) plates.push(...SITE_PLATES);
   const homeProducts = [...products.local, ...products.nationwide].slice(0, 4);
-  const homeProducers = [...producers.local, ...producers.nationwide].slice(
-    0,
-    6,
-  );
+  // الأسر المنتجة هي الأساس (طلب المالك 2026-12-13): مربعات أكثر (العدد من الإدارة)، وتحتها قائمة.
+  const allProducers = [...producers.local, ...producers.nationwide];
+  const homeProducers = allProducers.slice(0, settings["home.familyCards"]);
+  const familyProducts = settings["home.familyList"]
+    ? await producerProductNames(allProducers.map((p) => p.id))
+    : {};
   return (
     <>
       <PlatesProvider plates={plates}>
@@ -219,59 +221,70 @@ export default async function Home({
               <ProducerCard key={p.id} producer={p} />
             ))}
           </div>
+          {settings["home.familyList"] && (
+            <div className="family-list">
+              <h3 id="home-family-list">
+                <T k="home.familyList.title" />
+              </h3>
+              <table aria-labelledby="home-family-list">
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <T k="home.familyList.name" />
+                    </th>
+                    <th scope="col">
+                      <T k="home.familyList.products" />
+                    </th>
+                    <th scope="col">
+                      <T k="home.familyList.region" />
+                    </th>
+                    <th scope="col">
+                      <T k="home.familyList.city" />
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {allProducers.map((p) => {
+                    const names = familyProducts[p.id] ?? [];
+                    const more =
+                      (p.productCount ?? names.length) - names.length;
+                    return (
+                      <tr key={p.id}>
+                        <th scope="row">
+                          <Link href={`/producers/${p.slug}`}>{p.name}</Link>
+                        </th>
+                        <td>
+                          {names.join("، ") || "—"}
+                          {more > 0 && (
+                            <small>
+                              {" "}
+                              {fillText(texts["home.familyList.more"], {
+                                n: more,
+                              })}
+                            </small>
+                          )}
+                        </td>
+                        <td>{p.regionName || "—"}</td>
+                        <td>{p.cityName || "—"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       )}
+      {/* الأقسام قائمة منسدلة (طلب المالك 2026-12-13) بدل المربعات. */}
       {categories.length > 0 && (
         <section className="section wrap" aria-label="الأقسام">
-          <div className="category-grid">
-            {categories
-              .filter((c) => !c.parentId)
-              .sort(
-                (a, b) =>
-                  (a.id === "13" || a.id === "14" ? -1 : 0) -
-                  (b.id === "13" || b.id === "14" ? -1 : 0),
-              )
-              .map((c, i) => ({ c, ident: categoryIdentity(c.id, i) }))
-              .map(({ c, ident }) => (
-                <Link
-                  href={`/browse?category=${encodeURIComponent(c.id)}`}
-                  key={c.id}
-                  className={`category-tile shape-${ident.shape} motif-${ident.motif}`}
-                  style={
-                    {
-                      "--id-tone": ident.tone,
-                      "--id-soft": ident.soft,
-                    } as React.CSSProperties
-                  }
-                >
-                  {/* هوية القسم: لونه وشكله النجدي وزخرفة السدو (طلب المالك 2026-11-29، البديل C). */}
-                  <span className="category-emblem" aria-hidden="true">
-                    <CategoryIcon id={c.id} />
-                  </span>
-                  <h3>{c.name}</h3>
-                  {categories.some((child) => child.parentId === c.id) && (
-                    <small className="category-subs">
-                      {categories
-                        .filter((child) => child.parentId === c.id)
-                        .map((child) => child.name)
-                        .join(" · ")}
-                    </small>
-                  )}
-                  <span className="category-counts">
-                    <span>
-                      {fillText(texts["home.cat.families"], {
-                        n: c.familyCount ?? 0,
-                      })}
-                    </span>
-                    <span>
-                      {fillText(texts["home.cat.products"], {
-                        n: c.productCount ?? 0,
-                      })}
-                    </span>
-                  </span>
-                </Link>
-              ))}
-          </div>
+          <CategoryMenu
+            categories={[...categories].sort(
+              (a, b) =>
+                (a.id === "13" || a.id === "14" ? -1 : 0) -
+                (b.id === "13" || b.id === "14" ? -1 : 0),
+            )}
+          />
         </section>
       )}
       <section className="availability-section wrap" aria-label="التوفر">

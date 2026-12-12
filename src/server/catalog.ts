@@ -444,6 +444,25 @@ export async function regionalProducers(
   return { local, nationwide };
 }
 
+/**
+ * أسماء منتجات كل أسرة لقائمة الأسر في الرئيسية (طلب المالك 2026-12-13): المعروضة فقط، الأحدث أولًا،
+ * حتى ٤ أسماء لكل أسرة في استعلام واحد.
+ */
+export async function producerProductNames(
+  ids: string[],
+): Promise<Record<string, string[]>> {
+  if (!databaseConfigured() || !ids.length) return {};
+  const rows = (
+    await db().query(
+      `SELECT producer_id AS id,(array_agg(name ORDER BY created_at DESC,id))[1:4] AS names
+       FROM jdatna.products WHERE producer_id=ANY($1::uuid[]) AND visible AND deleted_at IS NULL
+       GROUP BY producer_id`,
+      [ids],
+    )
+  ).rows as { id: string; names: string[] }[];
+  return Object.fromEntries(rows.map((r) => [r.id, r.names]));
+}
+
 /** هل المنتج معروض؟ استعلام خفيف قبل شاشة التحميل، لتبقى الصفحة غير الموجودة 404. */
 export async function productExists(id: string) {
   if (!databaseConfigured() || !/^[a-f0-9-]{36}$/i.test(id)) return false;
