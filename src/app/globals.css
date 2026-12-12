@@ -4613,40 +4613,35 @@ button.mine-seg {
   color: var(--muted);
 }
 
-/* الأقسام قائمة منسدلة، وقائمة الأسر تحت مربعاتها (طلب المالك 2026-12-13). */
-.category-menu {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--line, #e6d8c2);
-  border-radius: 14px;
+/* قائمة الأسر تحت مربعاتها، والأسر التي تشحن للمملكة مفصولة (طلب المالك 2026-12-13). */
+.family-empty {
+  margin: 0;
+  padding: 14px;
+  border: 1px dashed #d1c3ad;
+  border-radius: 12px;
   background: #fffaf2;
+  color: var(--muted);
 }
-.category-menu label {
-  font-weight: 700;
+.family-shipping-title {
+  margin: 18px 0 8px;
+  font-size: 16px;
+  color: var(--muted);
 }
-.category-menu select {
-  flex: 1 1 200px;
-  min-width: 0;
-  min-height: 44px;
-  padding: 6px 10px;
-  border: 1px solid #d1c3ad;
-  border-radius: 10px;
-  background: #fff;
-  font: inherit;
+.family-list .family-ships {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
 }
-.category-menu button {
-  min-height: 44px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--olive, #4f5d36);
-  color: #fff;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
+/* أثناء تحديث الرئيسية بعد تغيير الفلتر: النتائج القديمة باهتة حتى تصل الجديدة. */
+html[data-filtering] .home-producers,
+html[data-filtering] .today-table {
+  opacity: 0.45;
+  transition: opacity 0.15s;
+}
+.site-search-status {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
 }
 .family-list {
   margin-top: 18px;

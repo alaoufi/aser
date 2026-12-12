@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { T, useTx } from "@/components/site-texts";
 import { setVisitRegion } from "@/lib/region-cookie";
 
@@ -29,6 +29,26 @@ export function SiteSearch({
   const router = useRouter();
   const [region, setRegion] = useState(value.region ?? "");
   const [city, setCity] = useState(value.city ?? "");
+  const [category, setCategory] = useState(value.category ?? "");
+  const [pending, startTransition] = useTransition();
+  // تبهيت النتائج القديمة حتى تصل الجديدة (ملاحظة المالك 2026-12-13: «الفلتر يتأخر في العرض»).
+  useEffect(() => {
+    if (!tableRegion) return;
+    document.documentElement.toggleAttribute("data-filtering", pending);
+    return () => document.documentElement.removeAttribute("data-filtering");
+  }, [pending, tableRegion]);
+  // في الرئيسية: المنطقة والمدينة والقسم تحصر الأسر والمائدة مباشرة، بطلب واحد للصفحة.
+  function apply(next: { region: string; city: string; category: string }) {
+    if (!tableRegion) return;
+    const q = new URLSearchParams();
+    if (next.region) q.set("region", next.region);
+    if (next.city) q.set("city", next.city);
+    if (next.category) q.set("category", next.category);
+    const query = q.toString();
+    startTransition(() =>
+      router.replace(query ? `/?${query}` : "/", { scroll: false }),
+    );
+  }
   const regionCities = region
     ? cities.filter((c) => c.regionId === region)
     : cities;
@@ -37,10 +57,7 @@ export function SiteSearch({
     setCity("");
     if (!tableRegion) return;
     setVisitRegion(next);
-    router.replace(next ? `/?region=${encodeURIComponent(next)}` : "/", {
-      scroll: false,
-    });
-    router.refresh();
+    apply({ region: next, city: "", category });
   }
   return (
     <form
@@ -123,7 +140,10 @@ export function SiteSearch({
             name="city"
             aria-label={txb("search.city")}
             value={city}
-            onChange={(e) => setCity(e.target.value)}
+            onChange={(e) => {
+              setCity(e.target.value);
+              apply({ region, city: e.target.value, category });
+            }}
           >
             <option value="">{txb("search.allCities")}</option>
             {regionCities.map((c) => (
@@ -140,7 +160,11 @@ export function SiteSearch({
           <select
             name="category"
             aria-label={txb("search.category")}
-            defaultValue={value.category ?? ""}
+            value={category}
+            onChange={(e) => {
+              setCategory(e.target.value);
+              apply({ region, city, category: e.target.value });
+            }}
           >
             <option value="">{txb("search.allCategories")}</option>
             {categories.map((c) => (
@@ -151,6 +175,11 @@ export function SiteSearch({
           </select>
         </label>
       </div>
+      {pending && (
+        <p className="site-search-status" role="status">
+          <T k="search.updating" />
+        </p>
+      )}
     </form>
   );
 }
