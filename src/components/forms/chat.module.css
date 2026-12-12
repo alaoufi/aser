@@ -424,6 +424,56 @@
   opacity: 0.6;
 }
 
+/* السند في المحادثة (2026-12-12): بطاقة واضحة بزر تحميل. */
+.receipt {
+  display: grid;
+  gap: 6px;
+  min-width: min(240px, 60vw);
+  white-space: pre-wrap;
+}
+.receiptTitle {
+  font-size: 14px;
+}
+.receipt img {
+  display: block;
+  /* عرض ثابت ونسبة الصورة من أبعادها، فتظهر بحجم واحد مهما صغرت أو كبرت. */
+  width: min(260px, 62vw);
+  height: auto;
+  max-height: 340px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #e9edef;
+}
+.receiptFile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #f0f2f5;
+  overflow-wrap: anywhere;
+}
+.receiptFile small {
+  color: #54656f;
+  white-space: nowrap;
+}
+.receiptDownload {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: #00a884;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.receiptDownload small {
+  font-weight: 400;
+}
+
 /* الرسائل الصوتية */
 .voice {
   display: grid;

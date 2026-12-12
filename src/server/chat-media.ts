@@ -64,3 +64,22 @@ export async function readChatMedia(row: {
     key(),
   );
 }
+
+/** نوع الصورة من بايتاتها الأولى: JPEG أو PNG أو WebP فقط. */
+export function imageMime(data: Uint8Array): string | null {
+  if (data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff)
+    return "image/jpeg";
+  if (
+    data[0] === 0x89 &&
+    data[1] === 0x50 &&
+    data[2] === 0x4e &&
+    data[3] === 0x47
+  )
+    return "image/png";
+  if (
+    String.fromCharCode(...data.subarray(0, 4)) === "RIFF" &&
+    String.fromCharCode(...data.subarray(8, 12)) === "WEBP"
+  )
+    return "image/webp";
+  return null;
+}

@@ -8,13 +8,16 @@ import { HttpError } from "./security";
 import { notifyUser } from "./push";
 import { publishLive } from "./live";
 import { can } from "../lib/permissions";
+import { prepareReceipt, type PreparedReceipt } from "./chat-receipt";
 import {
   dropChatMedia,
+  imageMime,
   putChatMedia,
   readChatMedia,
   type StoredMedia,
 } from "./chat-media";
 import { logChatAccess } from "./chat-monitor";
+export { imageMime } from "./chat-media";
 
 /** الطرف الآخر في المحادثة: أسرة منتجة، أو مندوب، أو عميل (تبويبات صفحة المحادثات). */
 export type Counterpart = "family" | "courier" | "customer";
@@ -36,7 +39,26 @@ export type ChatMessage = {
   voiceMs: number | null;
   /** أبعاد الصورة إن كانت الرسالة صورة (طلب المالك 2026-12-08)، وإلا null. */
   image: { width: number; height: number } | null;
+  /** سند (صورة أو PDF) إن كانت الرسالة سندًا (طلب المالك 2026-12-12)، وإلا null. */
+  receipt: ReceiptInfo | null;
 };
+export type ReceiptInfo = {
+  mime: string;
+  name: string;
+  size: number;
+  width: number | null;
+  height: number | null;
+};
+/** مرفق الرسالة: صوت أو صورة أو سند، يُرفع إلى التخزين الخاص قبل حفظ الرسالة. */
+type Media =
+  | {
+      kind: "voice";
+      mime: string;
+      durationMs: number;
+      data: Uint8Array;
+    }
+  | { kind: "image"; width: number; height: number; data: Buffer }
+  | ({ kind: "receipt" } & PreparedReceipt);
 
 /** حدود الرسالة الصوتية: دقيقتان، وحجم أقصى 2 ميجابايت. */
 export const VOICE_MAX_MS = 120_000;
@@ -58,9 +80,12 @@ const TITLE_SQL = `CASE WHEN c.customer_id=$1 THEN COALESCE(p.trade_name,p.name,
         WHEN c.anonymous_customer AND NOT EXISTS(SELECT 1 FROM jdatna.order_requests ao
           WHERE ao.user_id=c.customer_id AND ao.producer_id=c.producer_id) THEN 'عميل'
         ELSE u.name END`;
+const RECEIPT_JSON = `CASE WHEN rc.message_id IS NULL THEN NULL ELSE json_build_object('mime',rc.mime,'name',rc.file_name,'size',rc.size,'width',rc.width,'height',rc.height) END`;
 const VOICE_COLUMNS = `m.id,m.body,m.sender_id=$2 AS mine,m.created_at AS "createdAt",v.duration_ms AS "voiceMs",
-  CASE WHEN i.message_id IS NULL THEN NULL ELSE json_build_object('width',i.width,'height',i.height) END AS image`;
-const MEDIA_JOINS = `LEFT JOIN jdatna.message_voice v ON v.message_id=m.id LEFT JOIN jdatna.message_image i ON i.message_id=m.id`;
+  CASE WHEN i.message_id IS NULL THEN NULL ELSE json_build_object('width',i.width,'height',i.height) END AS image,
+  ${RECEIPT_JSON} AS receipt`;
+const MEDIA_JOINS = `LEFT JOIN jdatna.message_voice v ON v.message_id=m.id LEFT JOIN jdatna.message_image i ON i.message_id=m.id
+  LEFT JOIN jdatna.message_receipt rc ON rc.message_id=m.id`;
 
 /**
  * يبدأ محادثة أو يعيد القائمة:
@@ -463,6 +488,7 @@ export async function sendVoice(
   const mime = voiceMime(data);
   if (!mime) throw new HttpError(400, "صيغة التسجيل غير مدعومة");
   return deliver(user, id, `🎤 رسالة صوتية (${clock(durationMs)})`, {
+    kind: "voice",
     mime,
     durationMs,
     data,
@@ -473,17 +499,12 @@ async function deliver(
   user: SessionUser,
   id: string,
   body: string,
-  voice: { mime: string; durationMs: number; data: Uint8Array } | null,
-  image: { width: number; height: number; data: Buffer } | null = null,
+  media: Media | null = null,
 ) {
   // الملف يُرفع إلى R2 قبل حفظ الرسالة، ويُحذف إن فشل الحفظ.
-  const stored = voice
-    ? await putChatMedia(voice.data)
-    : image
-      ? await putChatMedia(image.data)
-      : null;
+  const stored = media ? await putChatMedia(media.data) : null;
   try {
-    return await deliverMessage(user, id, body, voice, image, stored);
+    return await deliverMessage(user, id, body, media, stored);
   } catch (error) {
     if (stored) await dropChatMedia(stored);
     throw error;
@@ -494,8 +515,7 @@ async function deliverMessage(
   user: SessionUser,
   id: string,
   body: string,
-  voice: { mime: string; durationMs: number; data: Uint8Array } | null,
-  image: { width: number; height: number; data: Buffer } | null,
+  media: Media | null,
   stored: StoredMedia | null,
 ) {
   const sent = await transaction(async (client) => {
@@ -527,33 +547,41 @@ async function deliverMessage(
       )
     ).rows[0] as ChatMessage;
     message.voiceMs = null;
-    if (voice) {
+    message.image = null;
+    message.receipt = null;
+    const file = [stored?.data ?? null, stored?.objectKey ?? null];
+    if (media?.kind === "voice") {
       await client.query(
         "INSERT INTO jdatna.message_voice(message_id,mime,duration_ms,data,object_key) VALUES($1,$2,$3,$4,$5)",
-        [
-          message.id,
-          voice.mime,
-          voice.durationMs,
-          stored?.data ?? null,
-          stored?.objectKey ?? null,
-        ],
+        [message.id, media.mime, media.durationMs, ...file],
       );
-      message.voiceMs = voice.durationMs;
-    }
-    message.image = null;
-    if (image) {
+      message.voiceMs = media.durationMs;
+    } else if (media?.kind === "image") {
       await client.query(
         "INSERT INTO jdatna.message_image(message_id,mime,width,height,size,data,object_key) VALUES($1,'image/webp',$2,$3,$4,$5,$6)",
+        [message.id, media.width, media.height, media.data.byteLength, ...file],
+      );
+      message.image = { width: media.width, height: media.height };
+    } else if (media?.kind === "receipt") {
+      await client.query(
+        "INSERT INTO jdatna.message_receipt(message_id,mime,file_name,size,width,height,data,object_key) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",
         [
           message.id,
-          image.width,
-          image.height,
-          image.data.byteLength,
-          stored?.data ?? null,
-          stored?.objectKey ?? null,
+          media.mime,
+          media.fileName,
+          media.data.byteLength,
+          media.width,
+          media.height,
+          ...file,
         ],
       );
-      message.image = { width: image.width, height: image.height };
+      message.receipt = {
+        mime: media.mime,
+        name: media.fileName,
+        size: media.data.byteLength,
+        width: media.width,
+        height: media.height,
+      };
     }
     await client.query(
       `UPDATE jdatna.conversations SET last_message_at=$2,${c.side === "customer" ? "customer_read_at" : "producer_read_at"}=$2 WHERE id=$1`,
@@ -608,25 +636,6 @@ export async function voiceOf(
 /** أقصى حجم للصورة المرفوعة قبل التصغير (المتصفح يصغّرها قبل الرفع غالبًا). */
 export const IMAGE_MAX_BYTES = 8 * 1024 * 1024;
 
-/** نوع الصورة من بايتاتها الأولى: JPEG أو PNG أو WebP فقط. */
-export function imageMime(data: Uint8Array): string | null {
-  if (data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff)
-    return "image/jpeg";
-  if (
-    data[0] === 0x89 &&
-    data[1] === 0x50 &&
-    data[2] === 0x4e &&
-    data[3] === 0x47
-  )
-    return "image/png";
-  if (
-    String.fromCharCode(...data.subarray(0, 4)) === "RIFF" &&
-    String.fromCharCode(...data.subarray(8, 12)) === "WEBP"
-  )
-    return "image/webp";
-  return null;
-}
-
 /**
  * الصورة تُعاد معالجتها قبل الحفظ: تُدار حسب اتجاه التصوير، وتُصغَّر إلى 1600 بكسل على الأكثر، وتُحفظ WebP،
  * فتُحذف بياناتها المخفية (موقع التصوير ونوع الجهاز) ولا يُحفظ الملف الأصلي.
@@ -680,13 +689,55 @@ export async function sendImage(
     .optional()
     .parse(typeof captionValue === "string" ? captionValue : undefined);
   const image = await prepareChatImage(data);
-  return deliver(
-    user,
-    id,
-    caption || (await msg("chat.image.body")),
-    null,
-    image,
-  );
+  return deliver(user, id, caption || (await msg("chat.image.body")), {
+    kind: "image",
+    ...image,
+  });
+}
+
+/** سند في محادثة (صورة أو PDF): لطرفيها فقط، ونصه التعليق إن كُتب، وإلا «🧾 سند». */
+export async function sendReceipt(
+  user: SessionUser,
+  id: string,
+  data: Uint8Array,
+  name: string,
+  captionValue: unknown,
+) {
+  const caption = z
+    .string()
+    .trim()
+    .max(2000)
+    .optional()
+    .parse(typeof captionValue === "string" ? captionValue : undefined);
+  const receipt = await prepareReceipt(data, name);
+  return deliver(user, id, caption || (await msg("chat.receipt.body")), {
+    kind: "receipt",
+    ...receipt,
+  });
+}
+
+/** ملف السند لطرفي المحادثة فقط؛ غيرهما يرى «غير موجودة». */
+export async function receiptOf(
+  user: SessionUser,
+  conversationId: string,
+  messageId: string,
+) {
+  const c = await participant(db(), user, conversationId);
+  if (!z.uuid().safeParse(messageId).success)
+    throw new HttpError(404, "الرسالة غير موجودة");
+  const row = (
+    await db().query(
+      `SELECT rc.mime,rc.file_name,rc.data,rc.object_key FROM jdatna.message_receipt rc JOIN jdatna.messages m ON m.id=rc.message_id
+       WHERE rc.message_id=$1 AND m.conversation_id=$2 AND m.created_at>=$3`,
+      [messageId, c.id, c.visible_from],
+    )
+  ).rows[0];
+  if (!row) throw new HttpError(404, "الرسالة غير موجودة");
+  return {
+    mime: row.mime as string,
+    name: row.file_name as string,
+    data: await readChatMedia(row),
+  };
 }
 
 /** صورة رسالة في محادثة: لطرفيها فقط؛ غيرهما يرى «غير موجودة». */
@@ -870,10 +921,12 @@ export async function adminDeletedTranscript(
   return (
     await db().query(
       `SELECT m.id,m.body,m.created_at AS "createdAt",u.name AS sender,
-         m.sender_id=$4 AS customer,v.duration_ms AS "voiceMs",(i.message_id IS NOT NULL) AS image
+         m.sender_id=$4 AS customer,v.duration_ms AS "voiceMs",(i.message_id IS NOT NULL) AS image,
+         ${RECEIPT_JSON} AS receipt
        FROM jdatna.messages m JOIN jdatna.users u ON u.id=m.sender_id
        LEFT JOIN jdatna.message_voice v ON v.message_id=m.id
        LEFT JOIN jdatna.message_image i ON i.message_id=m.id
+       LEFT JOIN jdatna.message_receipt rc ON rc.message_id=m.id
        WHERE m.conversation_id=$1 AND m.created_at>=COALESCE($2::timestamptz,'-infinity') AND m.created_at<=$3
        ORDER BY m.created_at LIMIT 2000`,
       [d.conversation_id, d.visible_from, d.deleted_at, d.customer_id],
@@ -886,6 +939,7 @@ export async function adminDeletedTranscript(
     customer: boolean;
     voiceMs: number | null;
     image: boolean;
+    receipt: ReceiptInfo | null;
   }[];
 }
 
@@ -932,4 +986,29 @@ export async function adminImage(user: SessionUser, messageId: string) {
   if (!row) throw new HttpError(404, "الرسالة غير موجودة");
   if (all) await logChatAccess(user, "chat.media", messageId);
   return readChatMedia(row);
+}
+
+/** ملف سند للإدارة، بالقاعدة نفسها للصوت والصور. */
+export async function adminReceipt(user: SessionUser, messageId: string) {
+  const all = can(user, "chats");
+  if (!all && !can(user, "deleted-chats"))
+    throw new HttpError(403, "لا تملك صلاحية الوصول");
+  if (!z.uuid().safeParse(messageId).success)
+    throw new HttpError(404, "الرسالة غير موجودة");
+  const row = (
+    await db().query(
+      `SELECT rc.mime,rc.file_name,rc.data,rc.object_key FROM jdatna.message_receipt rc JOIN jdatna.messages m ON m.id=rc.message_id
+       WHERE rc.message_id=$1 AND ($2 OR EXISTS(SELECT 1 FROM jdatna.conversation_deletions d
+         WHERE d.conversation_id=m.conversation_id AND m.created_at<=d.deleted_at
+           AND m.created_at>=COALESCE(d.visible_from,'-infinity')))`,
+      [messageId, all],
+    )
+  ).rows[0];
+  if (!row) throw new HttpError(404, "الرسالة غير موجودة");
+  if (all) await logChatAccess(user, "chat.media", messageId);
+  return {
+    mime: row.mime as string,
+    name: row.file_name as string,
+    data: await readChatMedia(row),
+  };
 }
