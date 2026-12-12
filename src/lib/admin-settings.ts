@@ -4,9 +4,11 @@
  * الخادم يقرؤها من src/server/admin-settings.ts.
  */
 /** «sms» تبويب الرسائل النصية للمدير العام (يُضاف في الواجهة لمن يملكه، لا في SETTING_TABS). */
-export type SettingTab = "general" | "orders" | "ratings" | "auth" | "sms";
+export type SettingTab =
+  "general" | "home" | "orders" | "ratings" | "auth" | "sms";
 export const SETTING_TABS: { id: SettingTab; label: string }[] = [
   { id: "general", label: "عام" },
+  { id: "home", label: "الصفحة الرئيسية" },
   { id: "orders", label: "الطلبات والاستلام" },
   { id: "ratings", label: "التقييم والشهادة" },
   { id: "auth", label: "الدخول والتحقق" },
@@ -30,6 +32,28 @@ type Def = {
 );
 
 export const SETTINGS = {
+  // أقسام أعلى الرئيسية تُخفى وتُظهر من الإدارة (طلب المالك 2026-12-12).
+  "home.gate": {
+    tab: "home",
+    type: "bool",
+    label: "البوابة (الصحون أعلى الرئيسية)",
+    help: "صور الأطباق المتحركة أول الصفحة الرئيسية.",
+    default: true,
+  },
+  "home.table": {
+    tab: "home",
+    type: "bool",
+    label: "مائدة اليوم",
+    help: "أطباق اليوم الجاهزة تحت البوابة.",
+    default: true,
+  },
+  "home.availability": {
+    tab: "home",
+    type: "bool",
+    label: "زرا «متوفر الآن» و«اطلب الآن»",
+    help: "الزران بجانب البوابة (وتحتها على الجوال).",
+    default: true,
+  },
   "order.cancelMinutes": {
     tab: "orders",
     type: "int",
