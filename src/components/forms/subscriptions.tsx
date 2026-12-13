@@ -1,4 +1,5 @@
 "use client";
+import { DateParts } from "./date-parts";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LocationInput } from "./location-share";
@@ -515,10 +516,14 @@ export function SubscriptionRequest({
       </fieldset>
       {plan && (
         <div className="subscription-dates">
-          <label>
-            {label(plans, plan)} يبدأ من تاريخ
-            <input type="date" name="startDate" required min={today()} />
-          </label>
+          <DateParts
+            name="startDate"
+            label={`${label(plans, plan)} يبدأ من تاريخ`}
+            required
+            min={today()}
+            fromYear={Number(today().slice(0, 4))}
+            toYear={Number(today().slice(0, 4)) + 1}
+          />
           {plan === "period" && (
             <label>
               عدد الأيام

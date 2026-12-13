@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+import { pickDate } from "./date-parts";
+const nextYear = String(new Date().getFullYear() + 1);
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 
@@ -120,7 +122,7 @@ test.describe("subscriptions for customers", () => {
     // فقط ما تتيحه الأسرة.
     await expect(form.getByRole("radio")).toHaveCount(3);
     await form.getByRole("radio", { name: "مدة محددة" }).check();
-    await form.getByLabel("مدة محددة يبدأ من تاريخ").fill("2099-01-10");
+    await pickDate(form, "مدة محددة يبدأ من تاريخ", nextYear + "-01-10");
     await form.getByLabel("عدد الأيام").fill("10");
     await form.getByRole("checkbox", { name: "غداء" }).check();
     await form.getByRole("checkbox", { name: "مع التوصيل" }).check();
@@ -132,7 +134,7 @@ test.describe("subscriptions for customers", () => {
     expect(sent).toEqual({
       family: "subs-" + fam,
       plan: "period",
-      startDate: "2099-01-10",
+      startDate: nextYear + "-01-10",
       days: 10,
       meals: ["lunch"],
       delivery: true,

@@ -3,6 +3,7 @@ import { useTx } from "@/components/site-texts";
 import { ChatButton } from "../chat";
 import { LocationInput } from "../location-share";
 import { s } from "../shared";
+import { DateParts } from "../date-parts";
 import type { Method, PeriodMode } from "./order-logic";
 import type { useDeliveryCoverage } from "./use-delivery-coverage";
 
@@ -20,10 +21,15 @@ export function PeriodFields({
 }) {
   return (
     <>
-      <label className={s.field}>
-        تاريخ البداية
-        <input name="startDate" type="date" required min={minStart} />
-      </label>
+      {/* يوم وشهر وسنة بقوائم (2026-12-13): خانة التاريخ الأصلية تقلب «يوم/شهر/سنة» في جوالات أندرويد. */}
+      <DateParts
+        name="startDate"
+        label="تاريخ البداية"
+        required
+        min={minStart}
+        fromYear={Number(minStart.slice(0, 4))}
+        toYear={Number(minStart.slice(0, 4)) + 1}
+      />
       <label className={s.field}>
         <span className="sr-only">طريقة تحديد المدة</span>
         <select value={mode} onChange={(e) => onMode(e.target.value)}>
@@ -51,10 +57,14 @@ export function PeriodFields({
         </label>
       )}
       {mode === "endDate" && (
-        <label className={s.field}>
-          تاريخ النهاية (شامل)
-          <input name="endDate" type="date" min={minStart} required />
-        </label>
+        <DateParts
+          name="endDate"
+          label="تاريخ النهاية (شامل)"
+          required
+          min={minStart}
+          fromYear={Number(minStart.slice(0, 4))}
+          toYear={Number(minStart.slice(0, 4)) + 1}
+        />
       )}
     </>
   );

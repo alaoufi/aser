@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { pickDate } from "./date-parts";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 
@@ -172,10 +173,16 @@ test.describe("public cooking-day availability on an isolated catalog", () => {
     )
       .toISOString()
       .slice(0, 10);
-    await expect(page.getByLabel("تاريخ البداية")).toHaveAttribute(
-      "min",
-      tomorrow,
+    // اليوم مرفوض برسالة، والغد مقبول.
+    await pickDate(page, "تاريخ البداية", today);
+    await expect(
+      page.getByText("اختر تاريخًا من الأيام المتاحة"),
+    ).toBeVisible();
+    await pickDate(page, "تاريخ البداية", tomorrow);
+    await expect(page.getByText("اختر تاريخًا من الأيام المتاحة")).toHaveCount(
+      0,
     );
+    await expect(page.locator('input[name="startDate"]')).toHaveValue(tomorrow);
     await expect(page.locator(".badge.inline")).toHaveText("جاهز");
     expect(
       await page.evaluate(
