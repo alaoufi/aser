@@ -729,16 +729,31 @@ export function SettingsAdmin() {
               />
             </>
           ) : tab === "general" ? (
-            <ul className={css.links}>
-              {data.links.map((l) => (
-                <li key={l.to}>
-                  <Link href={l.to} className={css.link}>
-                    <strong>{l.label}</strong>
-                    <span className={css.help}>{l.help}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className={css.links}>
+                {data.links.map((l) => (
+                  <li key={l.to}>
+                    <Link href={l.to} className={css.link}>
+                      <strong>{l.label}</strong>
+                      <span className={css.help}>{l.help}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {/* مفاتيح «عام» تحت الروابط، مثل سطر السجل التجاري (2026-12-13). */}
+              <ul className={css.list}>
+                {data.settings
+                  .filter((s) => s.tab === "general")
+                  .map((s) => (
+                    <Row
+                      key={s.key}
+                      s={s}
+                      value={data.values[s.key]}
+                      onSave={(v) => save(s.key, v)}
+                    />
+                  ))}
+              </ul>
+            </>
           ) : (
             <ul className={css.list}>
               {data.settings
