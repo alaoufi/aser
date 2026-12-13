@@ -15,6 +15,7 @@ import { InviteClipboard } from "@/components/public/invite-clipboard";
 import { SaveToast } from "@/components/public/save-toast";
 import { MessageAlert, MessagesLink } from "@/components/public/message-alert";
 import { FamilyWelcome } from "@/components/public/family-welcome";
+import { settingValues } from "@/server/admin-settings";
 import { OrderReceipt } from "@/components/public/order-receipt";
 import { StarDefs } from "@/components/public/stars";
 import { LatinDigits } from "@/components/public/latin-digits";
@@ -167,7 +168,7 @@ export default async function RootLayout({
   });
   // زائر بلا جلسة: القائمة السفلية تُرسم في HTML الخادم فورًا بدل انتظار /api/session.
   const guest = !(await cookies()).has("jdatna_session");
-  const [template, texts, appLinks, domainCodes, activity, visits] =
+  const [template, texts, appLinks, domainCodes, activity, visits, settings] =
     await Promise.all([
       visitorTemplate(),
       getSiteTexts(),
@@ -175,6 +176,7 @@ export default async function RootLayout({
       getDomainVerifications(),
       activityTotals(),
       publicVisitSnapshot(),
+      settingValues(),
     ]);
   // نصوص «ألوان الموقع» لمنتقي الرأس وقائمة الجوال معًا.
   const paletteTexts = {
@@ -505,6 +507,11 @@ export default async function RootLayout({
                   {texts["footer.affiliation"] && (
                     <small className="footer-affiliation">
                       {texts["footer.affiliation"]}
+                    </small>
+                  )}
+                  {settings["footer.legal"] && texts["footer.legal"] && (
+                    <small className="footer-affiliation footer-legal">
+                      {texts["footer.legal"]}
                     </small>
                   )}
                 </span>

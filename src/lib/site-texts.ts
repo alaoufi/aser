@@ -44,6 +44,7 @@ export const siteTextDefaults = {
   "browse.subtitle": "اختر طريقة البحث، ونعرض لك المتاح أولًا.",
   "footer.made": "صُنع ليقرّب أهل الدار",
   "footer.affiliation": "أحد فروع مواقع تربح",
+  "footer.legal": "أكلات جدتنا — مكتب أوتاد سدير، س.ت 7053315060",
   "store.title": "حمّل تطبيق أكلات جدتنا",
   "store.appStore": "حمّل من App Store",
   "store.googlePlay": "احصل عليه من Google Play",
@@ -3127,6 +3128,10 @@ export const siteTextLabels: Record<
   "browse.subtitle": ["صفحة البحث", "السطر تحت العنوان"],
   "footer.made": ["أسفل الموقع", "العبارة الختامية"],
   "footer.affiliation": ["أسفل الموقع", "سطر الانتماء"],
+  "footer.legal": [
+    "أسفل الموقع",
+    "سطر السجل التجاري (يُفعَّل من «الإعدادات ← عام»)",
+  ],
   "store.title": [
     "أسفل الموقع",
     "عنوان أزرار تحميل التطبيق (لا يظهر حاليًا: الشارتان وحدهما)",
