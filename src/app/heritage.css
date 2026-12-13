@@ -2735,8 +2735,10 @@ button.food-dish {
     width: 1px;
   }
   /* مسافة أسفل المحتوى لا تغطيها العناصر العائمة والشريط السفلي. */
+  /* كان 96px فيظهر فراغ كبير قبل التذييل (طلب المالك 2026-12-14). جسم الصفحة يحجز مكان الشريط
+     السفلي، والتذييل يأتي بعد المحتوى، فتكفي مسافة صغيرة. */
   body:has(.bottom-nav) main {
-    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    padding-bottom: 12px;
   }
 }
 
@@ -3861,4 +3863,59 @@ article[id^="family-"]:focus {
   justify-content: center;
   gap: 4px;
   min-height: 28px;
+}
+
+/* ترتيب التذييل (طلب المالك 2026-12-14): الإحصائيات فوق التذييل بألوان الصفحة وخط أصغر،
+   وخط فاصل واضح تحت روابط التذييل الثابتة («اكتشف» و«عن المنصة») وتحت «يبحث الناس عن». */
+.site-stats-wrap {
+  margin-block: 8px 30px;
+}
+.site-stats-wrap .site-stats {
+  margin: 0 auto;
+  max-width: 560px;
+  padding: 10px 12px 8px;
+  border-color: var(--line);
+  background: var(--surface);
+}
+.site-stats-wrap .site-stats h2 {
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-size: 13px;
+}
+.site-stats-wrap .site-stats dl {
+  gap: 6px;
+}
+.site-stats-wrap .site-stats dl > div {
+  padding: 5px 4px;
+  background: var(--paper);
+}
+.site-stats-wrap .site-stats dd {
+  color: var(--ink);
+  font-size: 16px;
+}
+.site-stats-wrap dt,
+.site-stats-wrap .visit-stats {
+  color: var(--muted);
+  font-size: 11px;
+}
+.site-stats-wrap .visit-stats {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top-color: var(--line);
+}
+.site-stats-wrap .visit-stats b {
+  color: var(--ink);
+}
+.site-footer .footer-top {
+  border-bottom: 1px solid rgb(255 255 255 / 0.28);
+}
+.site-footer .footer-searches {
+  border-top: 0;
+  border-bottom: 1px solid rgb(255 255 255 / 0.28);
+}
+.site-footer .footer-bottom {
+  border-top: 0;
+}
+.site-footer .footer-top > div > a:not(.footer-brand) {
+  font-size: 12px;
 }
