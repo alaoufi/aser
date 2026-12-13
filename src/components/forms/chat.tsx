@@ -12,6 +12,7 @@ import {
 import c from "./chat.module.css";
 import { UNREAD_REFRESH } from "@/components/public/message-alert";
 import { onLive } from "./live";
+import { CHAT_SENT_EVENT } from "@/components/public/order-receipt-event";
 import { chime } from "@/lib/chime";
 import { ChatOrders } from "./chat-orders";
 import { useSiteTexts } from "./session";
@@ -494,9 +495,12 @@ function Conversation({
       if (document.visibilityState === "visible") refresh();
     };
     document.addEventListener("visibilitychange", onVisible);
+    // رسالة أُرسلت من خارج حقل الكتابة (مثل «أرسل موقعي» في شريط الطلبات): تظهر فورًا.
+    window.addEventListener(CHAT_SENT_EVENT, later);
     return () => {
       later.cancel();
       clearInterval(timer);
+      window.removeEventListener(CHAT_SENT_EVENT, later);
       off();
       document.removeEventListener("visibilitychange", onVisible);
     };

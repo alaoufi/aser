@@ -242,6 +242,7 @@ async function purgeAccount(
       "DELETE FROM jdatna.push_subscriptions WHERE user_id=$1",
       "DELETE FROM jdatna.apns_devices WHERE user_id=$1",
       "DELETE FROM jdatna.member_interests WHERE user_id=$1",
+      "DELETE FROM jdatna.member_locations WHERE user_id=$1",
       "DELETE FROM jdatna.member_product_views WHERE user_id=$1",
       // «دليلي» له، وهو في «دليلي» عند الآخرين.
       "DELETE FROM jdatna.directory_entries WHERE owner_id=$1 OR customer_id=$1",
