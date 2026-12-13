@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { db } from "../src/server/db";
+import { forgetSettings } from "../src/server/admin-settings";
 import { rate } from "../src/server/ratings";
 import {
   awardIfEligible,
@@ -57,8 +58,9 @@ test(
         );
       const give = (target: string, rater: string, stars: number) =>
         pool.query(
-          "INSERT INTO jdatna.ratings(id,kind,target_id,rater_id,rater_role,stars,comment) VALUES($1,'family',$2,$3,'member',$4,'')",
-          [randomUUID(), target, rater, stars],
+          // تقييم طلب مُسلَّم (order_id)، فهو ما يُحسب للشهادة افتراضيًا.
+          "INSERT INTO jdatna.ratings(id,kind,target_id,rater_id,rater_role,stars,comment,order_id) VALUES($1,'family',$2,$3,'member',$4,'',$5)",
+          [randomUUID(), target, rater, stars, randomUUID()],
         );
       const certOf = async (id: string) =>
         (
@@ -76,13 +78,21 @@ test(
       assert.deepEqual(mine.progress, { total: 9, allFive: true, needed: 10 });
       assert.equal(mine.certificate, null);
 
-      // العاشر (من الإدارة عبر التقييم نفسه) يُصدر الشهادة تلقائيًا.
+      // العاشر بلا طلب (من الإدارة) لا يُحسب ما دامت الشهادة لمن تعامل فقط (الافتراضي، 2026-12-13).
       await rate(admin, {
         kind: "family",
         target: familyId,
         stars: 5,
         oath: true,
       });
+      assert.equal(await certOf(familyId), undefined);
+      assert.equal((await familyCertificate(owner)).progress?.total, 9);
+      // إيقاف «لمن تعامل فقط» من الإعدادات: تُحسب كل التقييمات، فتصدر الشهادة.
+      await pool.query(
+        "INSERT INTO jdatna.site_settings(key,value) VALUES('setting.certificate.dealtOnly','off') ON CONFLICT (key) DO UPDATE SET value='off'",
+      );
+      forgetSettings();
+      await awardIfEligible(familyId);
       const cert = await certOf(familyId);
       assert.ok(cert, "certificate issued on the tenth five-star rating");
       assert.equal(cert.family_name, "صاحبة المطبخ");
@@ -119,6 +129,10 @@ test(
       assert.equal((await familyCertificate(other)).certificate, null);
       assert.equal((await familyCertificate(other)).progress?.allFive, false);
     } finally {
+      await pool.query(
+        "DELETE FROM jdatna.site_settings WHERE key='setting.certificate.dealtOnly'",
+      );
+      forgetSettings();
       await pool.query(
         "DELETE FROM jdatna.certificates WHERE producer_id=ANY($1::uuid[])",
         [[familyId, otherId]],

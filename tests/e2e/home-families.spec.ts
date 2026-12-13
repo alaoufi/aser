@@ -43,15 +43,13 @@ for (const viewport of [
         return;
       }
       await toggle.click();
-      const links = page.locator("#home-family-menu a");
+      const links = page.locator("#home-family-menu button");
       expect(await cards.count()).toBeLessThanOrEqual(12);
       expect(await cards.count()).toBe(Math.min(12, await links.count()));
       // كل أسرة: الاسم ثم المدينة والمنطقة، في سطر واحد، مرتبة بالاسم.
       const listed = await links.evaluateAll((els) =>
         els.map((e) => ({
-          slug: decodeURIComponent(
-            (e.getAttribute("href") ?? "").replace("/producers/", ""),
-          ),
+          slug: e.getAttribute("data-slug") ?? "",
           name: e.querySelector("strong")?.textContent ?? "",
           place: e.querySelector("small")?.textContent ?? "",
           oneLine: (e as HTMLElement).getBoundingClientRect().height < 48,
@@ -70,11 +68,25 @@ for (const viewport of [
       expect(names).toEqual(
         [...names].sort((a, b) => a.localeCompare(b, "ar")),
       );
+      // المنتجات مخفية حتى تُختار أسرة، فتظهر منتجاتها تحت القائمة (2026-12-13).
+      await expect(page.locator(".family-picked")).toHaveCount(0);
       if (listed[0]) {
         await links.first().click();
         await expect(page).toHaveURL(
-          new RegExp(`/producers/${listed[0].slug}`),
+          new RegExp(`family=${encodeURIComponent(listed[0].slug)}`),
         );
+        const picked = page.locator(".family-picked");
+        await expect(picked.locator(".section-heading h3")).toHaveText(
+          `منتجات ${listed[0].name}`,
+        );
+        const f = families.find((x) => x.slug === listed[0].slug);
+        const shown = await picked
+          .locator(".product-card h3")
+          .allTextContents();
+        expect(shown.sort()).toEqual([...(f?.products ?? [])].sort());
+        await expect(
+          picked.getByRole("link", { name: "صفحة الأسرة ←" }),
+        ).toHaveAttribute("href", `/producers/${listed[0].slug}`);
       }
       await page.goto("/");
       expect(

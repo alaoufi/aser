@@ -147,6 +147,14 @@ export const SETTINGS = {
     max: 100,
     default: 10,
   },
+  // الشهادة بتقييمات الطلبات المُسلَّمة فقط افتراضيًا (قرار المالك 2026-12-13)، أو بكل التقييمات.
+  "certificate.dealtOnly": {
+    tab: "ratings",
+    type: "bool",
+    label: "الشهادة لمن تعامل مع الأسرة فقط",
+    help: "مفعّل: تُحسب للشهادة تقييمات الطلبات المُسلَّمة فقط. موقوف: تُحسب كل التقييمات، ومنها التقييم بلا طلب.",
+    default: true,
+  },
   "otp.attemptsPerCode": {
     tab: "auth",
     type: "int",
