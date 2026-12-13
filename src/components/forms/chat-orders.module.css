@@ -157,3 +157,13 @@
   font-weight: 600;
   line-height: 1.6;
 }
+
+/* التقييم في أي وقت من المحادثة (طلب المالك 2026-12-13). */
+.rate {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.rate > section {
+  justify-self: stretch;
+}

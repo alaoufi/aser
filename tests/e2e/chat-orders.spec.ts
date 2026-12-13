@@ -201,3 +201,66 @@ test("the family sees how orders work even before any order arrives", async ({
   ).toBeVisible();
   await expect(bar.getByRole("button")).toHaveCount(0);
 });
+
+test("both sides rate each other from the chat any time; a no-order rating is edited, not repeated", async ({
+  page,
+}) => {
+  // طلب المالك 2026-12-13: التقييم في أي وقت ولو بلا طلب، مع القسم.
+  await setup(page, "producer");
+  const customer = "77777777-7777-4777-8777-777777777777";
+  await page.route(`**/api/conversations/${id}/orders`, (r) =>
+    r.fulfill({
+      json: {
+        side: "producer",
+        products: [],
+        orders: [],
+        rate: { kind: "member", target: customer },
+      },
+    }),
+  );
+  let sent: Record<string, unknown> | undefined;
+  await page.route("**/api/ratings**", (r) => {
+    if (r.request().method() === "PUT") {
+      sent = r.request().postDataJSON();
+      return r.fulfill({ json: { average: 5, count: 1 } });
+    }
+    return r.fulfill({
+      json: {
+        average: 3,
+        count: 1,
+        mine: { stars: 3, comment: "سابق" },
+        canRate: true,
+        open: true,
+        editing: true,
+        oath: "أقسم بالله العلي العظيم أن تقييمي صادق",
+      },
+    });
+  });
+  await page.goto(`/messages?c=${id}`);
+  const bar = page.getByRole("region", { name: "الطلبات في هذه المحادثة" });
+  await bar.getByRole("button", { name: "⭐ تقييمك للعميل" }).click();
+  const box = bar.getByRole("region", { name: "⭐ تقييمك للعميل" });
+  await expect(box.getByText("تقييمك محفوظ، ويمكنك تعديله")).toBeVisible();
+  // القيم السابقة معروضة للتعديل.
+  await expect(box.getByRole("radio", { name: "3 من 5" })).toBeChecked();
+  await expect(box.getByRole("textbox")).toHaveValue("سابق");
+  await box.getByText("5 من 5").click({ force: true });
+  await box.getByRole("checkbox").check();
+  await box.getByRole("button", { name: "تعديل التقييم" }).click();
+  await expect(box.getByText("شكرًا، تم حفظ تقييمك.")).toBeVisible();
+  expect(sent).toMatchObject({
+    kind: "member",
+    target: customer,
+    stars: 5,
+    oath: true,
+  });
+  // يبقى قابلًا للتعديل بعد الحفظ.
+  await expect(
+    box.getByRole("button", { name: "تعديل التقييم" }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
