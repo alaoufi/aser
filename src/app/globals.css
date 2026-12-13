@@ -4627,11 +4627,6 @@ button.mine-seg {
   font-size: 16px;
   color: var(--muted);
 }
-.family-list .family-ships {
-  display: block;
-  font-weight: 400;
-  font-size: 12px;
-}
 /* أثناء تحديث الرئيسية بعد تغيير الفلتر: النتائج القديمة باهتة حتى تصل الجديدة. */
 html[data-filtering] .home-producers,
 html[data-filtering] .today-table {
@@ -4643,74 +4638,25 @@ html[data-filtering] .today-table {
   color: var(--muted);
   font-size: 13px;
 }
-.family-list {
-  margin-top: 18px;
-  overflow-x: auto;
+.family-menu {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
 }
-.family-list h3 {
-  margin: 0 0 8px;
-  font-size: 18px;
-}
-.family-list table {
-  width: 100%;
-  border-collapse: collapse;
-  background: #fff;
-  border: 1px solid var(--line, #e6d8c2);
-  border-radius: 12px;
-  font-size: 14px;
-}
-.family-list th,
-.family-list td {
-  padding: 8px 10px;
-  border-bottom: 1px solid #efe4d2;
-  text-align: start;
-  vertical-align: top;
-}
-.family-list thead th {
-  background: #f6ecdc;
-  font-size: 13px;
-}
-.family-list tbody th a {
-  color: var(--ink, #2e1d12);
+.family-menu label {
   font-weight: 700;
+  font-size: 16px;
 }
-.family-list small {
-  color: var(--muted);
-}
-/* الجوال: كل أسرة بطاقة صغيرة بدل أعمدة ضيقة. */
-@media (max-width: 600px) {
-  .family-list thead {
-    display: none;
-  }
-  .family-list tr {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    border-bottom: 1px solid #efe4d2;
-  }
-  .family-list tbody th,
-  .family-list td {
-    border: 0;
-    padding: 4px 10px;
-  }
-  .family-list tbody th,
-  .family-list td:nth-of-type(1) {
-    grid-column: 1 / -1;
-  }
-  .family-list tbody th {
-    padding-top: 10px;
-  }
-  .family-list td:nth-of-type(2)::before {
-    content: "📍 ";
-  }
-  .family-list td:nth-of-type(4) {
-    grid-column: 1 / -1;
-    padding-bottom: 10px;
-    color: var(--muted);
-    font-size: 12px;
-  }
-  .family-list td:nth-of-type(4)::before {
-    content: "🗓️ ";
-  }
+.family-menu select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
 }
 
 /* تاريخ تسجيل الأسرة تحت رقم العضوية (طلب المالك 2026-12-13). */
@@ -4718,4 +4664,34 @@ html[data-filtering] .today-table {
   margin: 2px 0 0;
   color: var(--muted);
   font-size: 13px;
+}
+
+/* بحث أقصر، وزر البحث متوسط عموديًا، وفراغ أقل حول «أسر منتجة تغطي اختيارك» (طلب المالك 2026-12-13). */
+.site-search-row {
+  padding: 4px;
+  align-items: center;
+}
+.site-search-text input {
+  min-height: 44px;
+  padding-block: 4px;
+}
+.site-search-row .button {
+  min-height: 44px;
+  padding-block: 0;
+  box-shadow: none;
+  align-self: center;
+}
+section.home-find {
+  padding-block: 4px;
+}
+section.home-producers {
+  padding-top: 10px;
+}
+.home-producers .section-heading {
+  margin-bottom: 8px;
+}
+@media (max-width: 600px) {
+  section.home-producers {
+    padding-top: 8px;
+  }
 }

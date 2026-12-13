@@ -1,4 +1,4 @@
-import { siteDate } from "@/lib/site-dates";
+import { FamilyMenu } from "@/components/public/family-menu";
 import { REGION_COOKIE } from "@/lib/region-cookie";
 import { fillText } from "@/server/messages";
 import { pickGateStyle } from "@/lib/gate-styles";
@@ -37,7 +37,6 @@ import {
   regionalProducts,
   todayProducts,
   regionalProducers,
-  producerProductNames,
 } from "@/server/catalog";
 import { ProductCard, ProducerCard } from "@/components/public/ui";
 import { ForYou } from "@/components/public/for-you";
@@ -125,10 +124,6 @@ export default async function Home({
     Math.max(0, cardLimit - localCards.length),
   );
   const filtered = Boolean(region || city || askedCategory);
-  const nationwideIds = new Set(producers.nationwide.map((p) => p.id));
-  const familyProducts = settings["home.familyList"]
-    ? await producerProductNames(allProducers.map((p) => p.id))
-    : {};
   return (
     <>
       <PlatesProvider plates={plates}>
@@ -265,65 +260,7 @@ export default async function Home({
             </>
           )}
           {settings["home.familyList"] && allProducers.length > 0 && (
-            <div className="family-list">
-              <h3 id="home-family-list">
-                <T k="home.familyList.title" />
-              </h3>
-              <table aria-labelledby="home-family-list">
-                <thead>
-                  <tr>
-                    <th scope="col">
-                      <T k="home.familyList.name" />
-                    </th>
-                    <th scope="col">
-                      <T k="home.familyList.products" />
-                    </th>
-                    <th scope="col">
-                      <T k="home.familyList.region" />
-                    </th>
-                    <th scope="col">
-                      <T k="home.familyList.city" />
-                    </th>
-                    <th scope="col">
-                      <T k="home.familyList.joined" />
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {allProducers.map((p) => {
-                    const names = familyProducts[p.id] ?? [];
-                    const more =
-                      (p.productCount ?? names.length) - names.length;
-                    return (
-                      <tr key={p.id}>
-                        <th scope="row">
-                          <Link href={`/producers/${p.slug}`}>{p.name}</Link>
-                          {filtered && nationwideIds.has(p.id) && (
-                            <small className="family-ships">
-                              <T k="home.families.shipsBadge" />
-                            </small>
-                          )}
-                        </th>
-                        <td>
-                          {names.join("، ") || "—"}
-                          {more > 0 && (
-                            <small>
-                              {" "}
-                              {fillText(texts["home.familyList.more"], {
-                                n: more,
-                              })}
-                            </small>
-                          )}
-                        </td>
-                        <td>{p.regionName || "—"}</td>
-                        <td>{p.cityName || "—"}</td>
-                        <td>{siteDate(p.createdAt) || "—"}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <FamilyMenu families={allProducers} />
           )}
         </section>
       )}

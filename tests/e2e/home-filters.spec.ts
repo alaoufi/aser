@@ -93,7 +93,11 @@ test("region, city and category on the home page match the database", async ({
       await expect(grids).toHaveCount(local.length ? 1 : 0);
     }
     // القائمة: أسر المنطقة ومن يشحن للمملكة، لا غير.
-    const listed = await slugs(page, ".family-list tbody");
+    const listed = (
+      await page
+        .locator("#home-family-menu option:not([value=''])")
+        .evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value))
+    ).sort();
     expect(listed).toEqual([...local, ...shipping].sort());
   }
   // المدينة: أسر المدينة فقط.

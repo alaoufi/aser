@@ -3,7 +3,7 @@ import { Pool } from "pg";
 
 /**
  * الأسر المنتجة هي الأساس في الرئيسية (طلب المالك 2026-12-13): حتى ١٢ مربعًا، وتحتها قائمة
- * بالاسم والمنتجات والمنطقة والمدينة تطابق قاعدة الاختبار.
+ * منسدلة «الاسم — المنطقة» تطابق قاعدة الاختبار (2026-12-13).
  */
 for (const viewport of [
   { width: 390, height: 844 },
@@ -37,26 +37,36 @@ for (const viewport of [
       const cards = page.locator(
         ".home-producers .producer-grid .producer-card",
       );
-      const rows = page.locator(".family-list tbody tr");
+      const options = page.locator("#home-family-menu option:not([value=''])");
       if (!families.length) {
-        await expect(rows).toHaveCount(0);
+        await expect(options).toHaveCount(0);
         return;
       }
       expect(await cards.count()).toBeLessThanOrEqual(12);
-      expect(await cards.count()).toBe(Math.min(12, await rows.count()));
-      for (const row of await rows.all()) {
-        const href = await row.locator("th a").getAttribute("href");
-        const f = families.find((x) => href === `/producers/${x.slug}`);
-        expect(f, `أسرة في القائمة غير معتمدة: ${href}`).toBeTruthy();
-        if (!f) continue;
-        await expect(row.locator("td").nth(1)).toHaveText(f.region);
-        await expect(row.locator("td").nth(2)).toHaveText(f.city);
-        const shown = (await row.locator("td").first().innerText())
-          .replace(/\s*و\d+ غيرها$/, "")
-          .split("، ")
-          .filter((n) => n !== "—");
-        for (const n of shown) expect(f.products).toContain(n);
+      expect(await cards.count()).toBe(Math.min(12, await options.count()));
+      // كل خيار «الاسم — المنطقة» لأسرة معتمدة، مرتبة بالاسم.
+      const listed = await options.evaluateAll((o) =>
+        o.map((x) => ({
+          slug: (x as HTMLOptionElement).value,
+          text: x.textContent ?? "",
+        })),
+      );
+      for (const o of listed) {
+        const f = families.find((x) => x.slug === o.slug);
+        expect(f, `أسرة في القائمة غير معتمدة: ${o.slug}`).toBeTruthy();
+        if (f) expect(o.text).toContain(f.region.replace(/^منطقة\s+/, ""));
       }
+      const names = listed.map((o) => o.text);
+      expect(names).toEqual(
+        [...names].sort((a, b) => a.localeCompare(b, "ar")),
+      );
+      if (listed[0]) {
+        await page.locator("#home-family-menu").selectOption(listed[0].slug);
+        await expect(page).toHaveURL(
+          new RegExp(`/producers/${listed[0].slug}`),
+        );
+      }
+      await page.goto("/");
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
