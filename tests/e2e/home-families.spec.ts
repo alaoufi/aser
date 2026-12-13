@@ -37,31 +37,41 @@ for (const viewport of [
       const cards = page.locator(
         ".home-producers .producer-grid .producer-card",
       );
-      const options = page.locator("#home-family-menu option:not([value=''])");
+      const toggle = page.locator(".family-menu-toggle");
       if (!families.length) {
-        await expect(options).toHaveCount(0);
+        await expect(toggle).toHaveCount(0);
         return;
       }
+      await toggle.click();
+      const links = page.locator("#home-family-menu a");
       expect(await cards.count()).toBeLessThanOrEqual(12);
-      expect(await cards.count()).toBe(Math.min(12, await options.count()));
-      // كل خيار «الاسم — المنطقة» لأسرة معتمدة، مرتبة بالاسم.
-      const listed = await options.evaluateAll((o) =>
-        o.map((x) => ({
-          slug: (x as HTMLOptionElement).value,
-          text: x.textContent ?? "",
+      expect(await cards.count()).toBe(Math.min(12, await links.count()));
+      // كل أسرة: الاسم ثم المدينة والمنطقة، في سطر واحد، مرتبة بالاسم.
+      const listed = await links.evaluateAll((els) =>
+        els.map((e) => ({
+          slug: decodeURIComponent(
+            (e.getAttribute("href") ?? "").replace("/producers/", ""),
+          ),
+          name: e.querySelector("strong")?.textContent ?? "",
+          place: e.querySelector("small")?.textContent ?? "",
+          oneLine: (e as HTMLElement).getBoundingClientRect().height < 48,
         })),
       );
       for (const o of listed) {
         const f = families.find((x) => x.slug === o.slug);
         expect(f, `أسرة في القائمة غير معتمدة: ${o.slug}`).toBeTruthy();
-        if (f) expect(o.text).toContain(f.region.replace(/^منطقة\s+/, ""));
+        if (f) {
+          expect(o.place).toContain(f.city);
+          expect(o.place).toContain(f.region.replace(/^منطقة\s+/, ""));
+        }
+        expect(o.oneLine).toBe(true);
       }
-      const names = listed.map((o) => o.text);
+      const names = listed.map((o) => o.name);
       expect(names).toEqual(
         [...names].sort((a, b) => a.localeCompare(b, "ar")),
       );
       if (listed[0]) {
-        await page.locator("#home-family-menu").selectOption(listed[0].slug);
+        await links.first().click();
         await expect(page).toHaveURL(
           new RegExp(`/producers/${listed[0].slug}`),
         );

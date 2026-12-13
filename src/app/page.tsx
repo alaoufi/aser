@@ -277,11 +277,13 @@ export default async function Home({
       </section>
       {/* مقترح لك: للعضو المسجّل، حسب ذوقه (يُحمَّل بعد الصفحة ولا يؤخرها). */}
       <AdSlot placement="home_middle" className="wrap" />
-      <ForYou
-        region={region}
-        labels={productStatusLabels(texts)}
-        exclude={homeProducts.map((p) => p.id)}
-      />
+      {settings["home.forYou"] && (
+        <ForYou
+          region={region}
+          labels={productStatusLabels(texts)}
+          exclude={homeProducts.map((p) => p.id)}
+        />
+      )}
       {homeProducts.length > 0 && (
         <section className="section wrap" aria-label="جديد المائدة">
           <div className="product-grid">
