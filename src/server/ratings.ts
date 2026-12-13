@@ -16,6 +16,9 @@ export type RatingView = RatingSummary & {
   rated?: string;
   /** نص القسم الذي يوافق عليه المقيِّم قبل الإرسال (من «نصوص الموقع»). */
   oath?: string;
+  /** تقييم بلا طلب (2026-12-13)، و«editing» إن سبق فيُعدَّل. */
+  open?: boolean;
+  editing?: boolean;
 };
 
 /** نص القسم: المعدّل في «نصوص الموقع»، وإن حُذف أو أُخفي فالنص الأصلي؛ فالقسم لا يسقط. */
@@ -64,6 +67,8 @@ async function eligibility(
 ): Promise<{
   role: "member" | "admin" | "family";
   orderId: string | null;
+  /** تقييم بلا طلب (طلب المالك 2026-12-13): مرة لكل مقيِّم وهدف، قابل للتعديل. */
+  open?: boolean;
 } | null> {
   const unrated = (orderCol: string) =>
     `NOT EXISTS (SELECT 1 FROM jdatna.ratings r WHERE r.kind='${k}' AND r.target_id=$1 AND r.rater_id=$2 AND r.order_id=${orderCol})`;
@@ -79,6 +84,12 @@ async function eligibility(
     ).rowCount
       ? null
       : { role: "admin" as const, orderId: null };
+  // «كلا الطرفين يستطيع التقييم في أي وقت حتى لو لم يتعامل، لأن فيه قسم» (المالك 2026-12-13).
+  const open = (role: "member" | "family") => ({
+    role: canAny(user, "approvals", "producers") ? ("admin" as const) : role,
+    orderId: null,
+    open: true,
+  });
   if (k === "family") {
     const family = (
       await db().query(
@@ -92,7 +103,7 @@ async function eligibility(
        AND ${unrated("o.id")} ORDER BY o.created_at LIMIT 1`,
     );
     if (orderId) return { role: "member", orderId };
-    return canAny(user, "approvals", "producers") ? adminOnce() : null;
+    return open("member");
   }
   if (k === "product") {
     const orderId = await first(
@@ -114,14 +125,22 @@ async function eligibility(
     if (orderId) return { role: "family", orderId };
     return canAny(user, "approvals", "producers") ? adminOnce() : null;
   }
-  // العضو تقيّمه الأسرة عن كل طلب مكتمل منه.
+  // العضو تقيّمه الأسرة عن كل طلب مكتمل منه، وفي أي وقت من محادثتهما ولو بلا طلب.
   if (targetId === user.id) return null;
   const orderId = await first(
     `SELECT o.id FROM jdatna.order_requests o JOIN jdatna.producer_profiles p ON p.id=o.producer_id
      WHERE o.user_id=$1 AND p.user_id=$2 AND ${dealt}
      AND ${unrated("o.id")} ORDER BY o.created_at LIMIT 1`,
   );
-  return orderId ? { role: "family", orderId } : null;
+  if (orderId) return { role: "family", orderId };
+  const talked = (
+    await db().query(
+      `SELECT 1 FROM jdatna.conversations c JOIN jdatna.producer_profiles p ON p.id=c.producer_id
+       WHERE c.customer_id=$1 AND p.user_id=$2 AND p.status='approved' AND c.deleted_at IS NULL LIMIT 1`,
+      [targetId, user.id],
+    )
+  ).rowCount;
+  return talked ? open("family") : null;
 }
 
 /** رسالة «سبق لك تقييم…» حسب نوع الهدف. */
@@ -142,7 +161,9 @@ async function assertCanViewMember(user: SessionUser | null, targetId: string) {
     (
       await db().query(
         `SELECT 1 FROM jdatna.order_requests o JOIN jdatna.producer_profiles p ON p.id=o.producer_id
-         WHERE o.user_id=$1 AND p.user_id=$2 AND o.status NOT IN ('declined','cancelled') LIMIT 1`,
+         WHERE o.user_id=$1 AND p.user_id=$2 AND o.status NOT IN ('declined','cancelled')
+         UNION ALL SELECT 1 FROM jdatna.conversations c JOIN jdatna.producer_profiles p ON p.id=c.producer_id
+         WHERE c.customer_id=$1 AND p.user_id=$2 AND c.deleted_at IS NULL LIMIT 1`,
         [targetId, user.id],
       )
     ).rowCount
@@ -168,11 +189,22 @@ export async function ratingView(
         [k, targetId, user.id],
       )
     ).rows[0] ?? null;
-  const canRate = Boolean(await eligibility(user, k, targetId));
+  const eligible = await eligibility(user, k, targetId);
+  const canRate = Boolean(eligible);
+  // تقييم بلا طلب سبق: يُعرض للتعديل بنجومه وتعليقه.
+  const openMine = eligible?.open
+    ? ((
+        await db().query(
+          "SELECT stars,comment FROM jdatna.ratings WHERE kind=$1 AND target_id=$2 AND rater_id=$3 AND order_id IS NULL",
+          [k, targetId, user.id],
+        )
+      ).rows[0] ?? null)
+    : null;
   return {
     ...summary,
-    mine,
+    mine: openMine ?? mine,
     canRate,
+    ...(eligible?.open ? { open: true, editing: Boolean(openMine) } : {}),
     ...(canRate ? { oath: await oathText(k) } : {}),
     ...(!canRate && mine ? { rated: ratedMessage[k] } : {}),
   };
@@ -202,6 +234,25 @@ export async function rate(user: SessionUser, input: unknown) {
     if (rated) throw new HttpError(409, ratedMessage[value.kind]);
     throw new HttpError(403, "التقييم متاح بعد تسليم طلبك من الموقع");
   }
+  if (eligible.open) {
+    // بلا طلب: تقييم واحد يُعدَّل؛ التعديل يُبلَّغ كتقييم جديد.
+    const updated = await db().query(
+      `UPDATE jdatna.ratings SET stars=$4,comment=$5,rater_role=$6,created_at=now()
+       WHERE kind=$1 AND target_id=$2 AND rater_id=$3 AND order_id IS NULL`,
+      [
+        value.kind,
+        value.target,
+        user.id,
+        value.stars,
+        value.comment,
+        eligible.role,
+      ],
+    );
+    if (updated.rowCount) {
+      await notifyRated(user, value.kind, value.target, value.stars);
+      return ratingSummary(value.kind, value.target);
+    }
+  }
   const saved = await db().query(
     `INSERT INTO jdatna.ratings(id,kind,target_id,rater_id,rater_role,stars,comment,order_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8)
      ON CONFLICT DO NOTHING`,
@@ -218,10 +269,60 @@ export async function rate(user: SessionUser, input: unknown) {
   );
   // طلبان معًا لنفس التعامل: يُحفظ الأول فقط.
   if (!saved.rowCount) throw new HttpError(409, ratedMessage[value.kind]);
+  await notifyRated(user, value.kind, value.target, value.stars);
   if (value.kind === "family") {
     // التقييم العاشر بخمس نجوم يُصدر شهادة «أسرة مميزة»؛ تعذّر الإصدار لا يُفشل التقييم.
     const { awardIfEligible } = await import("./certificates");
     await awardIfEligible(value.target).catch(() => null);
   }
   return ratingSummary(value.kind, value.target);
+}
+
+/**
+ * «بعد التقييم يُبلَّغ الطرف المقيَّم في تقييمه مباشرة» (المالك 2026-12-13): إشعار في الجرس وعلى
+ * الجهاز بعدد النجوم واسم المقيِّم. الأسرة والمنتج يُبلَّغ صاحبهما، والعميل والمندوب أنفسهما.
+ * تعذّر الإشعار لا يُفشل التقييم.
+ */
+async function notifyRated(
+  rater: SessionUser,
+  k: RatingKind,
+  targetId: string,
+  stars: number,
+) {
+  try {
+    const row = (
+      await db().query(
+        k === "family"
+          ? "SELECT p.user_id AS uid,p.slug FROM jdatna.producer_profiles p WHERE p.id=$1"
+          : k === "product"
+            ? "SELECT p.user_id AS uid,p.slug,x.name AS product FROM jdatna.products x JOIN jdatna.producer_profiles p ON p.id=x.producer_id WHERE x.id=$1"
+            : "SELECT id AS uid FROM jdatna.users WHERE id=$1",
+        [targetId],
+      )
+    ).rows[0] as { uid: string; slug?: string; product?: string } | undefined;
+    if (!row || row.uid === rater.id) return;
+    const { msg } = await import("./messages");
+    const { notifyUser } = await import("./push");
+    const vars = {
+      stars,
+      name: rater.name || "عضو",
+      product: row.product ?? "",
+    };
+    await notifyUser(row.uid, {
+      title: await msg("rating.notify.title", vars),
+      body: await msg(
+        k === "product" ? "rating.notify.product" : "rating.notify.body",
+        vars,
+      ),
+      url:
+        k === "member" || k === "courier"
+          ? "/account"
+          : k === "product"
+            ? `/products/${targetId}`
+            : `/producers/${row.slug}`,
+      tag: `rating-${k}-${targetId}-${rater.id}`,
+    });
+  } catch {
+    // الإشعار مكمّل.
+  }
 }

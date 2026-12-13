@@ -131,7 +131,12 @@ export async function chatOrders(user: SessionUser, id: string) {
           price: number | null;
         }[])
       : [];
-  return { side: c.side, orders, products };
+  // التقييم في أي وقت من المحادثة (المالك 2026-12-13): العميل يقيّم الأسرة، والأسرة تقيّم العميل.
+  const rate =
+    c.side === "customer"
+      ? { kind: "family" as const, target: c.producer_id as string }
+      : { kind: "member" as const, target: c.customer_id };
+  return { side: c.side, orders, products, rate };
 }
 
 const createSchema = z

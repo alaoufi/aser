@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, useSiteTexts } from "./session";
+import { RatingBox } from "./rating-box";
 import o from "./chat-orders.module.css";
 import {
   RECEIPT_DONE_EVENT,
@@ -36,6 +37,8 @@ type Data = {
   side: "customer" | "producer";
   orders: Order[];
   products: Product[];
+  /** من يقيّمه هذا الطرف من المحادثة في أي وقت (2026-12-13). */
+  rate?: { kind: "family" | "member"; target: string };
 };
 
 /** رد غير متوقع لا يكسر المحادثة: يُخفى شريط الطلبات فقط. */
@@ -70,6 +73,7 @@ export function ChatOrders({
   const [error, setError] = useState("");
   const [now, setNow] = useState(() => Date.now());
   const [receiptTick, setReceiptTick] = useState(0);
+  const [rating, setRating] = useState(false);
   const url = `/api/conversations/${encodeURIComponent(conversationId)}/orders`;
   // biome-ignore lint/correctness/useExhaustiveDependencies: refreshKey يعيد الجلب عند كل رسالة جديدة
   useEffect(() => {
@@ -116,7 +120,8 @@ export function ChatOrders({
   if (!data) return null;
   const canOrder = data.side === "customer" && data.products.length > 0;
   const producer = data.side === "producer";
-  if (!canOrder && !producer && data.orders.length === 0) return null;
+  if (!canOrder && !producer && data.orders.length === 0 && !data.rate)
+    return null;
   // تنبيه دائم للطرفين بطريقة الطلب (طلب المالك 2026-12-12): العميل يضغط الزر الأحمر،
   // والأسرة لا تقبل إلا ما وصل منه ثم توافق. اسم الزر من نصه في «نصوص الموقع».
   const guide = canOrder
@@ -239,6 +244,33 @@ export function ChatOrders({
             </li>
           ))}
         </ul>
+      )}
+      {data.rate && (
+        <div className={o.rate}>
+          <button
+            type="button"
+            className={o.secondary}
+            aria-expanded={rating}
+            onClick={() => setRating((v) => !v)}
+          >
+            {tx(
+              data.rate.kind === "family"
+                ? "chatOrder.rateFamily"
+                : "chatOrder.rateCustomer",
+            )}
+          </button>
+          {rating && (
+            <RatingBox
+              kind={data.rate.kind}
+              target={data.rate.target}
+              title={tx(
+                data.rate.kind === "family"
+                  ? "chatOrder.rateFamily"
+                  : "chatOrder.rateCustomer",
+              )}
+            />
+          )}
+        </div>
       )}
       {canOrder && !open && (
         <button

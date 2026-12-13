@@ -33,7 +33,8 @@ const receiptSettings = async () => {
 
 export type PendingReceipt = {
   orderId: string;
-  conversationId: string;
+  /** طلب من صفحة المنتج (9.18.8.2): بلا محادثة. */
+  conversationId: string | null;
   productName: string;
   /** الطرف الآخر: اسم الأسرة للعميل، واسم العميل للأسرة. */
   otherName: string;
@@ -63,16 +64,16 @@ export async function pendingReceipts(
               EXISTS (SELECT 1 FROM jdatna.ratings x WHERE x.order_id=o.id AND x.rater_id=$1 AND x.kind='family') AS "ratedFamily",
               EXISTS (SELECT 1 FROM jdatna.ratings x WHERE x.order_id=o.id AND x.rater_id=$1 AND x.kind='product') AS "ratedProduct",
               EXISTS (SELECT 1 FROM jdatna.ratings x WHERE x.order_id=o.id AND x.rater_id=$1 AND x.kind='member') AS "ratedMember"
-         FROM jdatna.chat_orders co
-         JOIN jdatna.order_requests o ON o.id=co.order_id
+         FROM jdatna.order_requests o
+         LEFT JOIN jdatna.chat_orders co ON co.order_id=o.id
          JOIN jdatna.producer_profiles p ON p.id=o.producer_id
          JOIN jdatna.users u ON u.id=o.user_id
          LEFT JOIN jdatna.order_receipts r ON r.order_id=o.id AND r.user_id=$1
          LEFT JOIN jdatna.order_receipts cr ON cr.order_id=o.id AND cr.user_id=o.user_id
-        WHERE o.status='completed' AND co.cancel_requested_at IS NULL
-          AND co.completed_at > now() - ($2 || ' days')::interval
+        WHERE o.status='completed' AND co.cancel_requested_at IS NULL AND o.request_hash<>'store-review'
+          AND COALESCE(co.completed_at,o.updated_at) > now() - ($2 || ' days')::interval
           AND (o.user_id=$1 OR p.user_id=$1) AND o.user_id<>p.user_id
-        ORDER BY co.completed_at DESC LIMIT 20`,
+        ORDER BY COALESCE(co.completed_at,o.updated_at) DESC LIMIT 20`,
       [user.id, String(cfg.days), String(cfg.snooze)],
     )
   ).rows;
@@ -128,6 +129,8 @@ export async function answerReceipt(user: SessionUser, input: unknown) {
        ON CONFLICT (order_id,user_id) DO UPDATE SET confirmed_at=COALESCE(jdatna.order_receipts.confirmed_at,now())`,
       [v.orderId, user.id],
     );
+    // «تم الاستلام» يفتح التقييم للطرفين، وتُبلَّغ الأسرة فورًا لتقيّم العميل (المالك 2026-12-13).
+    await notifyFamilyReceipt(user, item).catch(() => {});
     return { ...item, confirmedAt: new Date().toISOString() };
   }
   // «لم يتم»: يبقى السؤال، ويُبلَّغ الطرف الآخر برسالة (لا أكثر من مرة كل 6 ساعات).
@@ -142,7 +145,7 @@ export async function answerReceipt(user: SessionUser, input: unknown) {
       [v.orderId, user.id, String(NOTIFY_EVERY_HOURS)],
     )
   ).rows[0]?.notify;
-  if (notify)
+  if (notify && item.conversationId)
     await sendMessage(user, item.conversationId, {
       body: await msg("receipt.msg.customerNotYet", {
         product: item.productName,
@@ -167,26 +170,26 @@ export async function remindReceipts(limit = 200, at = new Date()) {
       `SELECT o.id AS "orderId",co.conversation_id AS "conversationId",o.snapshot->>'productName' AS product,
               x.uid AS "userId",x.side,r.confirmed_at AS "confirmedAt",
               CASE WHEN x.side='customer' THEN COALESCE(p.trade_name,p.name) ELSE COALESCE(NULLIF(o.customer_name,''),u.name) END AS other
-         FROM jdatna.chat_orders co
-         JOIN jdatna.order_requests o ON o.id=co.order_id
+         FROM jdatna.order_requests o
+         LEFT JOIN jdatna.chat_orders co ON co.order_id=o.id
          JOIN jdatna.producer_profiles p ON p.id=o.producer_id
          JOIN jdatna.users u ON u.id=o.user_id
          CROSS JOIN LATERAL (VALUES (o.user_id,'customer'),(p.user_id,'family')) AS x(uid,side)
          LEFT JOIN jdatna.order_receipts r ON r.order_id=o.id AND r.user_id=x.uid
          LEFT JOIN jdatna.order_receipts cr ON cr.order_id=o.id AND cr.user_id=o.user_id
-        WHERE o.status='completed' AND co.cancel_requested_at IS NULL AND o.user_id<>p.user_id
+        WHERE o.status='completed' AND co.cancel_requested_at IS NULL AND o.user_id<>p.user_id AND o.request_hash<>'store-review'
           AND (x.side='customer' OR cr.confirmed_at IS NOT NULL)
-          AND co.completed_at > now() - ($2 || ' days')::interval
-          AND GREATEST(co.completed_at,COALESCE(cr.confirmed_at,'-infinity'),COALESCE(r.reminded_at,'-infinity'),COALESCE(r.not_yet_at,'-infinity'))
+          AND COALESCE(co.completed_at,o.updated_at) > now() - ($2 || ' days')::interval
+          AND GREATEST(COALESCE(co.completed_at,o.updated_at),COALESCE(cr.confirmed_at,'-infinity'),COALESCE(r.reminded_at,'-infinity'),COALESCE(r.not_yet_at,'-infinity'))
               < now() - $3::interval
           AND NOT (cr.confirmed_at IS NOT NULL AND EXISTS (
                 SELECT 1 FROM jdatna.ratings g WHERE g.order_id=o.id AND g.rater_id=x.uid))
-        ORDER BY co.completed_at LIMIT $1`,
+        ORDER BY COALESCE(co.completed_at,o.updated_at) LIMIT $1`,
       [limit, String(cfg.days), day(cfg.snooze)],
     )
   ).rows as {
     orderId: string;
-    conversationId: string;
+    conversationId: string | null;
     product: string;
     userId: string;
     side: "customer" | "family";
@@ -207,9 +210,36 @@ export async function remindReceipts(limit = 200, at = new Date()) {
     await notifyUser(d.userId, {
       title: await msg(`receipt.remind.${key}Title`, vars),
       body: await msg(`receipt.remind.${key}Body`, vars),
-      url: `/messages?c=${d.conversationId}&receipt=${d.orderId}`,
+      url: d.conversationId
+        ? `/messages?c=${d.conversationId}&receipt=${d.orderId}`
+        : `/orders?receipt=${d.orderId}`,
       tag: `receipt-${d.orderId}`,
     }).catch(() => {});
   }
   return due.length;
+}
+
+/** إبلاغ الأسرة بتأكيد العميل للاستلام، ودعوتها لتقييمه. */
+async function notifyFamilyReceipt(user: SessionUser, item: PendingReceipt) {
+  const family = (
+    await db().query(
+      "SELECT p.user_id AS uid FROM jdatna.order_requests o JOIN jdatna.producer_profiles p ON p.id=o.producer_id WHERE o.id=$1",
+      [item.orderId],
+    )
+  ).rows[0]?.uid as string | undefined;
+  if (!family) return;
+  const vars = { product: item.productName, other: user.name || "العميل" };
+  const { notifyUser } = await import("./push");
+  await notifyUser(family, {
+    title: await msg("receipt.confirmed.title", vars),
+    body: await msg("receipt.confirmed.body", vars),
+    url: item.conversationId
+      ? `/messages?c=${item.conversationId}&receipt=${item.orderId}`
+      : `/orders?receipt=${item.orderId}`,
+    tag: `receipt-${item.orderId}`,
+  });
+  if (item.conversationId)
+    await sendMessage(user, item.conversationId, {
+      body: await msg("receipt.msg.customerConfirmed", vars),
+    });
 }

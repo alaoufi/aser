@@ -4695,3 +4695,10 @@ section.home-producers {
     padding-top: 8px;
   }
 }
+
+/* التقييم بلا طلب (طلب المالك 2026-12-13). */
+.rating-open-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
