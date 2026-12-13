@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTx } from "@/components/site-texts";
 import s from "./account.module.css";
 
@@ -47,6 +47,7 @@ export function DateParts({
   onChange,
   fromYear,
   toYear,
+  min,
 }: {
   name?: string;
   label: string;
@@ -55,6 +56,8 @@ export function DateParts({
   onChange?: (value: string) => void;
   fromYear: number;
   toYear: number;
+  /** أقل تاريخ مقبول YYYY-MM-DD: ما قبله يمنع الإرسال برسالة (تاريخ بداية الطلب، 2026-12-13). */
+  min?: string;
 }) {
   const { tx } = useTx();
   const [initY, initM, initD] = (defaultValue ?? "").slice(0, 10).split("-");
@@ -63,6 +66,12 @@ export function DateParts({
   const [year, setYear] = useState(initY ?? "");
   const value = joinDateParts(day, month, year);
   const partial = Boolean(day || month || year) && !value;
+  const early = Boolean(min && value && value < min);
+  const daySelect = useRef<HTMLSelectElement>(null);
+  // تاريخ قبل المسموح: يمنع المتصفح الإرسال ويعرض السبب.
+  useEffect(() => {
+    daySelect.current?.setCustomValidity(early ? tx("date.tooEarly") : "");
+  }, [early, tx]);
   useEffect(() => {
     onChange?.(value);
   }, [value]);
@@ -78,6 +87,7 @@ export function DateParts({
       <legend>{label}</legend>
       <div>
         <select
+          ref={daySelect}
           aria-label={tx("date.day")}
           value={day}
           required={required}
@@ -124,6 +134,7 @@ export function DateParts({
       {partial && day && month && year && (
         <small role="alert">{tx("date.invalid")}</small>
       )}
+      {early && <small role="alert">{tx("date.tooEarly")}</small>}
     </fieldset>
   );
 }

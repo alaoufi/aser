@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { pickDate } from "./date-parts";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 
@@ -110,9 +111,11 @@ test.describe("delivery coverage on the product page", () => {
 
     const form = page.getByRole("region", { name: "طلب المنتج" });
     await form.getByLabel("الاسم", { exact: true }).fill("طالب اختبار");
-    await form
-      .getByLabel("تاريخ البداية", { exact: true })
-      .fill(new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10));
+    await pickDate(
+      form,
+      "تاريخ البداية",
+      new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10),
+    );
     await form
       .getByRole("combobox", { name: "الوجبة", exact: true })
       .selectOption("lunch");

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { pickDate } from "./date-parts";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 
@@ -92,7 +93,7 @@ test.describe("requests on a real isolated catalog product", () => {
     await expect(form.getByLabel("الجوال", { exact: true })).toHaveValue(
       "+966500000001",
     );
-    await form.getByLabel("تاريخ البداية", { exact: true }).fill(dateAfter(2));
+    await pickDate(form, "تاريخ البداية", dateAfter(2));
     return form;
   }
   test("a visitor writes the order first, then registers in place and sends it without losing it", async ({
@@ -140,7 +141,7 @@ test.describe("requests on a real isolated catalog product", () => {
     // الزائر يرى نموذج الطلب كاملًا (بلا خانة الجوال؛ يكتبه في التسجيل).
     await form.getByLabel("الاسم", { exact: true }).fill("زائر سجّل");
     await expect(form.getByLabel("الجوال", { exact: true })).toHaveCount(0);
-    await form.getByLabel("تاريخ البداية", { exact: true }).fill(dateAfter(2));
+    await pickDate(form, "تاريخ البداية", dateAfter(2));
     await form
       .getByRole("combobox", { name: "الوجبة", exact: true })
       .selectOption("lunch");
@@ -196,9 +197,7 @@ test.describe("requests on a real isolated catalog product", () => {
         .getByRole("combobox", { name: "طريقة تحديد المدة", exact: true })
         .selectOption(mode);
       if (mode === "endDate")
-        await form
-          .getByLabel("تاريخ النهاية (شامل)", { exact: true })
-          .fill(dateAfter(8));
+        await pickDate(form, "تاريخ النهاية (شامل)", dateAfter(8));
       await expect(form).toContainText("لا دفع أو تجديد تلقائي");
       await form
         .getByRole("button", { name: "مراجعة الطلب قبل الإرسال" })
@@ -424,9 +423,7 @@ test.describe("requests on a real isolated catalog product", () => {
     await expect(
       form.getByRole("heading", { name: "طلب " + productName }),
     ).toBeVisible();
-    await expect(form.getByLabel("تاريخ البداية", { exact: true })).toHaveValue(
-      "",
-    );
+    await expect(form.locator('input[name="startDate"]')).toHaveValue("");
     await expect(form.getByLabel("عدد الأيام", { exact: true })).toHaveValue(
       "30",
     );
