@@ -51,8 +51,8 @@ test(
     const rate = async (target: string, stars: number[]) => {
       for (const s of stars)
         await pool.query(
-          "INSERT INTO jdatna.ratings(id,kind,target_id,rater_id,rater_role,stars,comment) VALUES($1,'family',$2,$3,'member',$4,'')",
-          [randomUUID(), target, await user("customer"), s],
+          "INSERT INTO jdatna.ratings(id,kind,target_id,rater_id,rater_role,stars,comment,order_id) VALUES($1,'family',$2,$3,'member',$4,'',$5)",
+          [randomUUID(), target, await user("customer"), s, randomUUID()],
         );
     };
     try {

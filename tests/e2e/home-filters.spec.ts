@@ -97,14 +97,8 @@ test("region, city and category on the home page match the database", async ({
       await page.locator(".family-menu-toggle").click();
     const listed = (
       await page
-        .locator("#home-family-menu a")
-        .evaluateAll((o) =>
-          o.map((x) =>
-            decodeURIComponent(
-              (x.getAttribute("href") ?? "").replace("/producers/", ""),
-            ),
-          ),
-        )
+        .locator("#home-family-menu button")
+        .evaluateAll((o) => o.map((x) => x.getAttribute("data-slug") ?? ""))
     ).sort();
     expect(listed).toEqual([...local, ...shipping].sort());
   }

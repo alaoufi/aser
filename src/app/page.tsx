@@ -34,9 +34,9 @@ import {
   getCities,
   latestProducts,
   publicCategories,
-  regionalProducts,
   todayProducts,
   regionalProducers,
+  getProducerProducts,
 } from "@/server/catalog";
 import { ProductCard, ProducerCard } from "@/components/public/ui";
 import { ForYou } from "@/components/public/for-you";
@@ -78,7 +78,6 @@ export default async function Home({
     template,
     texts,
     categories,
-    products,
     producers,
     certificates,
     today,
@@ -90,8 +89,7 @@ export default async function Home({
     getSiteTexts(),
     // لا يظهر القسم إلا إن كان فيه منتج قابل للطلب في نطاق الزائر.
     publicCategories(region),
-    // منتجات المنطقة ثم ما يُشحن لكل المناطق، ثم الأسر بنفس الترتيب.
-    regionalProducts({ region, mine }, 4),
+    // الأسر: أسر المنطقة ثم من يشحن لكل المناطق.
     regionalProducers({ region, city, category: askedCategory, mine }),
     recentCertificates(),
     todayProducts({ region, mine }),
@@ -112,11 +110,16 @@ export default async function Home({
   // صور الموقع لا تُخلط بالمنتجات الحقيقية (قرار المالك 2026-11-27): تظهر وحدها فقط إن لم يكن
   // في الموقع منتج له صورة، فلا يبقى القوس فارغًا.
   if (!plates.length) plates.push(...SITE_PLATES);
-  const homeProducts = [...products.local, ...products.nationwide].slice(0, 4);
   // الأسر المنتجة هي الأساس (طلب المالك 2026-12-13): مربعات أكثر (العدد من الإدارة)، وتحتها قائمة.
   // أسر الاختيار أولًا، ثم من يشحن لكل المملكة من خارجه في مجموعة مستقلة بعنوانها، فلا تبدو
   // أسرة الرس كأنها في عسير (ملاحظة المالك 2026-12-13).
   const allProducers = [...producers.local, ...producers.nationwide];
+  // المنتجات مخفية في الرئيسية، وتظهر منتجات الأسرة حين تُختار من قائمتها (طلب المالك 2026-12-13).
+  const chosen =
+    typeof raw.family === "string"
+      ? allProducers.find((p) => p.slug === raw.family)
+      : undefined;
+  const chosenProducts = chosen ? await getProducerProducts(chosen.id) : [];
   const cardLimit = settings["home.familyCards"];
   const localCards = producers.local.slice(0, cardLimit);
   const shippingCards = producers.nationwide.slice(
@@ -260,7 +263,36 @@ export default async function Home({
             </>
           )}
           {settings["home.familyList"] && allProducers.length > 0 && (
-            <FamilyMenu families={allProducers} />
+            <FamilyMenu families={allProducers} selected={chosen?.slug} />
+          )}
+          {chosen && (
+            <div className="family-picked" id="family-products">
+              <div className="section-heading">
+                <h3>
+                  {fillText(texts["home.familyList.products"], {
+                    name: chosen.name,
+                  })}
+                </h3>
+                <Link className="text-link" href={`/producers/${chosen.slug}`}>
+                  <T k="home.familyList.page" />
+                </Link>
+              </div>
+              {chosenProducts.length ? (
+                <div className="product-grid">
+                  {chosenProducts.map((p) => (
+                    <ProductCard
+                      key={p.id}
+                      product={p}
+                      labels={productStatusLabels(texts)}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <p className="family-empty">
+                  <T k="home.familyList.noProducts" />
+                </p>
+              )}
+            </div>
           )}
         </section>
       )}
@@ -281,21 +313,8 @@ export default async function Home({
         <ForYou
           region={region}
           labels={productStatusLabels(texts)}
-          exclude={homeProducts.map((p) => p.id)}
+          exclude={chosenProducts.map((p) => p.id)}
         />
-      )}
-      {homeProducts.length > 0 && (
-        <section className="section wrap" aria-label="جديد المائدة">
-          <div className="product-grid">
-            {homeProducts.map((p) => (
-              <ProductCard
-                key={p.id}
-                product={p}
-                labels={productStatusLabels(texts)}
-              />
-            ))}
-          </div>
-        </section>
       )}
       <AdSlot placement="home_bottom" className="wrap" />
     </>

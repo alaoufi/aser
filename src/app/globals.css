@@ -4679,7 +4679,13 @@ html[data-filtering] .today-table {
   background: #fff;
   box-shadow: 0 12px 28px #2e1d1222;
 }
-.family-menu .family-menu-list a {
+.family-menu .family-menu-list button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
   text-decoration: none;
   display: flex;
   align-items: baseline;
@@ -4694,8 +4700,9 @@ html[data-filtering] .today-table {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.family-menu-list a:hover,
-.family-menu-list a:focus-visible {
+.family-menu-list button:hover,
+.family-menu-list button:focus-visible,
+.family-menu-list button[aria-current] {
   background: #f6ecdc;
 }
 .family-menu .family-menu-list strong {
@@ -4756,4 +4763,13 @@ section.home-producers {
   margin: 0;
   color: var(--muted);
   font-size: 13px;
+}
+
+/* منتجات الأسرة المختارة من القائمة (طلب المالك 2026-12-13). */
+.family-picked {
+  margin-top: 14px;
+}
+.family-picked .section-heading h3 {
+  margin: 0;
+  font-size: 18px;
 }

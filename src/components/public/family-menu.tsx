@@ -1,6 +1,6 @@
 "use client";
-import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { T, useTx } from "@/components/site-texts";
 
 type Family = {
@@ -12,12 +12,29 @@ type Family = {
 
 /**
  * قائمة الأسر المنتجة في الرئيسية (طلب المالك 2026-12-13): منسدلة، كل أسرة في سطر واحد بخط أصغر:
- * الاسم ثم المدينة والمنطقة. قائمة الجوال الأصلية تكبّر الخط وتلفّ السطر، فهذه قائمة من الموقع نفسه،
- * والاختيار رابط لصفحة الأسرة.
+ * الاسم ثم المدينة والمنطقة. قائمة الجوال الأصلية تكبّر الخط وتلفّ السطر، فهذه قائمة من الموقع نفسه.
+ * اختيار الأسرة يُظهر منتجاتها تحت القائمة في الرئيسية (?family=)، والمنتجات مخفية قبله.
  */
-export function FamilyMenu({ families }: { families: Family[] }) {
+export function FamilyMenu({
+  families,
+  selected,
+}: {
+  families: Family[];
+  selected?: string;
+}) {
   const { txb } = useTx();
+  const router = useRouter();
+  const path = usePathname();
+  const params = useSearchParams();
+  const [pending, start] = useTransition();
   const [open, setOpen] = useState(false);
+  const current = families.find((f) => f.slug === selected);
+  function pick(slug: string) {
+    setOpen(false);
+    const q = new URLSearchParams(params.toString());
+    q.set("family", slug);
+    start(() => router.replace(`${path}?${q}#family-products`));
+  }
   const box = useRef<HTMLDivElement>(null);
   // يُغلق بالضغط خارجه أو بزر Escape.
   useEffect(() => {
@@ -50,7 +67,11 @@ export function FamilyMenu({ families }: { families: Family[] }) {
         aria-labelledby="home-family-menu-title"
         onClick={() => setOpen((v) => !v)}
       >
-        <span>{txb("home.familyList.choose", { n: families.length })}</span>
+        <span>
+          {current
+            ? current.name
+            : txb("home.familyList.choose", { n: families.length })}
+        </span>
         <span aria-hidden="true">▾</span>
       </button>
       {open && (
@@ -59,13 +80,23 @@ export function FamilyMenu({ families }: { families: Family[] }) {
             .sort((a, b) => a.name.localeCompare(b.name, "ar"))
             .map((f) => (
               <li key={f.slug}>
-                <Link href={`/producers/${encodeURIComponent(f.slug)}`}>
+                <button
+                  type="button"
+                  data-slug={f.slug}
+                  aria-current={f.slug === selected || undefined}
+                  onClick={() => pick(f.slug)}
+                >
                   <strong>{f.name}</strong>
                   {place(f) && <small>{place(f)}</small>}
-                </Link>
+                </button>
               </li>
             ))}
         </ul>
+      )}
+      {pending && (
+        <p className="site-search-status" role="status">
+          <T k="search.updating" />
+        </p>
       )}
     </div>
   );
