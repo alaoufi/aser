@@ -83,6 +83,10 @@ test.describe("order receipt in chat", () => {
       [[customer, familyUser]],
     );
     await pool.query("DELETE FROM jdatna.order_requests WHERE id=$1", [order]);
+    // تأكيد الاستلام يكتب رسالة في المحادثة (9.18.8.2).
+    await pool.query("DELETE FROM jdatna.messages WHERE conversation_id=$1", [
+      conversation,
+    ]);
     await pool.query("DELETE FROM jdatna.conversations WHERE id=$1", [
       conversation,
     ]);

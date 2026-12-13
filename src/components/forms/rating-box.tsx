@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Stars, starPath } from "@/components/public/stars";
-import { api, useSession } from "./session";
+import { api, useSession, useSiteTexts } from "./session";
 
 type View = {
   average: number | null;
@@ -11,6 +11,9 @@ type View = {
   oath?: string;
   /** «سبق لك تقييم…» */
   rated?: string;
+  /** تقييم بلا طلب (2026-12-13): مرة لكل مقيِّم، و«editing» إن سبق فيُعدَّل. */
+  open?: boolean;
+  editing?: boolean;
 };
 
 /** ملخص التقييم، ونموذج «رأيك مهم؟» لمن تعامل فعليًا. */
@@ -28,6 +31,7 @@ export function RatingBox({
   compact?: boolean;
 }) {
   const session = useSession();
+  const { tx } = useSiteTexts();
   const [view, setView] = useState<View | null>(null);
   const [stars, setStars] = useState(0);
   const [comment, setComment] = useState("");
@@ -40,9 +44,9 @@ export function RatingBox({
     api<View>(`/api/ratings?kind=${kind}&target=${encodeURIComponent(target)}`)
       .then((v) => {
         setView(v);
-        // تعامل جديد: تقييم جديد من الصفر، لا تعديل للسابق.
-        setStars(0);
-        setComment("");
+        // تعامل جديد: تقييم جديد من الصفر. التقييم بلا طلب يُعرض بقيمه للتعديل.
+        setStars(v.editing && v.mine ? v.mine.stars : 0);
+        setComment(v.editing && v.mine ? v.mine.comment : "");
       })
       .catch(() => setView(null));
   }, [kind, target, session.ready, session.user?.id]);
@@ -68,17 +72,19 @@ export function RatingBox({
           body: JSON.stringify({ kind, target, stars, comment, oath: true }),
         },
       );
-      // بعد الحفظ يختفي النموذج: تقييم واحد لكل تعامل.
+      // بعد الحفظ يختفي نموذج تقييم الطلب (واحد لكل تعامل)، ويبقى التقييم بلا طلب قابلًا للتعديل.
       setView(
         (v) =>
           v && {
             ...v,
             ...summary,
             mine: { stars, comment },
-            canRate: false,
+            canRate: Boolean(v.open),
+            editing: Boolean(v.open),
             rated: undefined,
           },
       );
+      setSworn(false);
       setMessage("شكرًا، تم حفظ تقييمك.");
     } catch (err) {
       setError((err as Error).message);
@@ -95,7 +101,7 @@ export function RatingBox({
         {!compact && <h3>{title}</h3>}
         <Stars value={view.average} count={view.count} />
       </div>
-      {message && !view.canRate && <p className="rating-ok">{message}</p>}
+      {message && <p className="rating-ok">{message}</p>}
       {view.rated && !message && (
         <p className="rating-done" role="status">
           ✓ {view.rated}
@@ -104,6 +110,11 @@ export function RatingBox({
       )}
       {view.canRate && (
         <form onSubmit={submit} className="rating-form">
+          {view.open && (
+            <p className="rating-open-hint">
+              {view.editing ? tx("rating.editHint") : tx("rating.openHint")}
+            </p>
+          )}
           <fieldset>
             <legend>{prompt}</legend>
             <div className="star-input">
@@ -155,9 +166,13 @@ export function RatingBox({
             <span>{view.oath}</span>
           </label>
           <button className="button small" disabled={busy || !sworn}>
-            {busy ? "جارٍ الحفظ…" : "إرسال التقييم"}
+            {busy
+              ? "جارٍ الحفظ…"
+              : view.editing
+                ? tx("rating.edit")
+                : "إرسال التقييم"}
           </button>
-          {view.mine && (
+          {view.mine && !view.open && (
             <small className="rating-new-deal">
               تقييم لتعاملك الجديد؛ تقييمك السابق محفوظ.
             </small>

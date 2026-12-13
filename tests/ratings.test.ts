@@ -5,7 +5,7 @@ import { db } from "../src/server/db";
 import { rate, ratingView, ratingSummary } from "../src/server/ratings";
 
 test(
-  "isolated ratings: only delivered orders rate, once per deal (a new deal rates again), admin once, member ratings stay private",
+  "isolated ratings: delivered orders rate products and members once per deal, families any time, member ratings stay private",
   { skip: process.env.JDATNA_TEST_DB !== "true" },
   async () => {
     const pool = db();
@@ -57,18 +57,10 @@ test(
           "INSERT INTO jdatna.order_requests(id,request_key,request_hash,user_id,producer_id,product_id,snapshot,customer_name,phone,quantity,meal,start_date,end_date,status) VALUES($1,$2,'h',$3,$4,$5,'{}','عميل','+966500000000',1,'lunch',current_date+1,current_date+1,$6)",
           [randomUUID(), randomUUID(), buyer.id, familyId, productId, status],
         );
-      // طلب مرفوض لا يُعدّ تعاملًا.
+      // طلب مرفوض أو لم يُسلَّم لا يُعدّ تعاملًا: المنتج والعميل لا يُقيَّمان به. أما الأسرة فتُقيَّم
+      // في أي وقت مع القسم (المالك 2026-12-13)، تقييمًا واحدًا بلا طلب يُعدَّل (في ratings-open.test.ts).
       await order("declined");
-      await assert.rejects(
-        rate(buyer, { kind: "family", target: familyId, stars: 5, oath: true }),
-        { status: 403 },
-      );
-      // طلب لم يُسلَّم بعد (مقبول أو قيد التحضير) لا يكفي للتقييم، والأسرة ترى تقييم العميل لتقرر.
       await order("accepted");
-      await assert.rejects(
-        rate(buyer, { kind: "family", target: familyId, stars: 5, oath: true }),
-        { status: 403 },
-      );
       await assert.rejects(
         rate(buyer, {
           kind: "product",
@@ -87,8 +79,8 @@ test(
         false,
       );
       assert.equal(
-        (await ratingView(buyer, { kind: "family", target: familyId })).canRate,
-        false,
+        (await ratingView(buyer, { kind: "family", target: familyId })).open,
+        true,
       );
       await order("completed");
       // لا يُقبل التقييم دون الموافقة على القسم، ويصل نص القسم لمن يحق له التقييم.
@@ -108,23 +100,19 @@ test(
           "",
         /أقسم بالله العلي العظيم/,
       );
-      // العضو المتعامل يقيّم الأسرة مرة واحدة لهذا التعامل؛ الثانية «سبق لك تقييم هذه الأسرة».
+      // العضو المتعامل يقيّم الأسرة مرة لهذا التعامل؛ بعده يبقى التقييم بلا طلب (لم يُرسَل هنا).
       await rate(buyer, {
         kind: "family",
         target: familyId,
         stars: 3,
         oath: true,
       });
-      await assert.rejects(
-        rate(buyer, { kind: "family", target: familyId, stars: 5, oath: true }),
-        { status: 409, message: "سبق لك تقييم هذه الأسرة" },
-      );
       const once = await ratingView(buyer, {
         kind: "family",
         target: familyId,
       });
-      assert.equal(once.canRate, false, "لا زر تقييم بعد تقييم التعامل");
-      assert.equal(once.rated, "سبق لك تقييم هذه الأسرة");
+      assert.equal(once.open, true, "بعد تقييم التعامل: التقييم بلا طلب");
+      assert.equal(once.editing, false);
       assert.deepEqual(once.mine, { stars: 3, comment: "" });
       // تعامل جديد (طلب مكتمل آخر) يتيح تقييمًا جديدًا، فقد تتغير الجودة.
       await order("completed");
@@ -133,7 +121,7 @@ test(
         target: familyId,
       });
       assert.equal(again.canRate, true);
-      assert.equal(again.rated, undefined);
+      assert.equal(again.open, undefined, "تقييم للطلب الجديد لا بلا طلب");
       await rate(buyer, {
         kind: "family",
         target: familyId,
@@ -154,11 +142,14 @@ test(
         stars: 4,
         oath: true,
       });
-      // الإدارة تقيّم مرة واحدة.
-      await assert.rejects(
-        rate(admin, { kind: "family", target: familyId, stars: 5, oath: true }),
-        { status: 409 },
-      );
+      // الإدارة تقيّم مرة واحدة بلا طلب، والمرة الثانية تعدّل تقييمها لا تضيف صوتًا.
+      await rate(admin, {
+        kind: "family",
+        target: familyId,
+        stars: 4,
+        comment: "معدّل",
+        oath: true,
+      });
       await assert.rejects(
         rate(owner, { kind: "family", target: familyId, stars: 5, oath: true }),
         { status: 403 },
@@ -185,8 +176,8 @@ test(
         target: familyId,
       });
       assert.deepEqual(mine.mine, { stars: 5, comment: "أكل لذيذ" });
-      assert.equal(mine.canRate, false);
-      assert.equal(mine.rated, "سبق لك تقييم هذه الأسرة");
+      assert.equal(mine.canRate, true);
+      assert.equal(mine.open, true);
       assert.equal(
         (await ratingView(null, { kind: "product", target: productId }))
           .canRate,
