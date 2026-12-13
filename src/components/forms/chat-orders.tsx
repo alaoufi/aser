@@ -2,8 +2,16 @@
 import { useEffect, useState } from "react";
 import { api, useSiteTexts } from "./session";
 import { RatingBox } from "./rating-box";
+import {
+  LocationPicker,
+  locationLabel,
+  mapsLink,
+  useMyLocation,
+  type SavedLocation,
+} from "@/components/maps/my-location";
 import o from "./chat-orders.module.css";
 import {
+  CHAT_SENT_EVENT,
   RECEIPT_DONE_EVENT,
   RECEIPT_EVENT,
 } from "@/components/public/order-receipt-event";
@@ -74,6 +82,10 @@ export function ChatOrders({
   const [now, setNow] = useState(() => Date.now());
   const [receiptTick, setReceiptTick] = useState(0);
   const [rating, setRating] = useState(false);
+  const [placing, setPlacing] = useState(false);
+  const [placeNote, setPlaceNote] = useState("");
+  const customer = data?.side === "customer";
+  const mine = useMyLocation(customer);
   const url = `/api/conversations/${encodeURIComponent(conversationId)}/orders`;
   // biome-ignore lint/correctness/useExhaustiveDependencies: refreshKey يعيد الجلب عند كل رسالة جديدة
   useEffect(() => {
@@ -129,6 +141,26 @@ export function ChatOrders({
     : producer
       ? tx("chatOrder.guideFamily", { button: tx("chatOrder.button") })
       : "";
+
+  // موقع التوصيل من المحادثة (2026-12-13): يُرسل المحفوظ، أو يُحدد ويُحفظ ثم يُرسل.
+  async function sendPlace(l: SavedLocation) {
+    setPlaceNote("");
+    try {
+      await api(`/api/conversations/${encodeURIComponent(conversationId)}`, {
+        method: "POST",
+        body: JSON.stringify({
+          body: tx("myloc.message", {
+            place: locationLabel(l),
+            link: mapsLink(l),
+          }),
+        }),
+      });
+      window.dispatchEvent(new Event(CHAT_SENT_EVENT));
+      setPlacing(false);
+    } catch (e) {
+      setPlaceNote((e as Error).message);
+    }
+  }
 
   async function post(body: Record<string, unknown>) {
     setBusy(true);
@@ -244,6 +276,47 @@ export function ChatOrders({
             </li>
           ))}
         </ul>
+      )}
+      {customer && mine.ready && (
+        <div className={o.rate}>
+          <button
+            type="button"
+            className={o.secondary}
+            aria-expanded={placing}
+            onClick={() =>
+              mine.location && !placing
+                ? sendPlace(mine.location)
+                : setPlacing((v) => !v)
+            }
+          >
+            {tx("myloc.send")}
+          </button>
+          {mine.location && !placing && (
+            <button
+              type="button"
+              className={o.linkish}
+              onClick={() => setPlacing(true)}
+            >
+              {tx("myloc.change")}
+            </button>
+          )}
+          {placing && (
+            <LocationPicker
+              cities={mine.cities}
+              initial={mine.location}
+              onSaved={(l) => {
+                mine.setLocation(l);
+                sendPlace(l);
+              }}
+              onCancel={() => setPlacing(false)}
+            />
+          )}
+          {placeNote && (
+            <p className={o.error} role="alert">
+              {placeNote}
+            </p>
+          )}
+        </div>
       )}
       {data.rate && (
         <div className={o.rate}>

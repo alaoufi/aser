@@ -167,3 +167,14 @@
 .rate > section {
   justify-self: stretch;
 }
+
+.linkish {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--olive, #4f5d36);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
