@@ -73,6 +73,13 @@ export const SETTINGS = {
     help: "جدول تحت المربعات: اسم الأسرة ومنتجاتها والمنطقة والمدينة.",
     default: true,
   },
+  "home.forYou": {
+    tab: "home",
+    type: "bool",
+    label: "«مقترح لك»",
+    help: "اقتراحات للعضو حسب طلباته وتقييماته وما تصفحه.",
+    default: true,
+  },
   "order.cancelMinutes": {
     tab: "orders",
     type: "int",
