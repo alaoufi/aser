@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { FolderTabs } from "./folder-tabs";
+import { MyLocationCard } from "@/components/maps/my-location";
 import { TypedConfirm } from "./typed-confirm";
 import { useTx } from "@/components/site-texts";
 import { AccountShell, Guard, Message, api, s, useSession } from "./shared";
@@ -222,6 +223,12 @@ export function MyAccount() {
                   حفظ الاسم
                 </button>
               </form>
+            )}
+            {/* موقع التوصيل المحفوظ (2026-12-13). */}
+            {tab === "profile" && (
+              <div className={s.card}>
+                <MyLocationCard />
+              </div>
             )}
             {tab === "profile" &&
               me.role !== "courier" &&

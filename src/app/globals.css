@@ -4773,3 +4773,59 @@ section.home-producers {
   margin: 0;
   font-size: 18px;
 }
+
+/* موقع العميل المحفوظ واختياره (طلب المالك 2026-12-13). */
+.my-location-picker {
+  display: grid;
+  gap: 10px;
+}
+.my-location-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.my-location-fields label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.my-location-fields select,
+.my-location-fields input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+}
+@media (max-width: 600px) {
+  .my-location-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .my-location-fields label:last-child {
+    grid-column: 1 / -1;
+  }
+}
+.my-location-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.my-location-line .text-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.my-location-card h2 {
+  margin-top: 0;
+}
