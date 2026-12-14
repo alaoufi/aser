@@ -227,7 +227,7 @@ test.describe("requests on a real isolated catalog product", () => {
     }
     expect(sent).toHaveLength(3);
   });
-  test("customer picks delivery among the family's methods and sends a location", async ({
+  test("customer picks delivery among the family's methods and confirms the saved location", async ({
     page,
   }) => {
     await session(page, true);
@@ -244,6 +244,25 @@ test.describe("requests on a real isolated catalog product", () => {
           json: { id: receiptId, status: "pending" },
         });
       });
+      await page.route("**/api/me/location", (r) =>
+        r.fulfill({
+          json: {
+            location: {
+              cityId: "unaizah",
+              cityName: "عنيزة",
+              regionId: "qassim",
+              regionName: "منطقة القصيم",
+              district: "الريان",
+              lat: 26.084,
+              lng: 43.993,
+            },
+            cities: [],
+          },
+        }),
+      );
+      await page.route("**/api/conversations**", (r) =>
+        r.fulfill({ status: 201, json: { id: "c-orders" } }),
+      );
       await page.goto(`/products/${productId}`);
       const form = await fillGuest(page);
       await form
@@ -256,28 +275,27 @@ test.describe("requests on a real isolated catalog product", () => {
       await pickup.check();
       await expect(form).toContainText("يظهر لك موقع التسليم في «طلباتي»");
       await delivery.check();
-      const where = form.getByLabel("موقع التوصيل", { exact: true });
-      await expect(where).toHaveAttribute("required", "");
-      await where.fill("عنيزة، حي الريان، بجوار المسجد");
-      await expect(
-        form.getByRole("link", { name: "معاينة في الخرائط" }),
-      ).toHaveAttribute(
-        "href",
-        /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/,
+      // العضو يؤكد موقعه المحفوظ (قرار المالك 2026-12-14)؛ التأكيد إلزامي قبل المراجعة.
+      const confirm = form.getByRole("checkbox", {
+        name: "نعم، هذا موقع التوصيل",
+      });
+      await expect(confirm).toHaveAttribute("required", "");
+      await expect(form).toContainText(
+        "يصل طلبك إلى موقعك المحفوظ: الريان، عنيزة، القصيم",
       );
+      await confirm.check();
       await form
         .getByRole("button", { name: "مراجعة الطلب قبل الإرسال" })
         .click();
-      await expect(form).toContainText(
-        "توصيل — إلى: عنيزة، حي الريان، بجوار المسجد",
-      );
+      await expect(form).toContainText("توصيل — إلى: الريان، عنيزة، القصيم");
       await form.getByRole("button", { name: "تأكيد وإرسال الطلب" }).click();
       await expect(form.getByRole("status")).toContainText(
         "تم إرسال طلبك للأسرة المنتجة",
       );
       expect(sent.at(-1)).toMatchObject({
         fulfillment: "delivery",
-        deliveryLocation: "عنيزة، حي الريان، بجوار المسجد",
+        deliveryLocation:
+          "الريان، عنيزة، القصيم — https://maps.google.com/?q=26.084000,43.993000",
       });
     } finally {
       await pool!.query(

@@ -280,7 +280,7 @@ const LATER_KEY = "jdatna.myloc.later";
 const NO_PROMPT = /^\/(login|register|me|admin|dashboard|staff|courier)(\/|$)/;
 
 /**
- * أول ما يدخل العميل يُطلب منه موقع التوصيل (قرار المالك 2026-12-14): نافذة فيها اختيار المنطقة
+ * أول ما يدخل العميل يُطلب منه موقع التوصيل (قرار المالك 2026-12-14): شريط أعلى الصفحة فيه اختيار المنطقة
  * والمدينة والحي والنقطة، وتُحفظ في حسابه فيُعدَّل من «معلوماتي» في أي وقت. «لاحقًا» يخفيها
  * حتى الزيارة القادمة. لا تظهر لحساب الأسرة ولا لمن حفظ موقعه.
  */
@@ -303,6 +303,7 @@ export function LocationPrompt() {
     !isFamilyAccount(user) &&
     !NO_PROMPT.test(path ?? "");
   const mine = useMyLocation(wanted);
+  const [open, setOpen] = useState(false);
   if (!wanted || !mine.loaded || mine.location) return null;
   const close = () => {
     try {
@@ -310,16 +311,15 @@ export function LocationPrompt() {
     } catch {}
     setLater(true);
   };
+  // شريط أعلى الصفحة لا يحجبها، ويُفتح فيه الاختيار عند «حدد الآن».
   return (
-    <div className="location-prompt">
-      <div
-        className="location-prompt-box"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="location-prompt-title"
-      >
-        <h2 id="location-prompt-title">{tx("myloc.promptTitle")}</h2>
-        <p className="muted">{tx("myloc.intro")}</p>
+    <section
+      className="location-prompt wrap"
+      aria-labelledby="location-prompt-title"
+    >
+      <h2 id="location-prompt-title">{tx("myloc.promptTitle")}</h2>
+      <p className="muted">{tx("myloc.intro")}</p>
+      {open ? (
         <LocationPicker
           cities={mine.cities}
           initial={null}
@@ -327,7 +327,20 @@ export function LocationPrompt() {
           onCancel={close}
           cancelLabel={txb("myloc.later")}
         />
-      </div>
-    </div>
+      ) : (
+        <div className="map-tools">
+          <button
+            type="button"
+            className="button"
+            onClick={() => setOpen(true)}
+          >
+            {txb("myloc.promptOpen")}
+          </button>
+          <button type="button" className="button secondary" onClick={close}>
+            {txb("myloc.later")}
+          </button>
+        </div>
+      )}
+    </section>
   );
 }

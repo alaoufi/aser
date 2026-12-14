@@ -103,7 +103,9 @@ test.describe("saved delivery location on the product page", () => {
     await expect(
       box.getByRole("link", { name: "تغيير موقعي" }),
     ).toHaveAttribute("href", "/me#my-location");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(
+      page.getByRole("region", { name: "📍 حدد موقع التوصيل" }),
+    ).toHaveCount(0);
   });
 
   test("a guest sees no map, only an invitation to sign in", async ({
@@ -141,8 +143,9 @@ test.describe("saved delivery location on the product page", () => {
     const box = page.getByRole("region", { name: "هل توصل الأسرة لموقعك؟" });
     await expect(box.getByRole("link", { name: "حدد موقعي" })).toBeVisible();
     await expect(box.locator(".leaflet-container")).toHaveCount(0);
-    const prompt = page.getByRole("dialog", { name: "📍 حدد موقع التوصيل" });
+    const prompt = page.getByRole("region", { name: "📍 حدد موقع التوصيل" });
     await expect(prompt).toBeVisible();
+    await prompt.getByRole("button", { name: "حدد الآن" }).click();
     await prompt
       .getByRole("combobox", { name: "المنطقة" })
       .selectOption("riyadh");
@@ -172,7 +175,7 @@ test.describe("saved delivery location on the product page", () => {
       r.fulfill({ json: { location: null, cities: [city] } }),
     );
     await page.goto(`/products/${productId}`);
-    const prompt = page.getByRole("dialog", { name: "📍 حدد موقع التوصيل" });
+    const prompt = page.getByRole("region", { name: "📍 حدد موقع التوصيل" });
     await prompt.getByRole("button", { name: "لاحقًا" }).click();
     await expect(prompt).toHaveCount(0);
     await page.reload();

@@ -357,14 +357,18 @@ export default async function RootLayout({
               }}
             />
           </SiteOnly>
-          <main id="main">{children}</main>
+          <main id="main">
+            <SiteOnly>
+              <LocationPrompt />
+            </SiteOnly>
+            {children}
+          </main>
           <BottomNav guest={guest} />
           <NavProgress />
           <SaveToast />
           <SiteOnly>
             <FamilyWelcome texts={texts} />
             <OrderReceipt />
-            <LocationPrompt />
             <OrderAlert />
             <PushChime />
             <MessageAlert />
