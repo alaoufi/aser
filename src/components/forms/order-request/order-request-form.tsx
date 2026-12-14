@@ -1,5 +1,11 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  locationLabel,
+  mapsLink,
+  type SavedLocation,
+} from "@/components/maps/my-location";
+import { useTx } from "@/components/site-texts";
 import { Message, api, s, useSession } from "../shared";
 import {
   buildOrder,
@@ -79,6 +85,7 @@ export function OrderRequestForm({
   contactWhatsapp?: string;
 }) {
   const session = useSession();
+  const { txb } = useTx();
   const minStart = minStartDate(notCookingToday);
   const [mode, setMode] = useState<PeriodMode>("days");
   const options = fulfillmentOptions ?? initialDraft?.fulfillmentOptions;
@@ -112,6 +119,11 @@ export function OrderRequestForm({
     if (review) setSent(review.summary);
   }, [review]);
   const attempt = useRef<{ payload: string; key: string } | null>(null);
+  // موقع العضو المؤكد في الطلب: يُرسل للأسرة في المحادثة بعد إرسال الطلب.
+  const place = useRef<SavedLocation | null>(null);
+  const onLocation = useCallback((l: SavedLocation | null) => {
+    place.current = l;
+  }, []);
   // الخطوة 1: مراجعة الطلب قبل الإرسال.
   function prepare(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -153,12 +165,33 @@ export function OrderRequestForm({
         }),
       });
       setReceipt(result.id);
+      if (review.payload.fulfillment === "delivery" && place.current)
+        sendPlaceToChat(place.current);
       setReview(null);
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
     }
+  }
+  /** الموقع المؤكد في محادثة الأسرة (قرار المالك 2026-12-14)؛ تعذّره لا يوقف الطلب. */
+  async function sendPlaceToChat(l: SavedLocation) {
+    if (!producerSlug) return;
+    try {
+      const c = await api<{ id: string }>("/api/conversations", {
+        method: "POST",
+        body: JSON.stringify({ producer: producerSlug }),
+      });
+      await api(`/api/conversations/${encodeURIComponent(c.id)}`, {
+        method: "POST",
+        body: JSON.stringify({
+          body: txb("myloc.message", {
+            place: locationLabel(l),
+            link: mapsLink(l),
+          }),
+        }),
+      });
+    } catch {}
   }
   const summaryOf = (x: Summary) => (
     <OrderSummary
@@ -322,6 +355,8 @@ export function OrderRequestForm({
               />
             </div>
             <FulfillmentFields
+              member={Boolean(session.user)}
+              onLocation={onLocation}
               offered={offered}
               method={method}
               onMethod={setMethod}

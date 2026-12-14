@@ -2,6 +2,8 @@
 import { useTx } from "@/components/site-texts";
 import { ChatButton } from "../chat";
 import { LocationInput } from "../location-share";
+import type { SavedLocation } from "@/components/maps/my-location";
+import { SavedDeliveryLocation } from "./delivery-location";
 import { s } from "../shared";
 import { DateParts } from "../date-parts";
 import type { Method, PeriodMode } from "./order-logic";
@@ -80,7 +82,11 @@ export function FulfillmentFields({
   coverage,
   deliveryAreas,
   defaultLocation,
+  member = false,
+  onLocation,
 }: {
+  member?: boolean;
+  onLocation?: (location: SavedLocation | null) => void;
   offered: Method[];
   method: string;
   onMethod: (m: Method) => void;
@@ -141,7 +147,13 @@ export function FulfillmentFields({
           </small>
         </label>
       )}
-      {method === "delivery" && (
+      {method === "delivery" && member && onLocation && (
+        <SavedDeliveryLocation
+          onCoords={coverage.onCoords}
+          onLocation={onLocation}
+        />
+      )}
+      {method === "delivery" && !(member && onLocation) && (
         <LocationInput
           name="deliveryLocation"
           label="موقع التوصيل"

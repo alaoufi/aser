@@ -4829,3 +4829,44 @@ section.home-producers {
 .my-location-card h2 {
   margin-top: 0;
 }
+/* شريط أول دخول لتحديد موقع التوصيل (طلب المالك 2026-12-14): أعلى الصفحة، لا يحجبها. */
+.location-prompt {
+  margin-block: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.location-prompt h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+.location-prompt p {
+  margin: 0 0 8px;
+}
+
+/* موقع التوصيل في الطلب: تأكيد المحفوظ أو تعديله (طلب المالك 2026-12-14). */
+.order-location {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.order-location-confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 600;
+}
+.order-location-confirm input {
+  width: 22px;
+  height: 22px;
+}
+.order-location-required {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}

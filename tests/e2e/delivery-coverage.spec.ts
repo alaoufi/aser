@@ -1,9 +1,32 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { pickDate } from "./date-parts";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 
 /** مناطق التوصيل في تفاصيل المنتج، واختيار منطقة العميل، والاعتذار خارجها (قرار المالك 2026-12-07). */
+/**
+ * موقع العميل المحفوظ (قرار المالك 2026-12-14): العضو يؤكد موقعه المحفوظ في الطلب بدل كتابته،
+ * فيُفحص نطاق الأسرة بإحداثياته.
+ */
+async function savedAt(page: Page, lat: number, lng: number) {
+  await page.route("**/api/me/location", (r) =>
+    r.fulfill({
+      json: {
+        location: {
+          cityId: "x",
+          cityName: "مدينتي",
+          regionId: "x",
+          regionName: "منطقتي",
+          district: "حيي",
+          lat,
+          lng,
+        },
+        cities: [],
+      },
+    }),
+  );
+}
+
 test.describe("delivery coverage on the product page", () => {
   test.skip(
     process.env.JDATNA_TEST_DB !== "true" || !process.env.DATABASE_URL,
@@ -90,6 +113,7 @@ test.describe("delivery coverage on the product page", () => {
         },
       }),
     );
+    await savedAt(page, 18.2164, 42.5053);
     const sent: Record<string, unknown>[] = [];
     await page.route("**/api/orders", (route) => {
       sent.push(route.request().postDataJSON());
@@ -143,9 +167,7 @@ test.describe("delivery coverage on the product page", () => {
 
     await area.selectOption("city:" + city.id);
     await expect(apology).toHaveCount(0);
-    await form
-      .getByLabel("موقع التوصيل", { exact: true })
-      .fill("حي الريان، بجوار المسجد");
+    await form.getByRole("checkbox", { name: "نعم، هذا موقع التوصيل" }).check();
     await review.click();
     await expect(form).toContainText(city.name);
     await form.getByRole("button", { name: "تأكيد وإرسال الطلب" }).click();
@@ -174,6 +196,7 @@ test.describe("delivery coverage on the product page", () => {
         },
       }),
     );
+    await savedAt(page, 18.2164, 42.5053);
     const conversation = randomUUID();
     await page.route("**/api/conversations", (route) =>
       route.request().method() === "POST"
@@ -199,7 +222,6 @@ test.describe("delivery coverage on the product page", () => {
     await page.goto(`/products/${productId}`);
     const form = page.getByRole("region", { name: "طلب المنتج" });
     await form.getByRole("combobox", { name: "منطقتك" }).selectOption("other");
-    await form.getByLabel("موقع التوصيل", { exact: true }).fill("حي العزيزية");
     await form
       .getByRole("button", { name: "بإمكانك مراسلة الأسرة لإمكانية التوصيل" })
       .click();
@@ -207,7 +229,7 @@ test.describe("delivery coverage on the product page", () => {
     expect(new URL(page.url()).searchParams.get("c")).toBe(conversation);
     // الرسالة أُرسلت للأسرة فعلًا، بموقع العميل المكتوب.
     expect(sentMessage?.body).toBe(
-      `السلام عليكم، أنا في منطقة حي العزيزية، هل يمكن توصيل طلب «${productName}»؟`,
+      `السلام عليكم، أنا في منطقة حيي، مدينتي، منطقتي — https://maps.google.com/?q=18.216400,42.505300، هل يمكن توصيل طلب «${productName}»؟`,
     );
   });
 
@@ -216,12 +238,13 @@ test.describe("delivery coverage on the product page", () => {
     ["inside", { latitude: 18.2164, longitude: 42.5053 }, true],
     ["outside", { latitude: 24.7136, longitude: 46.6753 }, false],
   ] as const)
-    test(`choosing delivery locates the customer automatically and checks the family's area (${where})`, async ({
+    test(`choosing delivery uses the saved location and checks the family's area (${where})`, async ({
       page,
       context,
     }, info) => {
       await context.grantPermissions(["geolocation"]);
       await context.setGeolocation(point);
+      await savedAt(page, point.latitude, point.longitude);
       await page.route("**/api/session", (r) =>
         r.fulfill({
           json: {
@@ -237,9 +260,8 @@ test.describe("delivery coverage on the product page", () => {
       );
       await page.goto(`/products/${productId}`);
       const form = page.getByRole("region", { name: "طلب المنتج" });
-      // الأسرة توصّل فقط: «توصيل» مختار، والموقع يُحدَّد دون ضغط زر.
-      const location = form.getByLabel("موقع التوصيل", { exact: true });
-      await expect(location).toHaveValue(
+      // الأسرة توصّل فقط: «توصيل» مختار، والموقع المحفوظ يُرسل مع الطلب ويُفحص به النطاق.
+      await expect(form.locator('input[name="deliveryLocation"]')).toHaveValue(
         new RegExp(String(point.latitude).slice(0, 5)),
       );
       if (expectInside) {

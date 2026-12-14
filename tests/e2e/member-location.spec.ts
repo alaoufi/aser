@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
+import { pickDate } from "./date-parts";
 
 /**
  * موقع العميل المحفوظ (قرار المالك 2026-12-13): صفحة المنتج تفحص التوصيل تلقائيًا به بلا خريطة،
@@ -96,19 +97,27 @@ test.describe("saved delivery location on the product page", () => {
     await expect(
       box.getByText(/ضمن منطقة التوصيل «شمال الرياض»/),
     ).toBeVisible();
-    await expect(box.locator(".leaflet-container")).toHaveCount(0);
     expect(checked).toMatchObject({ lat: 24.81, lng: 46.61 });
-    // «تغيير موقعي» يفتح الاختيار بالقيم المحفوظة.
-    await box.getByRole("button", { name: "تغيير موقعي" }).click();
-    await expect(box.getByRole("combobox", { name: "المدينة" })).toHaveValue(
-      "riyadh",
-    );
-    await expect(box.getByRole("textbox", { name: "الحي" })).toHaveValue(
-      "الملقا",
-    );
+    // لا خريطة في صفحة المنتج (قرار المالك 2026-12-14)، والتعديل من «معلوماتي».
+    await expect(page.locator(".leaflet-container")).toHaveCount(0);
+    await expect(
+      box.getByRole("link", { name: "تغيير موقعي" }),
+    ).toHaveAttribute("href", "/me#my-location");
+    await expect(
+      page.getByRole("region", { name: "📍 حدد موقع التوصيل" }),
+    ).toHaveCount(0);
   });
 
-  test("without a saved location: pick region, city, district and a point, then it is saved and checked", async ({
+  test("a guest sees no map, only an invitation to sign in", async ({
+    page,
+  }) => {
+    await page.goto(`/products/${productId}`);
+    const box = page.getByRole("region", { name: "هل توصل الأسرة لموقعك؟" });
+    await expect(box.getByRole("link", { name: "سجّل الدخول" })).toBeVisible();
+    await expect(page.locator(".leaflet-container")).toHaveCount(0);
+  });
+
+  test("first visit without a location: the prompt asks for it once and saves it", async ({
     page,
     context,
   }) => {
@@ -132,16 +141,21 @@ test.describe("saved delivery location on the product page", () => {
     );
     await page.goto(`/products/${productId}`);
     const box = page.getByRole("region", { name: "هل توصل الأسرة لموقعك؟" });
-    await expect(box.locator(".leaflet-container")).toBeVisible();
-    await box.getByRole("combobox", { name: "المنطقة" }).selectOption("riyadh");
-    await box.getByRole("combobox", { name: "المدينة" }).selectOption("riyadh");
-    await box.getByRole("textbox", { name: "الحي" }).fill("النرجس");
-    await box.getByRole("button", { name: "استخدم موقعي الحالي" }).click();
-    await box.getByRole("button", { name: "حفظ موقعي" }).click();
-    await expect(
-      box.getByText("موقعك المحفوظ: النرجس، الرياض، الرياض"),
-    ).toBeVisible();
-    await expect(box.getByText(/خارج مناطق توصيل هذه الأسرة/)).toBeVisible();
+    await expect(box.getByRole("link", { name: "حدد موقعي" })).toBeVisible();
+    await expect(box.locator(".leaflet-container")).toHaveCount(0);
+    const prompt = page.getByRole("region", { name: "📍 حدد موقع التوصيل" });
+    await expect(prompt).toBeVisible();
+    await prompt.getByRole("button", { name: "حدد الآن" }).click();
+    await prompt
+      .getByRole("combobox", { name: "المنطقة" })
+      .selectOption("riyadh");
+    await prompt
+      .getByRole("combobox", { name: "المدينة" })
+      .selectOption("riyadh");
+    await prompt.getByRole("textbox", { name: "الحي" }).fill("النرجس");
+    await prompt.getByRole("button", { name: "استخدم موقعي الحالي" }).click();
+    await prompt.getByRole("button", { name: "حفظ موقعي" }).click();
+    await expect(prompt).toHaveCount(0);
     expect(put).toEqual({
       city: "riyadh",
       district: "النرجس",
@@ -153,6 +167,100 @@ test.describe("saved delivery location on the product page", () => {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+  });
+
+  test("«later» hides the prompt for this visit", async ({ page }) => {
+    await asCustomer(page);
+    await page.route("**/api/me/location", (r) =>
+      r.fulfill({ json: { location: null, cities: [city] } }),
+    );
+    await page.goto(`/products/${productId}`);
+    const prompt = page.getByRole("region", { name: "📍 حدد موقع التوصيل" });
+    await prompt.getByRole("button", { name: "لاحقًا" }).click();
+    await expect(prompt).toHaveCount(0);
+    await page.reload();
+    await expect(
+      page.getByRole("region", { name: "هل توصل الأسرة لموقعك؟" }),
+    ).toBeVisible();
+    await expect(prompt).toHaveCount(0);
+  });
+
+  test("ordering with delivery: confirm the saved location, it goes with the order and to the chat", async ({
+    page,
+  }) => {
+    await asCustomer(page);
+    await page.route("**/api/me/location", (r) =>
+      r.fulfill({ json: { location: saved, cities: [city] } }),
+    );
+    await page.route("**/api/coverage/check", (r) =>
+      r.fulfill({ json: { covered: true, hasZones: false } }),
+    );
+    let order: Record<string, unknown> | undefined;
+    await page.route("**/api/orders", (r) => {
+      if (r.request().method() !== "POST") return r.fallback();
+      order = r.request().postDataJSON();
+      return r.fulfill({ status: 201, json: { id: randomUUID() } });
+    });
+    let chat: { body?: string } | undefined;
+    await page.route("**/api/conversations", (r) =>
+      r.request().method() === "POST"
+        ? r.fulfill({ status: 201, json: { id: "c-loc" } })
+        : r.fallback(),
+    );
+    await page.route("**/api/conversations/c-loc", (r) => {
+      chat = r.request().postDataJSON();
+      return r.fulfill({ status: 201, json: {} });
+    });
+    await page.goto(`/products/${productId}`);
+    const form = page.getByRole("region", { name: "طلب المنتج" });
+    await form.getByRole("radio", { name: "توصيل (لموقعي)" }).check();
+    const where = form.getByTestId("order-location");
+    await expect(
+      where.getByText("يصل طلبك إلى موقعك المحفوظ: الملقا، الرياض، الرياض"),
+    ).toBeVisible();
+    await expect(where.locator(".leaflet-container")).toHaveCount(0);
+    await where
+      .getByRole("checkbox", { name: "نعم، هذا موقع التوصيل" })
+      .check();
+    const start = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10);
+    await pickDate(form, "تاريخ البداية", start);
+    await form
+      .getByRole("combobox", { name: "الوجبة", exact: true })
+      .selectOption("lunch");
+    await form
+      .getByRole("button", { name: "مراجعة الطلب قبل الإرسال" })
+      .click();
+    await page.getByRole("button", { name: "تأكيد وإرسال الطلب" }).click();
+    await expect
+      .poll(() => order?.deliveryLocation ?? "")
+      .toContain("https://maps.google.com/?q=24.810000,46.610000");
+    await expect
+      .poll(() => chat?.body ?? "")
+      .toContain("الملقا، الرياض، الرياض");
+  });
+
+  test("ordering: «edit location» opens the picker, and the order waits until it is saved", async ({
+    page,
+  }) => {
+    await asCustomer(page);
+    await page.route("**/api/me/location", (r) =>
+      r.fulfill({ json: { location: saved, cities: [city] } }),
+    );
+    await page.goto(`/products/${productId}`);
+    const form = page.getByRole("region", { name: "طلب المنتج" });
+    await form.getByRole("radio", { name: "توصيل (لموقعي)" }).check();
+    const where = form.getByTestId("order-location");
+    await where.getByRole("button", { name: "تعديل الموقع" }).click();
+    await expect(where.getByRole("combobox", { name: "المدينة" })).toHaveValue(
+      "riyadh",
+    );
+    await expect(where.getByRole("textbox", { name: "الحي" })).toHaveValue(
+      "الملقا",
+    );
+    await where.getByRole("button", { name: "إلغاء" }).click();
+    await expect(
+      where.getByRole("checkbox", { name: "نعم، هذا موقع التوصيل" }),
+    ).toBeVisible();
   });
 });
 

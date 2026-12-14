@@ -1,3 +1,4 @@
+import { LocationPrompt } from "@/components/maps/my-location";
 import { MobileNavigation } from "@/components/public/mobile-navigation";
 import { CountryBackdrop } from "@/components/public/country-mark";
 import { NotificationsBell } from "@/components/public/notifications-bell";
@@ -356,7 +357,12 @@ export default async function RootLayout({
               }}
             />
           </SiteOnly>
-          <main id="main">{children}</main>
+          <main id="main">
+            <SiteOnly>
+              <LocationPrompt />
+            </SiteOnly>
+            {children}
+          </main>
           <BottomNav guest={guest} />
           <NavProgress />
           <SaveToast />
