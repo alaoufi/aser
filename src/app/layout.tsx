@@ -1,3 +1,4 @@
+import { LocationPrompt } from "@/components/maps/my-location";
 import { MobileNavigation } from "@/components/public/mobile-navigation";
 import { CountryBackdrop } from "@/components/public/country-mark";
 import { NotificationsBell } from "@/components/public/notifications-bell";
@@ -363,6 +364,7 @@ export default async function RootLayout({
           <SiteOnly>
             <FamilyWelcome texts={texts} />
             <OrderReceipt />
+            <LocationPrompt />
             <OrderAlert />
             <PushChime />
             <MessageAlert />

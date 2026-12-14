@@ -151,22 +151,46 @@ test.describe("member checks a real family's delivery zone", () => {
       await pool?.end();
     }
   });
-  test("a pin inside the zone is covered with its fee, a pin far away is not", async ({
+  test("a saved location inside the zone is covered with its fee, one far away is not", async ({
     page,
   }) => {
-    await page.route("**/tile.openstreetmap.org/**", (r) => r.abort());
+    // الفحص حقيقي بمنطقة الأسرة في القاعدة، وموقع العميل المحفوظ محاكاة (بلا خريطة في الصفحة).
+    await page.route("**/api/session", (r) =>
+      r.fulfill({
+        json: {
+          user: {
+            id: "c1",
+            name: "عميل",
+            phone: "+966500000001",
+            role: "customer",
+          },
+          registrationOpen: true,
+        },
+      }),
+    );
+    let point = { lat: 24.715, lng: 46.675 };
+    await page.route("**/api/me/location", (r) =>
+      r.fulfill({
+        json: {
+          location: {
+            cityId: "riyadh",
+            cityName: "الرياض",
+            regionId: "riyadh",
+            regionName: "منطقة الرياض",
+            district: "",
+            ...point,
+          },
+          cities: [],
+        },
+      }),
+    );
     await page.goto(`/producers/${slug}`);
     const check = page.getByRole("region", { name: "هل توصل الأسرة لموقعك؟" });
-    const map = check.getByRole("application", {
-      name: "حدد موقعك على الخريطة",
-    });
-    await map.scrollIntoViewIfNeeded();
-    await expect(map).toHaveAttribute("data-ready", "true");
-    const box = (await map.boundingBox())!;
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await expect(check).toContainText("موقعك ضمن منطقة التوصيل «وسط الرياض»");
     await expect(check).toContainText("رسوم التوصيل 10 ر.س");
-    await page.mouse.click(box.x + 6, box.y + box.height - 20);
+    await expect(page.locator(".leaflet-container")).toHaveCount(0);
+    point = { lat: 24.2, lng: 46.2 };
+    await page.reload();
     await expect(check).toContainText("موقعك خارج مناطق توصيل هذه الأسرة");
   });
 });
