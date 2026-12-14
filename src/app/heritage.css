@@ -3918,4 +3918,6 @@ article[id^="family-"]:focus {
 }
 .site-footer .footer-top > div > a:not(.footer-brand) {
   font-size: 12px;
+  /* الخط الأصغر لا يُنقص مساحة اللمس عن 24px. */
+  min-height: 24px;
 }
