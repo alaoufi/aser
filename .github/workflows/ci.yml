@@ -1,9 +1,15 @@
 name: CI
-# فحص تلقائي لكل طلب دمج ولكل دفع إلى الفرع الأساسي. يعمل على خوادم GitHub فقط؛ لا ينشر شيئًا.
+# فحص تلقائي. يعمل على خوادم GitHub فقط؛ لا ينشر شيئًا.
+# مرة واحدة لكل نسخة (قرار المالك 2026-12-14، تقليل دقائق Actions المدفوعة): الفحوص الكاملة
+# (ومنها اختبارات المتصفح) في طلب الدمج فقط. بعد الدمج على الفرع الأساسي: بناء سريع فقط، ونجاحه
+# يُطلق النشر التلقائي (deploy-production.yml) الذي يفحص الصحة ويرجع تلقائيًا عند الفشل.
+# تغييرات المستندات وحدها (docs/ و*.md) لا تشغّل الفحص. لا اختبار محذوف ولا معطّل.
 on:
   pull_request:
+    paths-ignore: ["docs/**", "**/*.md"]
   push:
     branches: [codex/jdatna-platform]
+    paths-ignore: ["docs/**", "**/*.md"]
   workflow_dispatch:
 
 permissions:
@@ -25,20 +31,29 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npm run typecheck
-      - run: npm run format:check
-      - run: npm run lint
+      - if: github.event_name != 'push'
+        run: npm run typecheck
+      - if: github.event_name != 'push'
+        run: npm run format:check
+      - if: github.event_name != 'push'
+        run: npm run lint
       - name: ملفات ومكتبات غير مستخدمة (knip)
+        if: github.event_name != 'push'
         run: npm run quality:unused
       - name: التكرار في الكود (jscpd، الحد 1%)
+        if: github.event_name != 'push'
         run: npm run quality:dup
-      - run: npm test
+      - if: github.event_name != 'push'
+        run: npm test
       - run: npm run build
       - name: ثغرات المكتبات (تقرير)
+        if: github.event_name != 'push'
         run: npm audit --omit=dev --audit-level=high || echo "::warning::npm audit وجد ثغرات عالية؛ راجع التقرير"
 
   e2e:
     name: اختبارات المتصفح
+    # في طلب الدمج فقط؛ لا تُعاد بعد الدمج.
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -64,6 +79,8 @@ jobs:
     # والصلاحيات والبيانات إلا محليًا (فحص الفلاتر 2026-11-25). قاعدة مؤقتة معزولة لكل تشغيل،
     # ومفتاح التشفير يُولَّد في التشغيل نفسه (لا أسرار في المستودع).
     name: اختبارات قاعدة البيانات والفلاتر
+    # في طلب الدمج فقط؛ لا تُعاد بعد الدمج.
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -112,6 +129,8 @@ jobs:
 
   lighthouse:
     name: السرعة وسهولة الوصول (Lighthouse)
+    # في طلب الدمج فقط؛ لا تُعاد بعد الدمج.
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -132,6 +151,8 @@ jobs:
 
   image-scan:
     name: فحص صورة Docker (Trivy)
+    # في طلب الدمج فقط؛ لا تُعاد بعد الدمج.
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

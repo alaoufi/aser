@@ -1,15 +1,19 @@
 name: CodeQL
 # فحص أمني للكود، مجاني للمستودعات العامة. النتائج في تبويب Security.
+# مرة واحدة لكل نسخة (قرار المالك 2026-12-14): في طلب الدمج فقط، والفحص الأسبوعي يغطي الفرع الأساسي.
 on:
   pull_request:
-  push:
-    branches: [codex/jdatna-platform]
+    paths-ignore: ["docs/**", "**/*.md"]
   schedule:
     - cron: "23 3 * * 1"
 
 permissions:
   contents: read
   security-events: write
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   analyze:
