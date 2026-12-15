@@ -5,7 +5,7 @@
 #   git -C /opt/jdatna/deploy-src show FETCH_HEAD:infra/backup-install.sh | bash
 # ما يفعله:
 #   1. ينسخ سكربتات النسخ من الإصدار إلى /opt/jdatna/infra (backup.sh، rotate-backups.py، backup-restore.sh،
-#      backup-manual.sh، backup-upload.sh، backup-remote-delete.sh، backup-requests.sh)، ويحفظ القديمة في
+#      backup-manual.sh، backup-upload.sh، backup-remote-delete.sh، backup-requests.sh، backup-drill.sh)، ويحفظ القديمة في
 #      /opt/jdatna/infra/.before-<وقت>. ويحدّث سكربت النشر /usr/local/sbin/jdatna-deploy (نسخة الأمان المؤقتة قبل
 #      النشر بدل نسختي قبل النشر وبعده، طلب المالك 2026-11-22).
 #   2. يركّب المؤقت اليومي 05:00 بتوقيت الرياض (jdatna-backup.timer → jdatna-backup-daily.service)
@@ -22,19 +22,19 @@ show() { git -C "$SRC" show "$REF:infra/$1"; }
 
 [[ -d "$DEST" ]] || { echo "NOT OK: $DEST not found"; exit 2; }
 for f in backup.sh rotate-backups.py backup-restore.sh backup-manual.sh backup-upload.sh backup-remote-delete.sh \
-         backup-requests.sh deploy/jdatna-deploy.sh jdatna-backup.timer jdatna-backup-daily.service jdatna-backup-requests.service jdatna-backup-requests.timer; do
+         backup-requests.sh backup-drill.sh deploy/jdatna-deploy.sh jdatna-backup.timer jdatna-backup-daily.service jdatna-backup-requests.service jdatna-backup-requests.timer; do
   show "$f" > /dev/null || { echo "NOT OK: infra/$f is not in $REF (fetch first)"; exit 2; }
 done
 
 keep="$DEST/.before-$stamp"
 mkdir -p -m 700 "$keep"
-for f in backup.sh rotate-backups.py backup-restore.sh backup-manual.sh backup-upload.sh backup-remote-delete.sh backup-requests.sh; do
+for f in backup.sh rotate-backups.py backup-restore.sh backup-manual.sh backup-upload.sh backup-remote-delete.sh backup-requests.sh backup-drill.sh; do
   [[ ! -f "$DEST/$f" ]] || cp -p "$DEST/$f" "$keep/"
   show "$f" > "$DEST/$f.new"
   chmod 700 "$DEST/$f.new"
   mv -f "$DEST/$f.new" "$DEST/$f"
 done
-bash -n "$DEST/backup.sh" "$DEST/backup-restore.sh" "$DEST/backup-requests.sh" "$DEST/backup-remote-delete.sh"
+bash -n "$DEST/backup.sh" "$DEST/backup-drill.sh" "$DEST/backup-restore.sh" "$DEST/backup-requests.sh" "$DEST/backup-remote-delete.sh"
 python3 -m py_compile "$DEST/rotate-backups.py"
 # سكربت النشر: يُفحص قبل وضعه، والقديم محفوظ بجانب السكربتات.
 deploy=/usr/local/sbin/jdatna-deploy

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# نسخة احتياطية كاملة مشفّرة لأكلات جدتنا (قاعدة البيانات، الإعدادات، الصور والمستندات).
+# نسخة احتياطية كاملة مشفّرة لأكلات جدتنا في ملف واحد (قاعدة البيانات، الإعدادات، الصور والمستندات، والكود).
 #   backup.sh daily   النسخة اليومية (05:00 بتوقيت الرياض، jdatna-backup.timer): يُحفظ آخر 10 منها.
 #   backup.sh         «خذ نسخة الآن» (jdatna-backup.service): يُحفظ آخر 5 منها.
 #   نسخة الأمان قبل النشر (طلب المالك 2026-11-22: النسخ نسخة يومية واحدة فقط): يطلبها النشر بوضع العلامة
@@ -40,6 +40,36 @@ docker exec -i jdatna-db pg_restore --list < "$stage/database.dump" >/dev/null
 docker exec jdatna-db pg_dumpall -U jdatna_admin --globals-only > "$stage/roles.sql"
 cp /opt/jdatna/infra/compose.yaml "$stage/compose.yaml"
 files=(database.dump roles.sql compose.yaml)
+# ملف واحد فيه كل شيء (طلب المالك 2026-12-15): مصدر الإصدار المنشور الآن مع البيانات، وبيان بالمحتوى
+# (MANIFEST.txt) تتحقق به تجربة الاستعادة (backup-drill.sh). تعذّر الكود لا يُفشل النسخة.
+code_dir=/opt/jdatna/deploy-src
+if [[ -f /etc/jdatna/deploy.env ]]; then
+  configured=$(sed -n 's/^REPO_DIR=//p' /etc/jdatna/deploy.env | tail -1)
+  [[ -z "$configured" ]] || code_dir=$configured
+fi
+code_bytes=0
+if git -C "$code_dir" rev-parse HEAD > "$stage/code-version.txt" 2>/dev/null \
+   && git -C "$code_dir" archive --format=tar HEAD > "$stage/code.tar" 2>/dev/null; then
+  code_bytes=$(stat -c %s "$stage/code.tar")
+  files+=(code.tar code-version.txt)
+else
+  rm -f -- "$stage/code.tar" "$stage/code-version.txt"
+  echo "Code not included in this backup (deploy source not found)"
+fi
+{
+  echo "created=$stamp"
+  echo "database_sha256=$(sha256sum "$stage/database.dump" | cut -d' ' -f1)"
+  echo "code_version=$(cat "$stage/code-version.txt" 2>/dev/null || echo none)"
+  # عدد صفوف الجداول الأساسية لتطابقها تجربة الاستعادة.
+  for t in users producer_profiles products order_requests conversations messages ratings schema_migrations; do
+    n=$(docker exec jdatna-db psql -X -At -U jdatna_admin -d jdatna -c "SELECT count(*) FROM jdatna.$t" 2>/dev/null || echo "")
+    [[ -z "$n" ]] || echo "rows.$t=$n"
+  done
+  for media in uploads object-storage; do
+    [[ ! -d "/srv/jdatna/data/$media" ]] || echo "files.$media=$(find "/srv/jdatna/data/$media" -type f | wc -l)"
+  done
+} > "$stage/MANIFEST.txt"
+files+=(MANIFEST.txt)
 if [[ -d /srv/jdatna/data/site ]]; then
   cp -a /srv/jdatna/data/site "$stage/site"
   files+=(site)
@@ -75,8 +105,8 @@ if [[ "$safety" == 1 ]]; then
   echo "Backup verified: $final (temporary pre-deploy copy)"
   exit 0
 fi
-# أحجام مكوّنات النسخة لتقرير الإدارة: البيانات (القاعدة والإعدادات) والميديا (الصور والمستندات).
-database_bytes=$(du -sb "$stage" | cut -f1)
+# أحجام مكوّنات النسخة لتقرير الإدارة: البيانات (القاعدة والإعدادات) والميديا (الصور والمستندات) والكود.
+database_bytes=$(( $(du -sb "$stage" | cut -f1) - code_bytes ))
 media_bytes=0
 for media in /srv/jdatna/data/uploads /srv/jdatna/data/object-storage; do
   [[ ! -d "$media" ]] || media_bytes=$((media_bytes + $(du -sb "$media" | cut -f1)))
@@ -88,8 +118,8 @@ if bash /opt/jdatna/infra/backup-upload.sh "$final"; then remote=true; else echo
 # سجل النسخ في القاعدة (الإدارة ← التقارير ← النسخ الاحتياطية): يضاف الجديد، وما حذفه التدوير يُعلَّم
 # «ليس على الخادم» (يبقى إن كان مرفوعًا). فشل التسجيل لا يُفشل النسخة (الجدول قد لا يوجد قبل أول نشر يحمله).
 {
-  printf "INSERT INTO jdatna.backup_runs(file,kind,size_bytes,database_bytes,media_bytes,sha256,remote) VALUES('%s','%s',%s,%s,%s,'%s',%s) ON CONFLICT(file) DO NOTHING;\n" \
-    "$(basename "$final")" "$([[ "$mode" == daily ]] && echo daily || echo full)" "$(stat -c %s "$final")" "$database_bytes" "$media_bytes" "$(cut -d' ' -f1 "$final.sha256")" "$remote"
+  printf "INSERT INTO jdatna.backup_runs(file,kind,size_bytes,database_bytes,media_bytes,code_bytes,sha256,remote) VALUES('%s','%s',%s,%s,%s,%s,'%s',%s) ON CONFLICT(file) DO NOTHING;\n" \
+    "$(basename "$final")" "$([[ "$mode" == daily ]] && echo daily || echo full)" "$(stat -c %s "$final")" "$database_bytes" "$media_bytes" "$code_bytes" "$(cut -d' ' -f1 "$final.sha256")" "$remote"
   kept=$(find /var/backups/jdatna -maxdepth 1 -name 'jdatna-*.tar.gpg' -printf "'%f'," | sed 's/,$//')
   printf "UPDATE jdatna.backup_runs SET on_server=false WHERE kind IN ('full','daily') AND file NOT IN (%s);\n" "${kept:-''}"
   printf "DELETE FROM jdatna.backup_runs WHERE NOT on_server AND NOT remote;\n"

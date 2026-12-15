@@ -184,10 +184,24 @@ test("reports group lists the security and backups reports, and the backups repo
   // النسخة اليومية: نوعها ومحتواها، وأمر استعادة جاهز للنسخ (قرار المالك: لا زر استعادة في الموقع).
   await expect(rows.first()).toContainText("يومية (5:00 فجرًا)");
   await expect(rows.first()).toContainText(
-    "قاعدة البيانات، الإعدادات، الصور والمستندات",
+    "قاعدة البيانات، الإعدادات، الصور والمستندات، والكود",
+  );
+  // الحفظ في مكان يختاره المالك (كروم)، والبصمة وأمر تجربة الاستعادة (قرار المالك 2026-12-15).
+  await expect(
+    rows.first().getByRole("button", { name: "حفظ في مكان أختاره" }),
+  ).toBeVisible();
+  await rows.first().getByText("البصمة وتجربة الاستعادة").click();
+  await expect(rows.first()).toContainText("a".repeat(64));
+  await expect(rows.first()).toContainText(
+    "bash backup-drill.sh jdatna-20261119T020000Z.tar.gpg /path/to/backup-key",
   );
   await rows.first().getByText("أمر الاستعادة").click();
-  await expect(rows.first().locator("code")).toHaveText(
+  await expect(
+    rows
+      .first()
+      .locator("details", { hasText: "أمر الاستعادة" })
+      .locator("code"),
+  ).toHaveText(
     'ssh -t root@84.247.166.216 "bash /opt/jdatna/infra/backup-restore.sh jdatna-20261119T020000Z.tar.gpg"',
   );
   await expect(rows.nth(1).getByText("أمر الاستعادة")).toHaveCount(0);
