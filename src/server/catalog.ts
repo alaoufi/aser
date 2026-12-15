@@ -1,5 +1,5 @@
 import { ratingAverageSql, ratingCountSql } from "./rating-sql";
-import { countedOrderSql } from "./activity";
+import { countedOrderSql, listedFamilySql, listedProductSql } from "./activity";
 import type { Category, City, Producer, Product, Filters } from "../lib/types";
 import { mineConditions } from "./member-scope";
 import { db, databaseConfigured } from "./db";
@@ -76,6 +76,20 @@ export async function getCities(): Promise<City[]> {
       ).rows
     : [...cities];
   return list.sort(compareCities);
+}
+/**
+ * المدن التي فيها عرض فعلي (خطة التحسين، صدق النطاق الجغرافي، 2026-12-15): مدينة أسرة ظاهرة لها منتج
+ * معروض واحد على الأقل. قوائم البحث تعرض هذه أولًا، والبقية «قريبًا».
+ */
+export async function activeCityIds(): Promise<string[]> {
+  if (!databaseConfigured()) return [];
+  return (
+    await db().query<{ id: string }>(
+      `SELECT DISTINCT p.city_id AS id FROM jdatna.producer_profiles p
+        WHERE ${listedFamilySql()} AND p.city_id IS NOT NULL
+          AND EXISTS(SELECT 1 FROM jdatna.products x WHERE x.producer_id=p.id AND ${listedProductSql()})`,
+    )
+  ).rows.map((r) => r.id);
 }
 /**
  * «مرخّصة» / «تحتاج تجديد» (قرار المالك 2026-11-29): من آخر مستند غير مرفوض للأسرة بتاريخ انتهاء.

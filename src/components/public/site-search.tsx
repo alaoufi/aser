@@ -17,9 +17,15 @@ export function SiteSearch({
   categories,
   value = {},
   tableRegion,
+  active,
 }: {
   regions: Option[];
   cities: (Option & { regionId: string })[];
+  /**
+   * المدن التي فيها عرض فعلي (صدق النطاق الجغرافي، 2026-12-15): تُعرض أولًا، والبقية تحت «قريبًا»
+   * غير قابلة للاختيار (إلا المختار الآن). بلا القائمة تُعرض كل المدن كما كانت.
+   */
+  active?: string[];
   categories: Option[];
   value?: { q?: string; region?: string; city?: string; category?: string };
   /** في الرئيسية: المنطقة تحدّث المائدة تحتها (?region=). */
@@ -52,6 +58,24 @@ export function SiteSearch({
   const regionCities = region
     ? cities.filter((c) => c.regionId === region)
     : cities;
+  const live = active ? new Set(active) : null;
+  const liveRegions = live
+    ? new Set(cities.filter((c) => live.has(c.id)).map((c) => c.regionId))
+    : null;
+  /** خيارات فيها عرض، ثم «قريبًا» معطّلة. */
+  const split = <O extends Option>(
+    list: O[],
+    on: (o: O) => boolean,
+    current: string,
+  ) => {
+    if (!live) return { now: list, soon: [] as O[] };
+    return {
+      now: list.filter((o) => on(o) || o.id === current),
+      soon: list.filter((o) => !on(o) && o.id !== current),
+    };
+  };
+  const regionOptions = split(regions, (r) => liveRegions!.has(r.id), region);
+  const cityOptions = split(regionCities, (c) => live!.has(c.id), city);
   function pickRegion(next: string) {
     setRegion(next);
     setCity("");
@@ -125,11 +149,20 @@ export function SiteSearch({
             onChange={(e) => pickRegion(e.target.value)}
           >
             <option value="">{txb("search.allRegions")}</option>
-            {regions.map((r) => (
+            {regionOptions.now.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.name.replace(/^منطقة\s+/, "")}
               </option>
             ))}
+            {regionOptions.soon.length > 0 && (
+              <optgroup label={txb("search.soon")}>
+                {regionOptions.soon.map((r) => (
+                  <option key={r.id} value={r.id} disabled>
+                    {r.name.replace(/^منطقة\s+/, "")}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </label>
         <label>
@@ -146,11 +179,20 @@ export function SiteSearch({
             }}
           >
             <option value="">{txb("search.allCities")}</option>
-            {regionCities.map((c) => (
+            {cityOptions.now.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
+            {cityOptions.soon.length > 0 && (
+              <optgroup label={txb("search.soon")}>
+                {cityOptions.soon.map((c) => (
+                  <option key={c.id} value={c.id} disabled>
+                    {c.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </label>
         <label>
