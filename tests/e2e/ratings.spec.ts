@@ -134,11 +134,14 @@ test("any of the plates can be shown enlarged", async ({ page }) => {
   await expect(page.locator(".food-showcase img")).toHaveCount(all + 1);
 });
 
-test("the site version shows in the footer as four numbers", async ({
+test("the site version is hidden from the footer by default and stays in the health check", async ({
   page,
+  request,
 }) => {
+  // خطة التحسين (قرار المالك 2026-12-15): يُظهر من الإدارة («footer.version»).
   await page.goto("/");
-  await expect(page.locator(".site-version")).toHaveText(
-    /^الإصدار \d+\.\d+\.\d+\.\d+$/,
-  );
+  await expect(page.locator("footer.site-footer")).toBeVisible();
+  await expect(page.locator(".site-version")).toHaveCount(0);
+  const health = await (await request.get("/api/health")).json();
+  expect(health.release).toMatch(/^\d+\.\d+\.\d+\.\d+$/);
 });
