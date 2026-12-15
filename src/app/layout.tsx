@@ -375,43 +375,49 @@ export default async function RootLayout({
             <VerifiedStoreGate>
               <VerifiedStore />
             </VerifiedStoreGate>
-            <div className="site-stats-wrap wrap">
-              {/* مربع الإحصائيات (قرار المالك 2026-11-27): أرقام المنصة ثم الزوار، بلا أسماء ولا أسعار.
+            {/* مخفية افتراضيًا، وتُظهر من الإدارة (قرار المالك 2026-12-15)؛ عدّ الزيارات مستمر. */}
+            {!settings["footer.stats"] && (
+              <VisitStats initial={visits} show={false} />
+            )}
+            {settings["footer.stats"] && (
+              <div className="site-stats-wrap wrap">
+                {/* مربع الإحصائيات (قرار المالك 2026-11-27): أرقام المنصة ثم الزوار، بلا أسماء ولا أسعار.
                 فوق التذييل لا داخله، بخط أصغر (طلب المالك 2026-12-14). */}
-              {activity.families + activity.products > 0 ? (
-                <section
-                  className="site-stats"
-                  aria-labelledby="site-stats-title"
-                >
-                  <h2 id="site-stats-title">
-                    <T k="stats.title" />
-                  </h2>
-                  <dl>
-                    {(
-                      [
-                        ["families", "stats.families"],
-                        ["products", "stats.products"],
-                        ["orders", "stats.orders"],
-                      ] as const
-                    ).map(([key, label]) => (
-                      <div key={key}>
-                        <dt>
-                          <T k={label} />
-                        </dt>
-                        <dd>
-                          {new Intl.NumberFormat("ar-SA-u-nu-latn").format(
-                            activity[key],
-                          )}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
+                {activity.families + activity.products > 0 ? (
+                  <section
+                    className="site-stats"
+                    aria-labelledby="site-stats-title"
+                  >
+                    <h2 id="site-stats-title">
+                      <T k="stats.title" />
+                    </h2>
+                    <dl>
+                      {(
+                        [
+                          ["families", "stats.families"],
+                          ["products", "stats.products"],
+                          ["orders", "stats.orders"],
+                        ] as const
+                      ).map(([key, label]) => (
+                        <div key={key}>
+                          <dt>
+                            <T k={label} />
+                          </dt>
+                          <dd>
+                            {new Intl.NumberFormat("ar-SA-u-nu-latn").format(
+                              activity[key],
+                            )}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <VisitStats initial={visits} />
+                  </section>
+                ) : (
                   <VisitStats initial={visits} />
-                </section>
-              ) : (
-                <VisitStats initial={visits} />
-              )}
-            </div>
+                )}
+              </div>
+            )}
             <footer className="site-footer">
               <div className="footer-top">
                 {/* اسم الموقع وتحته أزرار تحميل التطبيق، بلا شعار (شعار الترويسة يكفي) ولا فراغ. */}
@@ -510,9 +516,11 @@ export default async function RootLayout({
               <div className="footer-bottom">
                 <span>
                   © {new Date().getFullYear()} أكلات جدتنا
-                  <small className="site-version">
-                    الإصدار <bdi dir="ltr">{SITE_VERSION}</bdi>
-                  </small>
+                  {settings["footer.version"] && (
+                    <small className="site-version">
+                      الإصدار <bdi dir="ltr">{SITE_VERSION}</bdi>
+                    </small>
+                  )}
                   {texts["footer.affiliation"] && (
                     <small className="footer-affiliation">
                       {texts["footer.affiliation"]}

@@ -114,54 +114,22 @@ test.describe("activity numbers", () => {
     await pool?.end();
   });
 
-  test("every page ends with a statistics box of numbers only, matching the database", async ({
+  test("platform statistics and visitor counters are hidden by default", async ({
     page,
   }) => {
-    // مربع الإحصائيات أسفل كل صفحة (قرار المالك 2026-11-27).
+    // خطة التحسين (قرار المالك 2026-12-15): تُخفى افتراضيًا وتُظهر من الإدارة («footer.stats»).
+    // أعدادها نفسها مختبرة في tests/activity-counts.test.ts.
     for (const path of ["/", "/producers"]) {
       await page.goto(path);
-      const stats = page.getByRole("region", { name: "إحصائيات المنصة" });
-      await expect(stats).toBeVisible();
-      await expect(stats.locator("dt")).toHaveText([
-        "أسرة منتجة",
-        "منتج معروض",
-        "طلب منفّذ",
-      ]);
-      // أرقام فقط: لا أسماء أسر ولا منتجات ولا مبالغ.
-      await expect(stats).not.toContainText(familyName);
-      await expect(stats).not.toContainText("ر.س");
+      await expect(page.locator("footer.site-footer")).toBeVisible();
+      await expect(
+        page.getByRole("region", { name: "إحصائيات المنصة" }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole("region", { name: "إحصاءات الزوار" }),
+      ).toHaveCount(0);
+      await expect(page.locator(".site-version")).toHaveCount(0);
     }
-    await page.goto("/");
-    const stats = page.getByRole("region", { name: "إحصائيات المنصة" });
-    const shown = (await stats.locator("dd").allTextContents()).map((t) =>
-      Number(
-        t
-          .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
-          .replace(/[^\d]/g, ""),
-      ),
-    );
-    const db = (
-      await pool!.query(
-        `SELECT
-           (SELECT count(*)::int FROM jdatna.producer_profiles p WHERE p.status='approved' AND NOT p.review_only) AS families,
-           (SELECT count(*)::int FROM jdatna.products x JOIN jdatna.producer_profiles p ON p.id=x.producer_id
-             WHERE p.status='approved' AND NOT p.review_only AND x.visible AND x.deleted_at IS NULL) AS products`,
-      )
-    ).rows[0];
-    // اختبارات أخرى تضيف وتحذف في الوقت نفسه، والرقم يُحفظ دقيقة: قريب من القاعدة لا مطابق حرفيًا.
-    expect(shown[0]).toBeGreaterThanOrEqual(1);
-    expect(Math.abs(shown[0] - db.families)).toBeLessThanOrEqual(30);
-    expect(Math.abs(shown[1] - db.products)).toBeLessThanOrEqual(60);
-    expect(shown[2]).toBeGreaterThanOrEqual(0);
-    await stats.scrollIntoViewIfNeeded();
-    await stats.screenshot({
-      path: `test-results/site-stats-${test.info().project.name}.png`,
-    });
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      ),
-    ).toBe(true);
   });
 
   test("the family's card and its product's card show their order numbers", async ({
