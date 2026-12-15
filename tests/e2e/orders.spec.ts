@@ -93,7 +93,7 @@ test.describe("requests on a real isolated catalog product", () => {
     await expect(form.getByLabel("الجوال", { exact: true })).toHaveValue(
       "+966500000001",
     );
-    await pickDate(form, "تاريخ البداية", dateAfter(2));
+    await pickDate(form, "تاريخ الطلب", dateAfter(2));
     return form;
   }
   test("a visitor writes the order first, then registers in place and sends it without losing it", async ({
@@ -141,7 +141,7 @@ test.describe("requests on a real isolated catalog product", () => {
     // الزائر يرى نموذج الطلب كاملًا (بلا خانة الجوال؛ يكتبه في التسجيل).
     await form.getByLabel("الاسم", { exact: true }).fill("زائر سجّل");
     await expect(form.getByLabel("الجوال", { exact: true })).toHaveCount(0);
-    await pickDate(form, "تاريخ البداية", dateAfter(2));
+    await pickDate(form, "تاريخ الطلب", dateAfter(2));
     await form
       .getByRole("combobox", { name: "الوجبة", exact: true })
       .selectOption("lunch");
@@ -175,6 +175,60 @@ test.describe("requests on a real isolated catalog product", () => {
     );
     expect(sent.at(-1)).toMatchObject({ name: "زائر سجّل", meal: "lunch" });
   });
+  test("«order» shows only the order fields for one day, «subscription» shows the period options", async ({
+    page,
+  }) => {
+    // طلب المالك 2026-12-15: زرّان، والطلب ليوم واحد بحقوله فقط.
+    await session(page, true);
+    const sent: Record<string, unknown>[] = [];
+    await page.route("**/api/orders", (route) => {
+      sent.push(route.request().postDataJSON());
+      return route.fulfill({
+        status: 201,
+        json: { id: receiptId, status: "pending" },
+      });
+    });
+    await page.goto(`/products/${productId}`);
+    const form = await fillGuest(page);
+    const kinds = form.getByRole("group", { name: "نوع الطلب" });
+    await expect(kinds.getByRole("button", { name: "🧺 طلب" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(
+      form.getByRole("combobox", { name: "طريقة تحديد المدة" }),
+    ).toHaveCount(0);
+    await expect(form.getByLabel("الكمية", { exact: true })).toBeVisible();
+    // العنوان والحقل في سطر واحد: ارتفاع الصف بارتفاع الحقل.
+    const field = form.getByLabel("الاسم", { exact: true });
+    const row = form
+      .locator("label")
+      .filter({ hasText: /^\s*الاسم\s*$/ })
+      .first();
+    const [r, f] = [await row.boundingBox(), await field.boundingBox()];
+    expect(r!.height).toBeLessThan(f!.height + 8);
+    await kinds.getByRole("button", { name: "📅 اشتراك" }).click();
+    await expect(
+      form.getByRole("combobox", { name: "طريقة تحديد المدة" }),
+    ).toHaveValue("week");
+    await expect(
+      form.getByLabel("الكمية لكل يوم", { exact: true }),
+    ).toBeVisible();
+    await kinds.getByRole("button", { name: "🧺 طلب" }).click();
+    await form
+      .getByRole("combobox", { name: "الوجبة", exact: true })
+      .selectOption("lunch");
+    await form
+      .getByRole("button", { name: "مراجعة الطلب قبل الإرسال" })
+      .click();
+    await form.getByRole("button", { name: "تأكيد وإرسال الطلب" }).click();
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toMatchObject({
+      days: 1,
+      meal: "lunch",
+      startDate: dateAfter(2),
+    });
+  });
   test("member week, month and inclusive end-date submit clear non-payment requests", async ({
     page,
   }) => {
@@ -193,6 +247,8 @@ test.describe("requests on a real isolated catalog product", () => {
       await form
         .getByRole("combobox", { name: "الوجبة", exact: true })
         .selectOption("lunch");
+      // «اشتراك» يُظهر خيارات المدة، والتاريخ المختار يبقى (طلب المالك 2026-12-15).
+      await form.getByRole("button", { name: "📅 اشتراك" }).click();
       await form
         .getByRole("combobox", { name: "طريقة تحديد المدة", exact: true })
         .selectOption(mode);

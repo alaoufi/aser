@@ -3921,3 +3921,24 @@ article[id^="family-"]:focus {
   /* الخط الأصغر لا يُنقص مساحة اللمس عن 24px. */
   min-height: 24px;
 }
+
+/* طلب المالك 2026-12-16: آخر التذييل كان تحت القائمة السفلية وزر (+) العائم؛ مسافة تكفيهما على الجوال.
+   و«يبحث الناس عن» أوضح لونًا وأقرب أسطرًا. */
+@media (max-width: 760px) {
+  body:has(.bottom-nav) .site-footer {
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+}
+.site-footer .footer-searches p {
+  gap: 0 14px;
+  line-height: 1.5;
+}
+.site-footer .footer-searches a {
+  color: #efe0c8;
+  font-weight: 600;
+  min-height: 24px;
+  padding-block: 2px;
+}
+.site-footer .footer-searches a:hover {
+  color: #fff4d6;
+}
