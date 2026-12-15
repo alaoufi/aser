@@ -68,11 +68,94 @@ const when = (at: string) =>
   }).format(new Date(at));
 
 const contents: Record<Kind | "daily", string> = {
-  daily: "قاعدة البيانات، الإعدادات، الصور والمستندات",
-  full: "قاعدة البيانات، الإعدادات، الصور والمستندات",
+  daily: "قاعدة البيانات، الإعدادات، الصور والمستندات، والكود",
+  full: "قاعدة البيانات، الإعدادات، الصور والمستندات، والكود",
   media: "الصور والمستندات والتسجيلات",
   codedb: "كود الإصدار المنشور وقاعدة البيانات",
 };
+
+type SavePicker = (options: {
+  suggestedName: string;
+}) => Promise<{ createWritable: () => Promise<WritableStream> }>;
+
+/**
+ * حفظ النسخة على جهاز المالك في مكان يختاره (طلب المالك 2026-12-15): نافذة «حفظ باسم» في المتصفح
+ * (كروم وإيدج على الكمبيوتر)، ويُكتب الملف تدفقًا مباشرة إلى القرص فيصلح للنسخ الكبيرة. غير ذلك
+ * تحميل عادي إلى مجلد التنزيلات. مع البصمة (sha256) للتحقق من الملف على الجهاز.
+ */
+function SaveToDevice({
+  file,
+  sha256,
+}: {
+  file: string;
+  sha256: string | null;
+}) {
+  const [state, setState] = useState("");
+  const url = `/api/admin/backups/${encodeURIComponent(file)}`;
+  const picker = (globalThis as unknown as { showSaveFilePicker?: SavePicker })
+    .showSaveFilePicker;
+  async function save() {
+    if (!picker) return;
+    try {
+      const target = await picker({ suggestedName: file });
+      setState("جارٍ الحفظ…");
+      const res = await fetch(url);
+      if (!res.ok || !res.body) throw new Error("تعذّر تحميل النسخة");
+      const total = Number(res.headers.get("content-length") ?? 0);
+      let done = 0;
+      const progress = new TransformStream<Uint8Array, Uint8Array>({
+        transform(chunk, c) {
+          done += chunk.byteLength;
+          if (total)
+            setState(`جارٍ الحفظ… ${Math.floor((done / total) * 100)}%`);
+          c.enqueue(chunk);
+        },
+      });
+      await res.body
+        .pipeThrough(progress)
+        .pipeTo(await target.createWritable());
+      setState("حُفظت ✓ في المكان الذي اخترته");
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") setState((e as Error).message);
+      else setState("");
+    }
+  }
+  return (
+    <>
+      {picker && (
+        <button type="button" className={r.refresh} onClick={() => void save()}>
+          حفظ في مكان أختاره
+        </button>
+      )}
+      <a className={r.refresh} href={url} download={file}>
+        تحميل
+      </a>
+      {state && (
+        <small role="status" className={r.muted}>
+          {state}
+        </small>
+      )}
+      {sha256 && (
+        <details className={r.restore}>
+          <summary>البصمة وتجربة الاستعادة</summary>
+          <p className={r.muted}>
+            البصمة (sha256) للتأكد أن الملف على جهازك سليم:
+          </p>
+          <code dir="ltr" className={r.mono}>
+            {sha256}
+          </code>
+          <p className={r.muted}>
+            تجربة استعادة كاملة دون لمس الموقع، على أي جهاز لينكس (أو الخادم)
+            فيه نسختك من مفتاح التشفير:
+          </p>
+          <code dir="ltr" className={r.mono}>
+            {`bash backup-drill.sh ${file} /path/to/backup-key`}
+          </code>
+        </details>
+      )}
+    </>
+  );
+}
 
 /**
  * أمر الاستعادة الجاهز لنسخة (قرار المالك 2026-11-21): يُنسخ ويُشغَّل على الخادم. السكربت يأخذ
@@ -190,7 +273,10 @@ export function BackupsAdmin() {
         (الأحدث تحل محل الأقدم). قبل كل نشر يأخذ نسخة أمان مؤقتة لا تظهر هنا،
         ويحذفها بعد نجاح النشر. يتحقق من سلامة كل نسخة. كل نسخة ملف واحد مشفّر
         يضم <strong>البيانات</strong> (قاعدة البيانات والإعدادات) و
-        <strong>الميديا</strong> (الصور والمستندات والتسجيلات).
+        <strong>الميديا</strong> (الصور والمستندات والتسجيلات) و
+        <strong>الكود</strong> (الإصدار المنشور)، تحفظه على جهازك بزر «حفظ في
+        مكان أختاره»، ويبقى مرفوعًا إلى التخزين الخارجي (R2). دليل الاستعادة
+        وتجربتها في docs/BACKUP_RESTORE.md.
       </p>
       <Message error={error} />
       {!data && !error && <p role="status">جارٍ تحميل النسخ…</p>}
@@ -322,13 +408,7 @@ export function BackupsAdmin() {
                       </td>
                       <td>
                         {b.downloadable ? (
-                          <a
-                            className={r.refresh}
-                            href={`/api/admin/backups/${encodeURIComponent(b.file)}`}
-                            download={b.file}
-                          >
-                            تحميل
-                          </a>
+                          <SaveToDevice file={b.file} sha256={b.sha256} />
                         ) : (
                           <span className={r.muted}>
                             {data.downloadEnabled
