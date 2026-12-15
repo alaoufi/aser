@@ -6,6 +6,7 @@ import { regionsOf } from "@/components/public/today-table";
 import { ProducerCard, ProductCard } from "@/components/public/ui";
 import {
   countProducts,
+  activeCityIds,
   getCities,
   normalizeArabic,
   publicCategories,
@@ -35,10 +36,11 @@ export default async function SearchPage({
   const raw = await searchParams;
   const val = (k: string) =>
     typeof raw[k] === "string" ? (raw[k] as string).slice(0, 120).trim() : "";
-  const [cities, categories, texts] = await Promise.all([
+  const [cities, categories, texts, active] = await Promise.all([
     getCities(),
     publicCategories(),
     getSiteTexts(),
+    activeCityIds(),
   ]);
   const regions = regionsOf(cities);
   // قيم القوائم من القائمة نفسها فقط؛ غيرها يُهمل.
@@ -110,6 +112,7 @@ export default async function SearchPage({
         cities={cities}
         categories={categories}
         value={filters}
+        active={active}
       />
       {!asked && (
         <p className="search-hint">
