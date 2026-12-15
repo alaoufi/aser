@@ -25,9 +25,10 @@ test("every page load and refresh sends one counted visit", async ({
     bodies.filter((b) => (b as { hit?: boolean } | null)?.hit === true).length;
   await page.goto("/");
   await expect.poll(hits).toBe(1);
+  // العدّاد يعمل والعرض مخفي افتراضيًا (قرار المالك 2026-12-15).
   await expect(
     page.getByRole("region", { name: "إحصاءات الزوار" }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   // التحديث زيارة جديدة.
   await page.reload();
   await expect.poll(hits).toBe(2);

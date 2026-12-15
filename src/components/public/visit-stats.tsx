@@ -29,7 +29,14 @@ let pageHitSent = false;
  * الزوار أسفل كل صفحة: زوار اليوم، وإجمالي الزوار، والمتواجدون الآن. نبضة كل دقيقتين
  * والصفحة ظاهرة. يظهر للجميع إن فعّلته الإدارة، وإلا للإدارة فقط بعلامة توضح ذلك.
  */
-export function VisitStats({ initial = null }: { initial?: Stats | null }) {
+export function VisitStats({
+  initial = null,
+  show = true,
+}: {
+  initial?: Stats | null;
+  /** false: تُعدّ الزيارة ولا يُعرض شيء (الإحصائيات مخفية من الإدارة، قرار المالك 2026-12-15). */
+  show?: boolean;
+}) {
   // الأعداد من الخادم مع الصفحة (تظهر فورًا)، ثم تحدَّث بعد عدّ الزيارة.
   const [stats, setStats] = useState<Stats | null>(initial);
   useEffect(() => {
@@ -55,7 +62,7 @@ export function VisitStats({ initial = null }: { initial?: Stats | null }) {
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
-  if (!stats?.visible) return null;
+  if (!show || !stats?.visible) return null;
   return (
     <section className="visit-stats" aria-label="إحصاءات الزوار">
       <span>

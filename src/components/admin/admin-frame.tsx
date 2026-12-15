@@ -12,6 +12,7 @@ import { canAny, isManager } from "@/lib/permissions";
 import { currentLabel, groupTitle, visibleGroups } from "@/lib/admin-nav";
 import { useMenuLayout } from "./menu-layout-store";
 import css from "./admin-frame.module.css";
+import { SITE_VERSION } from "@/lib/version";
 
 /** يُطلق بعد قرار اعتماد، فيتحدّث عدد «تنتظر الاعتماد» في القائمة. */
 export const APPROVALS_CHANGED = "jdatna:approvals-changed";
@@ -215,6 +216,10 @@ export function AdminFrame({ children }: { children: React.ReactNode }) {
           <p className={css.who}>
             <strong>{user.name}</strong>
             <small>{user.role === "admin" ? "مدير عام" : "مدير مخصص"}</small>
+            {/* رقم الإصدار هنا بعد إخفائه من أسفل الموقع افتراضيًا (قرار المالك 2026-12-15). */}
+            <small className="admin-version">
+              الإصدار <bdi dir="ltr">{SITE_VERSION}</bdi>
+            </small>
           </p>
           <div className={css.footActions}>
             {/* رابط عادي (تحميل كامل): الموقع بالجلسة الشخصية، ولوحة الإدارة تبقى مفتوحة 12 ساعة. */}
