@@ -31,13 +31,20 @@ test.describe("every visit starts with all regions", () => {
     await expect(page).not.toHaveURL(/region=/);
     await expect(picker).toHaveValue("");
 
-    // يختار منطقة: تبقى في الزيارة نفسها.
-    await picker.selectOption("makkah");
-    await expect(page).toHaveURL(/region=makkah/);
+    // يختار منطقة فيها عرض (البقية «قريبًا» معطّلة، 2026-12-15): تبقى في الزيارة نفسها.
+    const region = await picker
+      .locator("option:not([disabled])")
+      .evaluateAll(
+        (o) =>
+          (o as HTMLOptionElement[]).map((x) => x.value).find(Boolean) ?? "",
+      );
+    expect(region).not.toBe("");
+    await picker.selectOption(region);
+    await expect(page).toHaveURL(new RegExp(`region=${region}`));
     await page.goto("/");
     await expect(
       page.getByRole("combobox", { name: "منطقة المائدة" }),
-    ).toHaveValue("makkah");
+    ).toHaveValue(region);
     // ملف الزيارة بلا مدة: يُمسح بإغلاق المتصفح.
     const cookie = (await context.cookies()).find(
       (c) => c.name === "jdatna_visit_region",
