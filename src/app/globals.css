@@ -4870,3 +4870,90 @@ section.home-producers {
   opacity: 0;
   pointer-events: none;
 }
+
+/* نموذج طلب المنتج مضغوط (طلب المالك 2026-12-15): زرّا «طلب» و«اشتراك»، وكل عنوان وحقله في سطر
+   واحد بارتفاع أقل ومسافات أقرب. */
+.order-compact {
+  gap: 10px;
+}
+.order-kind {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.order-kind button {
+  min-height: 42px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.order-kind button[aria-pressed="true"] {
+  background: var(--olive, #486443);
+  color: #fff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.12);
+}
+.order-rows {
+  display: grid;
+  gap: 8px;
+}
+.order-rows > label {
+  grid-template-columns: 5.4rem minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+.order-rows > label input,
+.order-rows > label select,
+.order-rows fieldset select {
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 15px;
+}
+.order-rows > fieldset > legend {
+  margin-bottom: 4px;
+  font-size: 13.5px;
+}
+.order-rows > fieldset > div {
+  gap: 6px;
+}
+.order-rows > fieldset select {
+  min-height: 40px;
+  padding-inline: 8px 4px;
+  font-size: 14px;
+}
+.order-compact > label textarea {
+  min-height: 64px;
+}
+@media (max-width: 360px) {
+  .order-rows > label {
+    grid-template-columns: 4.8rem minmax(0, 1fr);
+  }
+}
+/* طريقة الاستلام في النموذج المضغوط: إطار خفيف وخياران متقاربان. */
+.order-compact > fieldset:not(.order-location) {
+  margin: 0;
+  padding: 6px 12px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.order-compact > fieldset:not(.order-location) > legend {
+  padding-inline: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.order-compact > fieldset:not(.order-location) > div {
+  gap: 0 14px;
+}
+.order-compact > fieldset:not(.order-location) label {
+  min-height: 40px;
+  font-size: 14.5px;
+}

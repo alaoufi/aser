@@ -15,6 +15,46 @@ export function PeriodFields({
   defaultDays,
   mode,
   onMode,
+  single = false,
+}: {
+  minStart: string;
+  defaultDays?: number;
+  mode: PeriodMode;
+  onMode: (mode: PeriodMode) => void;
+  /** «طلب» ليوم واحد: تاريخه فقط، بلا خيارات المدة (طلب المالك 2026-12-15). */
+  single?: boolean;
+}) {
+  return (
+    <>
+      {/* يوم وشهر وسنة بقوائم (2026-12-13): خانة التاريخ الأصلية تقلب «يوم/شهر/سنة» في جوالات أندرويد.
+          العنصر نفسه في «طلب» و«اشتراك» فيبقى التاريخ المختار عند التبديل. */}
+      <DateParts
+        name="startDate"
+        label={single ? "تاريخ الطلب" : "تاريخ البداية"}
+        required
+        min={minStart}
+        fromYear={Number(minStart.slice(0, 4))}
+        toYear={Number(minStart.slice(0, 4)) + 1}
+      />
+      {single ? (
+        <input type="hidden" name="days" value="1" />
+      ) : (
+        <PeriodChoice
+          mode={mode}
+          onMode={onMode}
+          defaultDays={defaultDays}
+          minStart={minStart}
+        />
+      )}
+    </>
+  );
+}
+
+function PeriodChoice({
+  minStart,
+  defaultDays,
+  mode,
+  onMode,
 }: {
   minStart: string;
   defaultDays?: number;
@@ -23,18 +63,13 @@ export function PeriodFields({
 }) {
   return (
     <>
-      {/* يوم وشهر وسنة بقوائم (2026-12-13): خانة التاريخ الأصلية تقلب «يوم/شهر/سنة» في جوالات أندرويد. */}
-      <DateParts
-        name="startDate"
-        label="تاريخ البداية"
-        required
-        min={minStart}
-        fromYear={Number(minStart.slice(0, 4))}
-        toYear={Number(minStart.slice(0, 4)) + 1}
-      />
       <label className={s.field}>
-        <span className="sr-only">طريقة تحديد المدة</span>
-        <select value={mode} onChange={(e) => onMode(e.target.value)}>
+        المدة
+        <select
+          aria-label="طريقة تحديد المدة"
+          value={mode}
+          onChange={(e) => onMode(e.target.value)}
+        >
           <option value="" disabled>
             اختر المدة
           </option>

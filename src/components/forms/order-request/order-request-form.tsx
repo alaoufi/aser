@@ -88,6 +88,14 @@ export function OrderRequestForm({
   const { txb } = useTx();
   const minStart = minStartDate(notCookingToday);
   const [mode, setMode] = useState<PeriodMode>("days");
+  // «طلب» أو «اشتراك» (طلب المالك 2026-12-15): الطلب ليوم واحد بحقوله فقط، والاشتراك يُظهر خيارات المدة.
+  const [kind, setKind] = useState<"order" | "subscription">(
+    (initialDraft?.days ?? 1) > 1 ? "subscription" : "order",
+  );
+  const pickKind = (k: "order" | "subscription") => {
+    setKind(k);
+    setMode(k === "order" ? "days" : "week");
+  };
   const options = fulfillmentOptions ?? initialDraft?.fulfillmentOptions;
   const offered = offeredMethods(options);
   const [method, setMethod] = useState<string>(() =>
@@ -281,14 +289,28 @@ export function OrderRequestForm({
               onEdit={() => setReview(null)}
             />
           )}
-          <form className={s.form} onSubmit={prepare} hidden={Boolean(review)}>
-            <div
-              className={s.grid}
-              style={{
-                gridTemplateColumns:
-                  "repeat(auto-fit,minmax(min(100%,240px),1fr))",
-              }}
-            >
+          <form
+            className={`${s.form} order-compact`}
+            onSubmit={prepare}
+            hidden={Boolean(review)}
+          >
+            <div className="order-kind" role="group" aria-label="نوع الطلب">
+              <button
+                type="button"
+                aria-pressed={kind === "order"}
+                onClick={() => pickKind("order")}
+              >
+                🧺 طلب
+              </button>
+              <button
+                type="button"
+                aria-pressed={kind === "subscription"}
+                onClick={() => pickKind("subscription")}
+              >
+                📅 اشتراك
+              </button>
+            </div>
+            <div className="order-rows">
               <label className={s.field}>
                 الاسم
                 <input
@@ -317,7 +339,7 @@ export function OrderRequestForm({
                 </label>
               )}
               <label className={s.field}>
-                الكمية لكل يوم
+                {kind === "order" ? "الكمية" : "الكمية لكل يوم"}
                 <input
                   name="quantity"
                   type="number"
@@ -329,7 +351,7 @@ export function OrderRequestForm({
                 />
               </label>
               <label className={s.field}>
-                <span className="sr-only">الوجبة</span>
+                الوجبة
                 <select
                   name="meal"
                   required
@@ -352,6 +374,7 @@ export function OrderRequestForm({
                 defaultDays={initialDraft?.days}
                 mode={mode}
                 onMode={setMode}
+                single={kind === "order"}
               />
             </div>
             <FulfillmentFields

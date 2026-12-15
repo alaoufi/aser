@@ -137,7 +137,7 @@ test.describe("delivery coverage on the product page", () => {
     await form.getByLabel("الاسم", { exact: true }).fill("طالب اختبار");
     await pickDate(
       form,
-      "تاريخ البداية",
+      "تاريخ الطلب",
       new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10),
     );
     await form
