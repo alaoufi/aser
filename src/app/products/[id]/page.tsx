@@ -214,7 +214,9 @@ export default async function ProductDetail({
             {priceLabel(p.price)}
             {p.price !== null && <small> / {p.unit}</small>}
           </p>
-          <p className="profile-description">{p.description}</p>
+          {p.description && (
+            <p className="profile-description">{p.description}</p>
+          )}
           <div className="product-facts">
             {p.productNo != null && (
               <p data-testid="product-no">
@@ -352,49 +354,63 @@ export default async function ProductDetail({
           }
         />
       )}
-      <section className="food-information">
-        <h2>
-          <T k="p.product.t10" />
-        </h2>
-        <div className="information-grid">
-          <div>
-            <h3>
-              <T k="p.product.t11" />
-            </h3>
-            <p>
-              {p.ingredients || "لم تُذكر. استفسر من الأسرة المنتجة قبل الطلب."}
-            </p>
-          </div>
-          <div>
-            <h3>
-              <T k="p.product.t12" />
-            </h3>
-            <p>
-              {p.allergens.length
-                ? p.allergens.join("، ")
-                : "لم تُذكر معلومات الحساسية. تحقق من الأسرة المنتجة، خصوصًا عند وجود حساسية غذائية."}
-            </p>
-          </div>
-          <div>
-            <h3>
-              <T k="p.product.t13" />
-            </h3>
-            <p>{p.storage || "استفسر عن شروط الحفظ من الأسرة المنتجة."}</p>
-            {p.shelfLife && <p>الصلاحية: {p.shelfLife}</p>}
-          </div>
-        </div>
-        {p.story && (
-          <div className="food-story">
-            <p className="eyebrow">
-              <T k="p.product.t14" />
-            </p>
-            <h2>
-              <T k="p.product.t15" />
-            </h2>
-            <p>{p.story}</p>
-          </div>
-        )}
-      </section>
+      {/* الحقول الفارغة لا تُعرض (قرار المالك 2026-12-15، خطة التحسين: لا إخفاء للمنتج، بل لما لم يُكتب). */}
+      {(p.ingredients ||
+        p.allergens.length > 0 ||
+        p.storage ||
+        p.shelfLife ||
+        p.story) && (
+        <section className="food-information">
+          {(p.ingredients ||
+            p.allergens.length > 0 ||
+            p.storage ||
+            p.shelfLife) && (
+            <>
+              <h2>
+                <T k="p.product.t10" />
+              </h2>
+              <div className="information-grid">
+                {p.ingredients && (
+                  <div>
+                    <h3>
+                      <T k="p.product.t11" />
+                    </h3>
+                    <p>{p.ingredients}</p>
+                  </div>
+                )}
+                {p.allergens.length > 0 && (
+                  <div>
+                    <h3>
+                      <T k="p.product.t12" />
+                    </h3>
+                    <p>{p.allergens.join("، ")}</p>
+                  </div>
+                )}
+                {(p.storage || p.shelfLife) && (
+                  <div>
+                    <h3>
+                      <T k="p.product.t13" />
+                    </h3>
+                    {p.storage && <p>{p.storage}</p>}
+                    {p.shelfLife && <p>الصلاحية: {p.shelfLife}</p>}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+          {p.story && (
+            <div className="food-story">
+              <p className="eyebrow">
+                <T k="p.product.t14" />
+              </p>
+              <h2>
+                <T k="p.product.t15" />
+              </h2>
+              <p>{p.story}</p>
+            </div>
+          )}
+        </section>
+      )}
       <AdSlot placement="product_page" />
     </div>
   );
