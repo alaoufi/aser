@@ -8,6 +8,36 @@ import { Pool } from "pg";
  * - كل دخول يبدأ بكل المناطق وكل الأسر، حتى لو سمح الزائر بموقعه أو اختار منطقة في زيارة سابقة.
  * - الاختيار اليدوي يبقى لتلك الزيارة فقط.
  */
+/** أسرة ظاهرة بمنتج معروض في مدينة (لقوائم «فيها عرض»)، وتُرجع دالة حذفها. بلا قاعدة: لا شيء. */
+async function seedFamily(city: string) {
+  if (process.env.JDATNA_TEST_DB !== "true" || !process.env.DATABASE_URL)
+    return async () => {};
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+  const [user, producer, product] = [randomUUID(), randomUUID(), randomUUID()];
+  const phone =
+    "+9665" + String(Math.floor(Math.random() * 1e8)).padStart(8, "0");
+  await pool.query(
+    "INSERT INTO jdatna.users(id,name,phone,role,phone_verified_at) VALUES($1,'أسرة المنطقة',$2,'producer',now())",
+    [user, phone],
+  );
+  await pool.query(
+    "INSERT INTO jdatna.producer_profiles(id,user_id,slug,name,city_id,phone,status,pickup) VALUES($1,$2,$3,'أسرة المنطقة',$4,$5,'approved',true)",
+    [producer, user, "region-" + producer, city, phone],
+  );
+  await pool.query(
+    "INSERT INTO jdatna.products(id,producer_id,name,description,price,unit,status) VALUES($1,$2,'طبق المنطقة','',10,'طبق','available')",
+    [product, producer],
+  );
+  return async () => {
+    await pool.query("DELETE FROM jdatna.products WHERE id=$1", [product]);
+    await pool.query("DELETE FROM jdatna.producer_profiles WHERE id=$1", [
+      producer,
+    ]);
+    await pool.query("DELETE FROM jdatna.users WHERE id=$1", [user]);
+    await pool.end();
+  };
+}
+
 test.describe("every visit starts with all regions", () => {
   test.use({
     geolocation: { latitude: 21.5433, longitude: 39.1728 },
@@ -32,24 +62,29 @@ test.describe("every visit starts with all regions", () => {
     await expect(picker).toHaveValue("");
 
     // يختار منطقة فيها عرض (البقية «قريبًا» معطّلة، 2026-12-15): تبقى في الزيارة نفسها.
-    const region = await picker
-      .locator("option:not([disabled])")
-      .evaluateAll(
-        (o) =>
-          (o as HTMLOptionElement[]).map((x) => x.value).find(Boolean) ?? "",
-      );
-    expect(region).not.toBe("");
-    await picker.selectOption(region);
-    await expect(page).toHaveURL(new RegExp(`region=${region}`));
-    await page.goto("/");
-    await expect(
-      page.getByRole("combobox", { name: "منطقة المائدة" }),
-    ).toHaveValue(region);
-    // ملف الزيارة بلا مدة: يُمسح بإغلاق المتصفح.
-    const cookie = (await context.cookies()).find(
-      (c) => c.name === "jdatna_visit_region",
+    // قاعدة الاختبار قد لا تحوي أسرة في أي منطقة وقتها، فتُضاف أسرة بمنتج في مكة ثم تُحذف.
+    test.skip(
+      process.env.JDATNA_TEST_DB !== "true" || !process.env.DATABASE_URL,
+      "Choosing a region needs a family there (isolated database)",
     );
-    expect(cookie?.expires).toBe(-1);
+    const region = "makkah";
+    const seeded = await seedFamily("jeddah");
+    try {
+      await page.reload();
+      await picker.selectOption(region);
+      await expect(page).toHaveURL(new RegExp(`region=${region}`));
+      await page.goto("/");
+      await expect(
+        page.getByRole("combobox", { name: "منطقة المائدة" }),
+      ).toHaveValue(region);
+      // ملف الزيارة بلا مدة: يُمسح بإغلاق المتصفح.
+      const cookie = (await context.cookies()).find(
+        (c) => c.name === "jdatna_visit_region",
+      );
+      expect(cookie?.expires).toBe(-1);
+    } finally {
+      await seeded();
+    }
   });
   test("a new visit starts again with all regions", async ({ page }) => {
     await page.goto("/");
