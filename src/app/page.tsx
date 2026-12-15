@@ -31,6 +31,7 @@ import { TodayTable, regionsOf } from "@/components/public/today-table";
 import { SiteSearch } from "@/components/public/site-search";
 import { settingValues } from "@/server/admin-settings";
 import {
+  activeCityIds,
   getCities,
   latestProducts,
   publicCategories,
@@ -50,7 +51,11 @@ export default async function Home({
 }) {
   const raw = await searchParams;
   // المنطقة: المختارة في الرابط أو في هذه الزيارة، وإلا «كل المناطق» (قرار المالك 2026-11-26).
-  const [cities, jar] = await Promise.all([getCities(), cookies()]);
+  const [cities, jar, active] = await Promise.all([
+    getCities(),
+    cookies(),
+    activeCityIds(),
+  ]);
   const regions = regionsOf(cities);
   const asked = typeof raw.region === "string" ? raw.region : undefined;
   // «البوابة»: حركة مختلفة بين الصحون مع كل تحديث (طلب المالك 2026-11-28)، و?gate= للمعاينة.
@@ -198,6 +203,7 @@ export default async function Home({
           categories={categories}
           value={{ region, city, category: askedCategory }}
           tableRegion
+          active={active}
         />
       </section>
       {certificates.length > 0 && texts["certificate.announce"] && (
