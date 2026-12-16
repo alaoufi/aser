@@ -916,8 +916,9 @@ function Conversation({
             }}
           />
           {!recording && (
-            <>
-              {(["receipt", "image"] as const).map((kind) => (
+            // الصورة والسند فوق بعض، فيتسع حقل الكتابة وهو الأساس (طلب المالك 2026-12-17).
+            <div className={c.attachStack}>
+              {(["image", "receipt"] as const).map((kind) => (
                 <AttachPicker
                   key={kind}
                   kind={kind}
@@ -930,7 +931,7 @@ function Conversation({
                   }}
                 />
               ))}
-            </>
+            </div>
           )}
           {!draft.trim() && (
             <VoiceRecorder
