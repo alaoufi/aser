@@ -1,7 +1,8 @@
 /* محادثات بطابع واتساب: رأس أخضر، فقاعات، خلفية فاتحة بنقش خفيف */
 .app {
   display: grid;
-  grid-template-columns: minmax(260px, 340px) 1fr;
+  /* minmax(0,…): رسالة طويلة أو زر عريض لا يوسّع المحادثة خارج الشاشة فيُقص طرفاها (2026-12-16). */
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
   height: min(78vh, 760px);
   border: 1px solid #d1d7db;
   border-radius: 10px;
@@ -132,6 +133,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
   background-color: #efeae2;
   background-image:
     radial-gradient(#d9d0c4 1px, transparent 1.2px),
@@ -156,6 +158,8 @@
 .messages {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
   padding: 10px 4%;
   display: flex;
   flex-direction: column;
@@ -260,7 +264,7 @@
 }
 @media (max-width: 760px) {
   .app {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     /* يتسع للرأس فقط (لا سطر روابط ولا فراغ علوي) فلا ينزل حقل الكتابة تحت الشاشة */
     height: calc(100dvh - 190px);
     min-height: 420px;
@@ -268,6 +272,20 @@
   .app[data-open="true"] .list,
   .app[data-open="false"] .thread {
     display: none;
+  }
+  /* المحادثة المفتوحة ثابتة بين ترويسة الموقع والقائمة السفلية مثل واتساب: الرأس لا يتحرك والرسائل تتمرر. */
+  .app[data-open="true"] {
+    position: fixed;
+    top: var(--chat-top, 62px);
+    bottom: var(--chat-bottom, 66px);
+    inset-inline: 0;
+    z-index: 30;
+    height: auto;
+    min-height: 0;
+    border-radius: 0;
+    border-inline: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
   }
   .back {
     display: block;

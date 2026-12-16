@@ -178,3 +178,41 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* الثوابت أعلى المحادثة أقرب وأصغر (طلب المالك 2026-12-16): التنبيه سطر مضغوط، والأزرار في صف واحد. */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+}
+.bar > .guide,
+.bar > .list,
+.bar > .form,
+.bar > .error,
+.bar > .rate:has(> section, > div, > form) {
+  flex-basis: 100%;
+}
+.bar > .rate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.bar .guide {
+  padding: 4px 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.bar .secondary,
+.bar .orderButton {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 13px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.bar > .orderButton {
+  justify-self: auto;
+}
