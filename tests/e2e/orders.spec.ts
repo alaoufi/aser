@@ -257,12 +257,18 @@ test.describe("requests on a real isolated catalog product", () => {
       await expect(
         items.getByRole("spinbutton", { name: "عدد قرصان الاختبار" }),
       ).toHaveValue("3");
+      // السعر تحت كل منتج، والإجمالي: 25×1 + 30×3 = 115 (طلب المالك 2026-12-16).
+      await expect(items).toContainText("30 ر.س / صحن");
+      await expect(form.getByTestId("order-total")).toContainText(
+        "الإجمالي 115 ر.س",
+      );
       await form
         .getByRole("button", { name: "مراجعة الطلب قبل الإرسال" })
         .click();
       const review = form.getByRole("region", { name: "مراجعة الطلب" });
       await expect(review).toContainText(`${productName} × 1`);
-      await expect(review).toContainText("قرصان الاختبار × 3");
+      await expect(review).toContainText("قرصان الاختبار × 3 — 90 ر.س");
+      await expect(review).toContainText("الإجمالي115 ر.س");
       await review.getByRole("button", { name: "تأكيد وإرسال الطلب" }).click();
       await expect.poll(() => sent.length).toBe(2);
       expect(sent[0]).toMatchObject({ productId, quantity: 1 });

@@ -42,11 +42,29 @@ export function OrderSummary({
             {x.items.map((i) => (
               <span key={i.name} className="order-summary-item">
                 {i.name} × {i.quantity}
+                {i.price != null && (
+                  <b className="order-item-price">
+                    {" "}
+                    — {i.price * i.quantity} ر.س
+                  </b>
+                )}
               </span>
             ))}
           </dd>
         </div>
-      ) : (
+      ) : null}
+      {x.items && x.items.length > 1 ? (
+        <div className="order-summary-total">
+          <dt>الإجمالي</dt>
+          <dd>
+            <strong>
+              {x.items.reduce((n, i) => n + (i.price ?? 0) * i.quantity, 0)} ر.س
+              {x.items.some((i) => i.price == null) && " + ما سعره بالاتفاق"}
+            </strong>
+          </dd>
+        </div>
+      ) : null}
+      {x.items?.length ? null : (
         <div>
           <dt>الكمية لكل يوم</dt>
           <dd>

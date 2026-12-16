@@ -5005,6 +5005,26 @@ section.home-producers {
   color: var(--muted);
   font-size: 12px;
 }
+/* السعر تحت كل منتج بلون مميز، والإجمالي (طلب المالك 2026-12-16). */
+.order-item-name .order-item-price {
+  color: #b3261e;
+  font-size: 13px;
+  font-weight: 700;
+}
+.order-items-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #fbeae7;
+  font-weight: 700;
+}
+.order-items-total strong {
+  color: #b3261e;
+  font-size: 16px;
+}
 .order-item-qty {
   display: inline-grid;
   grid-template-columns: 32px 44px 32px;
@@ -5062,4 +5082,9 @@ section.home-producers {
 }
 .order-summary-item {
   display: block;
+}
+.order-summary-item .order-item-price,
+.order-summary-total strong {
+  color: #b3261e;
+  font-weight: 700;
 }

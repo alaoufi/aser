@@ -45,7 +45,7 @@ export function OrderItems({
             <li key={i.id}>
               <span className="order-item-name">
                 <strong>{p.name}</strong>
-                <small>
+                <small className="order-item-price">
                   {priceLabel(p.price)}
                   {p.price !== null && ` / ${p.unit}`}
                 </small>
@@ -90,6 +90,11 @@ export function OrderItems({
           );
         })}
       </ul>
+      {items.length > 1 && (
+        <p className="order-items-total" data-testid="order-total">
+          الإجمالي <strong>{totalLabel(itemsTotal(products, items))}</strong>
+        </p>
+      )}
       {rest.length > 0 && (
         <label className="order-item-add">
           <span className="sr-only">أضف منتجًا آخر من الأسرة</span>
@@ -113,6 +118,21 @@ export function OrderItems({
   );
 }
 
+/** إجمالي المنتجات بأسعارها، وهل فيها منتج سعره بالاتفاق (طلب المالك 2026-12-16). */
+export function itemsTotal(products: FamilyProduct[], items: OrderItem[]) {
+  const byId = new Map(products.map((p) => [p.id, p]));
+  let sum = 0;
+  let agreed = false;
+  for (const i of items) {
+    const price = byId.get(i.id)?.price;
+    if (price == null) agreed = true;
+    else sum += price * i.qty;
+  }
+  return { sum, agreed };
+}
+export const totalLabel = ({ sum, agreed }: { sum: number; agreed: boolean }) =>
+  `${new Intl.NumberFormat("ar-SA-u-nu-latn").format(sum)} ر.س${agreed ? " + ما سعره بالاتفاق" : ""}`;
+
 /** رسالة المحادثة بالمنتجات المختارة للاستفسار وإكمال الاتفاق. */
 export function itemsMessage(
   products: FamilyProduct[],
@@ -121,7 +141,17 @@ export function itemsMessage(
 ) {
   const byId = new Map(products.map((p) => [p.id, p]));
   const lines = items
-    .map((i) => byId.get(i.id) && `• ${byId.get(i.id)!.name} × ${i.qty}`)
+    .map((i) => {
+      const p = byId.get(i.id);
+      return (
+        p &&
+        `• ${p.name} × ${i.qty}${p.price != null ? ` (${priceLabel(p.price)})` : ""}`
+      );
+    })
     .filter(Boolean);
-  return `السلام عليكم${family ? ` ${family}` : ""}، أرغب في طلب:\n${lines.join("\n")}\nأودّ الاستفسار وإكمال الاتفاق هنا.`;
+  const total =
+    items.length > 1
+      ? `\nالإجمالي: ${totalLabel(itemsTotal(products, items))}`
+      : "";
+  return `السلام عليكم${family ? ` ${family}` : ""}، أرغب في طلب:\n${lines.join("\n")}${total}\nأودّ الاستفسار وإكمال الاتفاق هنا.`;
 }

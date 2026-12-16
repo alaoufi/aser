@@ -197,6 +197,7 @@ export function OrderRequestForm({
                 name: byId.get(i.id)?.name ?? productName,
                 quantity: i.qty,
                 unit: byId.get(i.id)?.unit ?? "",
+                price: byId.get(i.id)?.price ?? null,
               }))
             : undefined,
       },
