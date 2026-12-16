@@ -102,6 +102,9 @@ export function MobileNavigation({
         <Link href="/about">
           <T k="c.mobileNav.t8" />
         </Link>
+        <Link href="/recipes">
+          <T k="c.mobileNav.recipes" />
+        </Link>
         <Link href="/guide">
           <T k="c.mobileNav.t9" />
         </Link>

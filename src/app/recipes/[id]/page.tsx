@@ -1,0 +1,99 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { getSiteTexts } from "@/server/settings";
+import { sessionUser } from "@/server/auth";
+import { getRecipe } from "@/server/recipes";
+import { RecipeDelete, RecipeShare } from "@/components/public/recipes";
+
+export const dynamic = "force-dynamic";
+
+async function load(id: string) {
+  const user = await sessionUser(
+    new Request("http://local/", { headers: new Headers(await headers()) }),
+  ).catch(() => null);
+  return getRecipe(id, user);
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const r = await load((await params).id);
+  if (!r) return { title: "مكتبة الطبخات" };
+  return {
+    title: `${r.title} — مكتبة الطبخات`,
+    description: r.ingredients.slice(0, 150),
+    alternates: { canonical: `/recipes/${r.id}` },
+    robots:
+      r.status === "approved" ? undefined : { index: false, follow: false },
+  };
+}
+
+/** صفحة الطبخة: المكونات والمقادير والطريقة، والفوائد والملاحظات إن كُتبت. */
+export default async function RecipePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ sent?: string }>;
+}) {
+  const [r, texts, sp] = await Promise.all([
+    load((await params).id),
+    getSiteTexts(),
+    searchParams,
+  ]);
+  if (!r) notFound();
+  const t = (k: keyof typeof texts, fallback: string) => texts[k] || fallback;
+  const section = (title: string, body: string) =>
+    body ? (
+      <section className="recipe-section">
+        <h2>{title}</h2>
+        <p>{body}</p>
+      </section>
+    ) : null;
+  return (
+    <article className="wrap page-space recipe-page">
+      <p className="no-print">
+        <Link href="/recipes">{t("recipes.back", "← كل الطبخات")}</Link>
+      </p>
+      {sp.sent && r.mine && (
+        <p role="status" className="recipe-notice">
+          {t("recipes.form.sent", "وصلت طبختك ✓")}
+        </p>
+      )}
+      {r.status === "pending" && !(sp.sent && r.mine) && (
+        <p className="recipe-notice">{t("recipes.pending", "")}</p>
+      )}
+      {r.status === "rejected" && (
+        <p className="recipe-notice recipe-rejected">
+          {t("recipes.rejected", "لم تُنشر الطبخة: {note}").replace(
+            "{note}",
+            r.reviewNote,
+          )}
+        </p>
+      )}
+      <h1>{r.title}</h1>
+      <p className="muted">
+        {t("recipes.by", "بقلم: {name}").replace("{name}", r.byline)}
+      </p>
+      {r.images.length > 0 && (
+        <div className="recipe-images">
+          {r.images.map((src, i) => (
+            <img key={src} src={src} alt={`${r.title} ${i + 1}`} />
+          ))}
+        </div>
+      )}
+      {section(t("recipes.ingredients", "المكونات والمقادير"), r.ingredients)}
+      {section(t("recipes.method", "الطريقة"), r.method)}
+      {section(t("recipes.benefits", "فوائدها"), r.benefits)}
+      {section(t("recipes.notes", "ملاحظات"), r.notes)}
+      {r.allowShare && r.status === "approved" && (
+        <RecipeShare title={r.title} />
+      )}
+      {r.mine && <RecipeDelete id={r.id} title={r.title} />}
+    </article>
+  );
+}

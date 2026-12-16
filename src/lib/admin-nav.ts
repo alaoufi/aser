@@ -188,6 +188,14 @@ export const NAV_GROUPS: AdminNavGroup[] = [
         data: ["/api/admin/suggestions"],
       },
       {
+        // «مكتبة الطبخات» (طلب المالك 2026-12-16): تُراجع طبخات الأعضاء قبل نشرها.
+        to: "/admin/recipes",
+        icon: "recipes",
+        labelKey: "مكتبة الطبخات",
+        perm: "recipes",
+        data: ["/api/admin/recipes"],
+      },
+      {
         to: "/admin/invites",
         icon: "invites",
         labelKey: "دعوات الأصدقاء",

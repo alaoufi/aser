@@ -1,0 +1,368 @@
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+} from "@aws-sdk/client-s3";
+import type { SessionUser } from "../lib/types";
+import { can } from "../lib/permissions";
+import { db } from "./db";
+import { storage } from "./storage";
+import { HttpError, decryptDocument, encryptDocument } from "./security";
+import { prepareProductImage } from "./media";
+import { rateLimit } from "./auth";
+import { msg } from "./messages";
+
+/**
+ * «مكتبة الطبخات» (طلب المالك 2026-12-16): أي عضو مسجّل يضيف طبخة باسمها ومكوناتها ومقاديرها وطريقتها،
+ * وفوائدها وصورها وملاحظاتها اختيارية. يختار الكاتب اسمًا ظاهرًا أو «انسبها لاسمي الحقيقي» (اسم حسابه)،
+ * ويختار السماح بطباعتها ونشرها. لا تظهر للعامة حتى تعتمدها الإدارة (صلاحية «recipes»).
+ */
+const RECIPE_MAX_IMAGES = 4;
+
+export type RecipeStatus = "pending" | "approved" | "rejected";
+export type Recipe = {
+  id: string;
+  title: string;
+  ingredients: string;
+  method: string;
+  benefits: string;
+  notes: string;
+  authorName: string;
+  useRealName: boolean;
+  allowShare: boolean;
+  status: RecipeStatus;
+  reviewNote: string;
+  createdAt: string;
+  reviewedAt: string | null;
+  /** الاسم الظاهر للعامة: اسم الحساب إن اختار الكاتب اسمه الحقيقي، وإلا الاسم المكتوب. */
+  byline: string;
+  images: string[];
+  mine?: boolean;
+};
+
+const text = (max: number) => z.string().trim().max(max).default("");
+const recipeSchema = z
+  .object({
+    title: z.string().trim().min(2, "اكتب اسم الطبخة").max(120),
+    ingredients: z.string().trim().min(3, "اكتب المكونات والمقادير").max(5000),
+    method: z.string().trim().min(3, "اكتب طريقة التحضير").max(10000),
+    benefits: text(3000),
+    notes: text(3000),
+    authorName: z.string().trim().min(2, "اكتب الاسم الذي يظهر").max(80),
+    useRealName: z.boolean().default(false),
+    allowShare: z.boolean().default(false),
+  })
+  .strict();
+
+const SELECT = `SELECT r.id,r.title,r.ingredients,r.method,r.benefits,r.notes,r.author_name AS "authorName",
+  r.use_real_name AS "useRealName",r.allow_share AS "allowShare",r.status,r.review_note AS "reviewNote",
+  r.created_at AS "createdAt",r.reviewed_at AS "reviewedAt",r.user_id AS "userId",
+  CASE WHEN r.use_real_name THEN u.name ELSE r.author_name END AS byline,
+  COALESCE((SELECT array_agg('/api/recipes/media/'||i.id ORDER BY i.created_at) FROM jdatna.recipe_images i
+    WHERE i.recipe_id=r.id), '{}') AS images
+  FROM jdatna.recipes r JOIN jdatna.users u ON u.id=r.user_id`;
+
+type Row = Recipe & { userId: string };
+const shape = (row: Row, user?: SessionUser | null): Recipe => {
+  const { userId, ...rest } = row;
+  return { ...rest, mine: Boolean(user && user.id === userId) };
+};
+
+/** الطبخات المعتمدة للعامة، مع بحث اختياري في الاسم والمكونات. */
+export async function publicRecipes(q?: string) {
+  const term = (q ?? "").trim().slice(0, 80);
+  const rows = (
+    await db().query(
+      `${SELECT} WHERE r.status='approved'
+       AND ($1='' OR r.title ILIKE '%'||$1||'%' OR r.ingredients ILIKE '%'||$1||'%')
+       ORDER BY r.reviewed_at DESC NULLS LAST LIMIT 200`,
+      [term.replace(/[%_\\]/g, "")],
+    )
+  ).rows as Row[];
+  return rows.map((r) => shape(r));
+}
+
+/** الطبخة لمن يحق له رؤيتها: المعتمدة للجميع، وغيرها لكاتبها ولمسؤول المكتبة. */
+export async function getRecipe(id: string, user: SessionUser | null) {
+  if (!z.uuid().safeParse(id).success) return null;
+  const row = (await db().query(`${SELECT} WHERE r.id=$1`, [id])).rows[0] as
+    Row | undefined;
+  if (!row) return null;
+  if (
+    row.status !== "approved" &&
+    user?.id !== row.userId &&
+    !can(user, "recipes")
+  )
+    return null;
+  return shape(row, user);
+}
+
+/** طبخات العضو بحالاتها (بانتظار المراجعة، منشورة، مرفوضة مع السبب). */
+export async function myRecipes(user: SessionUser) {
+  const rows = (
+    await db().query(
+      `${SELECT} WHERE r.user_id=$1 ORDER BY r.created_at DESC LIMIT 100`,
+      [user.id],
+    )
+  ).rows as Row[];
+  return rows.map((r) => shape(r, user));
+}
+
+async function notifyReviewers(title: string, id: string) {
+  try {
+    const { notifyUser } = await import("./push");
+    const { recordAdminAlert } = await import("./admin-inbox");
+    const url = "/admin/recipes";
+    const alert = await msg("alert.recipe.title");
+    await recordAdminAlert("recipes", {
+      title: alert,
+      body: title,
+      url,
+      tag: "recipe:" + id,
+    });
+    const reviewers = (
+      await db().query(
+        "SELECT id FROM jdatna.users WHERE role='admin' OR 'recipes'=ANY(permissions)",
+      )
+    ).rows as { id: string }[];
+    await Promise.all(
+      reviewers.map((a) =>
+        notifyUser(a.id, {
+          title: alert,
+          body: title,
+          url,
+          tag: "recipe:" + id,
+        }),
+      ),
+    );
+  } catch {}
+}
+
+/** إضافة طبخة: تُحفظ «بانتظار المراجعة» وتُبلَّغ الإدارة. */
+export async function addRecipe(user: SessionUser, input: unknown) {
+  const v = recipeSchema.parse(input);
+  await rateLimit("recipes:" + user.id, 20, 24 * 3600);
+  const id = randomUUID();
+  await db().query(
+    `INSERT INTO jdatna.recipes(id,user_id,title,ingredients,method,benefits,notes,author_name,use_real_name,allow_share)
+     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+    [
+      id,
+      user.id,
+      v.title,
+      v.ingredients,
+      v.method,
+      v.benefits,
+      v.notes,
+      v.authorName,
+      v.useRealName,
+      v.allowShare,
+    ],
+  );
+  await notifyReviewers(v.title, id);
+  return { id, status: "pending" as const };
+}
+
+/** طبخة الكاتب نفسه (لإضافة الصور أو الحذف). */
+async function ownRecipe(user: SessionUser, id: string) {
+  const row = (
+    await db().query(
+      "SELECT id,status FROM jdatna.recipes WHERE id=$1 AND user_id=$2",
+      [z.uuid().parse(id), user.id],
+    )
+  ).rows[0] as { id: string; status: RecipeStatus } | undefined;
+  if (!row) throw new HttpError(404, "الطبخة غير موجودة");
+  return row;
+}
+
+/** صورة للطبخة (حتى 4): تُصغَّر وتُشفَّر كصور المنتجات. الصورة بعد الاعتماد تعيدها للمراجعة. */
+export async function addRecipeImage(
+  user: SessionUser,
+  recipeId: string,
+  file: File,
+) {
+  const recipe = await ownRecipe(user, recipeId);
+  const count = Number(
+    (
+      await db().query(
+        "SELECT count(*) FROM jdatna.recipe_images WHERE recipe_id=$1",
+        [recipe.id],
+      )
+    ).rows[0].count,
+  );
+  if (count >= RECIPE_MAX_IMAGES)
+    throw new HttpError(400, `الحد ${RECIPE_MAX_IMAGES} صور لكل طبخة`);
+  const data = await prepareProductImage(file);
+  const id = randomUUID(),
+    key = "private/recipe-images/" + id;
+  const client = storage();
+  await client.send(
+    new PutObjectCommand({
+      Bucket: process.env.S3_BUCKET,
+      Key: key,
+      Body: encryptDocument(
+        data,
+        Buffer.from(process.env.DOCUMENT_ENCRYPTION_KEY!, "hex"),
+      ),
+      ContentType: "application/octet-stream",
+      ServerSideEncryption: "AES256",
+    }),
+    { abortSignal: AbortSignal.timeout(15000) },
+  );
+  await db().query(
+    "INSERT INTO jdatna.recipe_images(id,recipe_id,object_key,size) VALUES($1,$2,$3,$4)",
+    [id, recipe.id, key, data.length],
+  );
+  if (recipe.status !== "pending")
+    await db().query(
+      "UPDATE jdatna.recipes SET status='pending',updated_at=now() WHERE id=$1",
+      [recipe.id],
+    );
+  return { url: "/api/recipes/media/" + id };
+}
+
+async function removeObjects(keys: string[]) {
+  if (!keys.length) return;
+  try {
+    const client = storage();
+    await Promise.all(
+      keys.map((Key) =>
+        client
+          .send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key }))
+          .catch(() => {}),
+      ),
+    );
+  } catch {}
+}
+
+async function deleteRecipeRow(id: string) {
+  const keys = (
+    await db().query(
+      "SELECT object_key FROM jdatna.recipe_images WHERE recipe_id=$1",
+      [id],
+    )
+  ).rows.map((r: { object_key: string }) => r.object_key);
+  await db().query("DELETE FROM jdatna.recipes WHERE id=$1", [id]);
+  await removeObjects(keys);
+}
+
+/** الكاتب يحذف طبخته متى شاء. */
+export async function deleteMyRecipe(user: SessionUser, id: string) {
+  const recipe = await ownRecipe(user, id);
+  await deleteRecipeRow(recipe.id);
+  return { ok: true };
+}
+
+/** صورة الطبخة: المعتمدة للجميع، وغيرها لكاتبها ولمسؤول المكتبة. */
+export async function recipeImage(id: string, user: SessionUser | null) {
+  const row = (
+    await db().query(
+      `SELECT i.object_key,i.mime,r.status,r.user_id FROM jdatna.recipe_images i
+       JOIN jdatna.recipes r ON r.id=i.recipe_id WHERE i.id=$1`,
+      [z.uuid().parse(id)],
+    )
+  ).rows[0];
+  if (
+    !row ||
+    !(
+      row.status === "approved" ||
+      user?.id === row.user_id ||
+      can(user, "recipes")
+    )
+  )
+    throw new HttpError(404, "الصورة غير موجودة");
+  const result = await storage().send(
+    new GetObjectCommand({
+      Bucket: process.env.S3_BUCKET,
+      Key: row.object_key,
+    }),
+    { abortSignal: AbortSignal.timeout(15000) },
+  );
+  if (!result.Body) throw new HttpError(404, "الصورة غير موجودة");
+  return {
+    data: decryptDocument(
+      Buffer.from(await result.Body.transformToByteArray()),
+      Buffer.from(process.env.DOCUMENT_ENCRYPTION_KEY!, "hex"),
+    ),
+    mime: row.mime as string,
+    public: row.status === "approved",
+  };
+}
+
+function assertReviewer(user: SessionUser) {
+  if (!can(user, "recipes"))
+    throw new HttpError(403, "مراجعة الطبخات لمن أُعطي قسمها في الإدارة");
+}
+
+/** قائمة المراجعة: بانتظار المراجعة أولًا، ثم الأحدث. */
+export async function adminRecipes(user: SessionUser, status: RecipeStatus) {
+  assertReviewer(user);
+  const rows = (
+    await db().query(
+      `${SELECT} WHERE r.status=$1 ORDER BY ${status === "pending" ? "r.created_at" : "r.updated_at DESC"} LIMIT 300`,
+      [status],
+    )
+  ).rows as Row[];
+  const counts = (
+    await db().query(
+      "SELECT status,count(*)::int AS n FROM jdatna.recipes GROUP BY status",
+    )
+  ).rows as { status: RecipeStatus; n: number }[];
+  return {
+    recipes: rows.map((r) => shape(r)),
+    counts: Object.fromEntries(counts.map((c) => [c.status, c.n])) as Partial<
+      Record<RecipeStatus, number>
+    >,
+  };
+}
+
+/** اعتماد الطبخة أو رفضها بسبب، أو حذفها. ويُبلَّغ كاتبها بالقرار. */
+export async function reviewRecipe(user: SessionUser, input: unknown) {
+  assertReviewer(user);
+  const v = z
+    .object({
+      id: z.uuid(),
+      action: z.enum(["approve", "reject", "delete"]),
+      note: z.string().trim().max(300).default(""),
+    })
+    .strict()
+    .parse(input);
+  const row = (
+    await db().query("SELECT user_id,title FROM jdatna.recipes WHERE id=$1", [
+      v.id,
+    ])
+  ).rows[0] as { user_id: string; title: string } | undefined;
+  if (!row) throw new HttpError(404, "الطبخة غير موجودة");
+  const { handleAdminAlert } = await import("./admin-inbox");
+  if (v.action === "delete") {
+    await deleteRecipeRow(v.id);
+    await handleAdminAlert("recipe:" + v.id, user, "حُذفت");
+    return { ok: true };
+  }
+  if (v.action === "reject" && !v.note)
+    throw new HttpError(400, "اكتب سبب الرفض ليعرفه الكاتب");
+  await db().query(
+    `UPDATE jdatna.recipes SET status=$2,review_note=$3,reviewed_by=$4,reviewed_at=now(),updated_at=now()
+     WHERE id=$1`,
+    [v.id, v.action === "approve" ? "approved" : "rejected", v.note, user.id],
+  );
+  await handleAdminAlert(
+    "recipe:" + v.id,
+    user,
+    v.action === "approve" ? "اعتُمدت" : "رُفضت: " + v.note,
+  );
+  try {
+    const { notifyUser } = await import("./push");
+    await notifyUser(row.user_id, {
+      title: await msg(
+        v.action === "approve" ? "msg.recipe.approved" : "msg.recipe.rejected",
+      ),
+      body: v.action === "approve" ? row.title : `${row.title}: ${v.note}`,
+      url: `/recipes/${v.id}`,
+      tag: "recipe-review",
+    });
+  } catch {}
+  return { ok: true };
+}

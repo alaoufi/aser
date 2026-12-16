@@ -38,6 +38,8 @@ export const adminPermissions = {
   support: "رسائل المستخدمين",
   moderation: "مراقبة التقييمات والمحادثات",
   traffic: "مصادر الزوار والمناطق",
+  // «مكتبة الطبخات» (طلب المالك 2026-12-16): مراجعة طبخات الأعضاء قبل نشرها.
+  recipes: "مراجعة مكتبة الطبخات",
 } as const;
 export type AdminPermission = keyof typeof adminPermissions;
 export const ADMIN_PERMISSION_IDS = Object.keys(
