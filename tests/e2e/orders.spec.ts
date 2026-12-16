@@ -489,7 +489,9 @@ test.describe("requests on a real isolated catalog product", () => {
       .click();
     const form = page.getByRole("region", { name: "طلب المنتج" });
     await expect(
-      form.getByRole("heading", { name: "طلب " + productName }),
+      form.getByRole("heading", {
+        name: `وجبة ${productName}`,
+      }),
     ).toBeVisible();
     await expect(form.locator('input[name="startDate"]')).toHaveValue("");
     await expect(form.getByLabel("عدد الأيام", { exact: true })).toHaveValue(

@@ -1,7 +1,7 @@
 "use client";
 import { SITE_URL } from "@/lib/seo";
 import { s } from "../shared";
-import { meals, methods, type Summary } from "./order-logic";
+import { meals, methods, orderTitle, type Summary } from "./order-logic";
 import type { SelectedOffer } from "./use-order-offer";
 
 /** ملخص الطلب كما في المراجعة والإيصال. */
@@ -26,11 +26,8 @@ export function OrderSummary({
   return (
     <dl className={s.orderFacts}>
       <div>
-        <dt>المنتج</dt>
-        <dd>
-          {productName}
-          {producerName ? ` — ${producerName}` : ""}
-        </dd>
+        <dt>الطلب</dt>
+        <dd>{orderTitle(productName, producerName)}</dd>
       </div>
       {offer && (
         <div>

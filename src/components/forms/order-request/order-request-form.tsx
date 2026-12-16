@@ -13,6 +13,7 @@ import {
   initialMethod,
   meals,
   minStartDate,
+  orderTitle,
   offeredMethods,
   type PeriodMode,
   type Summary,
@@ -219,7 +220,8 @@ export function OrderRequestForm({
       aria-label="طلب المنتج"
       style={{ minWidth: 0, overflowWrap: "anywhere" }}
     >
-      <h2>طلب {productName}</h2>
+      {/* «وجبة … من أسرة …» في الطلب والاشتراك (طلب المالك 2026-12-16). */}
+      <h2>{orderTitle(productName, producerName)}</h2>
       {notCookingToday && (
         <p role="status" className={s.notice}>
           لا يوجد طبخ اليوم؛ اختر تاريخ بداية من الغد.
