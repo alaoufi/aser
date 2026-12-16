@@ -134,17 +134,11 @@ test.describe("delivery coverage on the product page", () => {
     await facts.screenshot({ path: info.outputPath("coverage-facts.png") });
 
     const form = page.getByRole("region", { name: "طلب المنتج" });
-    await form.getByLabel("الاسم", { exact: true }).fill("طالب اختبار");
-    await pickDate(
-      form,
-      "تاريخ الطلب",
-      new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10),
-    );
-    await form
-      .getByRole("combobox", { name: "الوجبة", exact: true })
-      .selectOption("lunch");
     const area = form.getByRole("combobox", { name: "منطقتك" });
     await expect(area).toBeVisible();
+    await expect(form.getByTestId("order-location")).toContainText(
+      "يصل طلبك إلى موقعك المحفوظ",
+    );
     await area.selectOption("other");
     const apology = form.getByTestId("order-outside");
     await expect(apology.locator("p")).toHaveText(
@@ -221,6 +215,10 @@ test.describe("delivery coverage on the product page", () => {
     });
     await page.goto(`/products/${productId}`);
     const form = page.getByRole("region", { name: "طلب المنتج" });
+    // ينتظر الموقع المحفوظ أولًا (يختار المنطقة آليًا)، ثم يغيّرها العميل إلى «غير موجودة».
+    await expect(form.getByTestId("order-location")).toContainText(
+      "يصل طلبك إلى موقعك المحفوظ",
+    );
     await form.getByRole("combobox", { name: "منطقتك" }).selectOption("other");
     await form
       .getByRole("button", { name: "بإمكانك مراسلة الأسرة لإمكانية التوصيل" })

@@ -173,12 +173,15 @@ test.describe("public cooking-day availability on an isolated catalog", () => {
     )
       .toISOString()
       .slice(0, 10);
-    // اليوم مرفوض برسالة، والغد مقبول.
-    await pickDate(page, "تاريخ الطلب", today);
+    // «طلب»: يُؤخذ أول يوم متاح آليًا (الغد لأن اليوم بلا طبخ).
+    await expect(page.locator('input[name="startDate"]')).toHaveValue(tomorrow);
+    // «اشتراك»: اليوم مرفوض برسالة، والغد مقبول.
+    await page.getByRole("button", { name: "📅 اشتراك" }).click();
+    await pickDate(page, "تاريخ البداية", today);
     await expect(
       page.getByText("اختر تاريخًا من الأيام المتاحة"),
     ).toBeVisible();
-    await pickDate(page, "تاريخ الطلب", tomorrow);
+    await pickDate(page, "تاريخ البداية", tomorrow);
     await expect(page.getByText("اختر تاريخًا من الأيام المتاحة")).toHaveCount(
       0,
     );

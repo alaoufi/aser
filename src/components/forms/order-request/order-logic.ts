@@ -2,6 +2,10 @@
  * حسابات نموذج الطلب بلا واجهة (المرحلة 2 من جودة الكود، 2026-12-09): طرق الاستلام، وأقرب تاريخ بداية،
  * وحكم نطاق التوصيل، وتجهيز الطلب للمراجعة. منفصلة عن المكوّن لتُختبر وحدها.
  */
+/** عنوان الطلب والاشتراك: «وجبة … من أسرة …» (طلب المالك 2026-12-16). */
+export const orderTitle = (product: string, family?: string) =>
+  `وجبة ${product}${family ? ` من أسرة ${family.replace(/^أسرة\s+/, "")}` : ""}`;
+
 export const meals: Record<string, string> = {
   breakfast: "فطور",
   lunch: "غداء",
@@ -122,15 +126,21 @@ export function buildOrder(
     askArea: boolean;
     area: string;
     deliveryAreas: { id: string; label: string }[];
+    /** اسم الحساب للملخص (الخانة محذوفة). */
+    name?: string;
   },
 ) {
   const payload = {
     productId: c.productId,
     ...(c.offerId ? { offerId: c.offerId } : {}),
-    name: form.get("name"),
+    // الاسم من الحساب على الخادم (لا خانة اسم، 2026-12-16).
+    ...(form.get("name") ? { name: form.get("name") } : {}),
     phone: form.get("phone"),
     quantity: Number(form.get("quantity")),
-    meal: c.offerMeal ?? form.get("meal"),
+    // الوجبة في الاشتراك فقط، أو وجبة العرض.
+    ...((c.offerMeal ?? form.get("meal"))
+      ? { meal: c.offerMeal ?? form.get("meal") }
+      : {}),
     startDate: form.get("startDate"),
     ...(c.mode === "endDate"
       ? { endDate: form.get("endDate") }
@@ -150,7 +160,7 @@ export function buildOrder(
     ...(c.askArea && c.area ? { deliveryArea: c.area } : {}),
   };
   const summary: Summary = {
-    name: String(payload.name ?? ""),
+    name: String(payload.name ?? c.name ?? ""),
     phone: String(payload.phone ?? ""),
     quantity: Number(payload.quantity),
     meal: String(payload.meal ?? ""),

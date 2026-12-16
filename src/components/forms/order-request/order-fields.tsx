@@ -21,24 +21,30 @@ export function PeriodFields({
   defaultDays?: number;
   mode: PeriodMode;
   onMode: (mode: PeriodMode) => void;
-  /** «طلب» ليوم واحد: تاريخه فقط، بلا خيارات المدة (طلب المالك 2026-12-15). */
+  /** «طلب» ليوم واحد: بلا تاريخ ولا مدة؛ يُؤخذ أول يوم متاح آليًا (طلب المالك 2026-12-16). */
   single?: boolean;
 }) {
   return (
     <>
       {/* يوم وشهر وسنة بقوائم (2026-12-13): خانة التاريخ الأصلية تقلب «يوم/شهر/سنة» في جوالات أندرويد.
-          العنصر نفسه في «طلب» و«اشتراك» فيبقى التاريخ المختار عند التبديل. */}
-      <DateParts
-        name="startDate"
-        label={single ? "تاريخ الطلب" : "تاريخ البداية"}
-        required
-        min={minStart}
-        fromYear={Number(minStart.slice(0, 4))}
-        toYear={Number(minStart.slice(0, 4)) + 1}
-      />
+          في «اشتراك» فقط؛ «طلب» بلا تاريخ. */}
       {single ? (
-        <input type="hidden" name="days" value="1" />
+        // «طلب»: يُؤخذ تاريخه آليًا عند الإتمام (أول يوم متاح)، بلا خانة (طلب المالك 2026-12-16).
+        <>
+          <input type="hidden" name="startDate" value={minStart} />
+          <input type="hidden" name="days" value="1" />
+        </>
       ) : (
+        <DateParts
+          name="startDate"
+          label="تاريخ البداية"
+          required
+          min={minStart}
+          fromYear={Number(minStart.slice(0, 4))}
+          toYear={Number(minStart.slice(0, 4)) + 1}
+        />
+      )}
+      {single ? null : (
         <PeriodChoice
           mode={mode}
           onMode={onMode}

@@ -222,11 +222,6 @@ test.describe("saved delivery location on the product page", () => {
     await where
       .getByRole("checkbox", { name: "نعم، هذا موقع التوصيل" })
       .check();
-    const start = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10);
-    await pickDate(form, "تاريخ الطلب", start);
-    await form
-      .getByRole("combobox", { name: "الوجبة", exact: true })
-      .selectOption("lunch");
     await form
       .getByRole("button", { name: "مراجعة الطلب قبل الإرسال" })
       .click();
