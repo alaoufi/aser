@@ -68,6 +68,7 @@ test.describe("product page shows only filled details", () => {
 
   test("a product shows only what the family wrote", async ({ page }) => {
     await page.goto(`/products/${full}`);
+    await page.locator(".product-more > summary").click();
     const info = page.locator(".food-information");
     await expect(info).toContainText("رز، لحم، بهارات");
     await expect(info).toContainText("القمح");
@@ -75,5 +76,34 @@ test.describe("product page shows only filled details", () => {
       info.getByRole("heading", { name: "الحفظ والصلاحية" }),
     ).toHaveCount(0);
     await expect(page.getByText("لم تُذكر")).toHaveCount(0);
+  });
+
+  test("order form sits under the price, the rest folds under «تفاصيل», and arrows move between the family's products", async ({
+    page,
+  }) => {
+    await page.goto(`/products/${bare}`);
+    // الطلب ظاهر مباشرة، والتفاصيل مطوية حتى الضغط.
+    await expect(
+      page.getByRole("region", { name: "طلب المنتج" }),
+    ).toBeVisible();
+    const more = page.locator(".product-more");
+    await expect(more).not.toHaveAttribute("open", "");
+    await expect(more.locator(".product-facts")).toBeHidden();
+    await more.locator("summary").click();
+    await expect(more.locator(".product-facts")).toBeVisible();
+    // منتجان للأسرة: السهمان يذهبان للآخر ويعودان.
+    const next = page.getByRole("link", { name: /^المنتج التالي: / });
+    const prev = page.getByRole("link", { name: /^المنتج السابق: / });
+    await expect(next).toBeVisible();
+    await expect(prev).toBeVisible();
+    // السابق يمين الصورة والتالي يسارها (اتجاه القراءة العربي).
+    const pb = (await prev.boundingBox())!,
+      nb = (await next.boundingBox())!;
+    expect(pb.x).toBeGreaterThan(nb.x);
+    await next.click();
+    await expect(page).toHaveURL(new RegExp(`/products/${full}$`));
+    await expect(page.locator("h1")).toContainText("طبق بمكوناته");
+    await page.getByRole("link", { name: /^المنتج التالي: / }).click();
+    await expect(page).toHaveURL(new RegExp(`/products/${bare}$`));
   });
 });

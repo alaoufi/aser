@@ -90,6 +90,7 @@ test.describe("saved delivery location on the product page", () => {
       });
     });
     await page.goto(`/products/${productId}`);
+    await page.locator(".product-more > summary").click();
     const box = page.getByRole("region", { name: "هل توصل الأسرة لموقعك؟" });
     await expect(
       box.getByText("موقعك المحفوظ: الملقا، الرياض، الرياض"),
@@ -112,6 +113,7 @@ test.describe("saved delivery location on the product page", () => {
     page,
   }) => {
     await page.goto(`/products/${productId}`);
+    await page.locator(".product-more > summary").click();
     const box = page.getByRole("region", { name: "هل توصل الأسرة لموقعك؟" });
     await expect(box.getByRole("link", { name: "سجّل الدخول" })).toBeVisible();
     await expect(page.locator(".leaflet-container")).toHaveCount(0);
@@ -140,6 +142,7 @@ test.describe("saved delivery location on the product page", () => {
       r.fulfill({ json: { covered: false, hasZones: true } }),
     );
     await page.goto(`/products/${productId}`);
+    await page.locator(".product-more > summary").click();
     const box = page.getByRole("region", { name: "هل توصل الأسرة لموقعك؟" });
     await expect(box.getByRole("link", { name: "حدد موقعي" })).toBeVisible();
     await expect(box.locator(".leaflet-container")).toHaveCount(0);
@@ -175,13 +178,20 @@ test.describe("saved delivery location on the product page", () => {
       r.fulfill({ json: { location: null, cities: [city] } }),
     );
     await page.goto(`/products/${productId}`);
+    await page.locator(".product-more > summary").click();
     const prompt = page.getByRole("region", { name: "📍 حدد موقع التوصيل" });
     await prompt.getByRole("button", { name: "لاحقًا" }).click();
     await expect(prompt).toHaveCount(0);
     await page.reload();
-    await expect(
-      page.getByRole("region", { name: "هل توصل الأسرة لموقعك؟" }),
-    ).toBeVisible();
+    // فتح «تفاصيل» بعد اكتمال تحميل الصفحة (قد يسبق الضغطُ التهيئة).
+    await expect(async () => {
+      const more = page.locator(".product-more");
+      if ((await more.getAttribute("open")) === null)
+        await more.locator("summary").click();
+      await expect(
+        page.getByRole("region", { name: "هل توصل الأسرة لموقعك؟" }),
+      ).toBeVisible({ timeout: 2000 });
+    }).toPass();
     await expect(prompt).toHaveCount(0);
   });
 
@@ -212,6 +222,7 @@ test.describe("saved delivery location on the product page", () => {
       return r.fulfill({ status: 201, json: {} });
     });
     await page.goto(`/products/${productId}`);
+    await page.locator(".product-more > summary").click();
     const form = page.getByRole("region", { name: "طلب المنتج" });
     await form.getByRole("radio", { name: "توصيل (لموقعي)" }).check();
     const where = form.getByTestId("order-location");
@@ -242,6 +253,7 @@ test.describe("saved delivery location on the product page", () => {
       r.fulfill({ json: { location: saved, cities: [city] } }),
     );
     await page.goto(`/products/${productId}`);
+    await page.locator(".product-more > summary").click();
     const form = page.getByRole("region", { name: "طلب المنتج" });
     await form.getByRole("radio", { name: "توصيل (لموقعي)" }).check();
     const where = form.getByTestId("order-location");
@@ -310,7 +322,7 @@ test("the customer sends the saved location to the family from the chat", async 
     }),
   );
   await page.goto(`/messages?c=${id}`);
-  await page.getByRole("button", { name: "📍 أرسل موقعي للأسرة" }).click();
+  await page.getByRole("button", { name: "📍 أرسل موقعك" }).click();
   await expect.poll(() => sent?.body ?? "").toContain("الملقا، الرياض، الرياض");
   expect(sent?.body).toContain(
     "https://maps.google.com/?q=24.810000,46.610000",

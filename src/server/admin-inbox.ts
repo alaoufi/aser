@@ -19,6 +19,7 @@ export const INBOX_SOURCES = [
   "suggestions",
   "reports",
   "producers",
+  "recipes",
 ] as const;
 export type InboxSource = (typeof INBOX_SOURCES)[number];
 
@@ -32,6 +33,7 @@ const SOURCE_PERM: Record<InboxSource, string | null> = {
   suggestions: null,
   reports: "reports",
   producers: "producers",
+  recipes: "recipes",
 };
 
 const safeUrl = (url: string) =>

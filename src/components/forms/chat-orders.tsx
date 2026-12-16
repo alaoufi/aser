@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { api, useSiteTexts } from "./session";
 import { RatingBox } from "./rating-box";
 import {
@@ -15,6 +16,9 @@ import {
   RECEIPT_DONE_EVENT,
   RECEIPT_EVENT,
 } from "@/components/public/order-receipt-event";
+
+/** مكان زر الطلب في رأس المحادثة (chat.tsx). */
+export const CHAT_HEAD_ACTION = "chat-head-action";
 
 type Action =
   | "complete"
@@ -129,6 +133,11 @@ export function ChatOrders({
     return () => clearTimeout(t);
   }, [nextExpiry, url]);
 
+  // زر «اطلب من هنا» في رأس المحادثة بجانب الاسم (طلب المالك 2026-12-16)، والنموذج يفتح هنا تحته.
+  const head =
+    typeof document === "undefined"
+      ? null
+      : document.getElementById(CHAT_HEAD_ACTION);
   if (!data) return null;
   const canOrder = data.side === "customer" && data.products.length > 0;
   const producer = data.side === "producer";
@@ -136,8 +145,9 @@ export function ChatOrders({
     return null;
   // تنبيه دائم للطرفين بطريقة الطلب (طلب المالك 2026-12-12): العميل يضغط الزر الأحمر،
   // والأسرة لا تقبل إلا ما وصل منه ثم توافق. اسم الزر من نصه في «نصوص الموقع».
+  // العميل: لا عبارة «لتنفيذ طلبك…» (طلب المالك 2026-12-16)؛ الزر في الرأس يكفي.
   const guide = canOrder
-    ? tx("chatOrder.guideCustomer", { button: tx("chatOrder.button") })
+    ? ""
     : producer
       ? tx("chatOrder.guideFamily", { button: tx("chatOrder.button") })
       : "";
@@ -345,15 +355,19 @@ export function ChatOrders({
           )}
         </div>
       )}
-      {canOrder && !open && (
-        <button
-          type="button"
-          className={o.orderButton}
-          onClick={() => setOpen(true)}
-        >
-          {tx("chatOrder.button")}
-        </button>
-      )}
+      {canOrder &&
+        head &&
+        createPortal(
+          <button
+            type="button"
+            className={o.headOrder}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {tx("chatOrder.button")}
+          </button>,
+          head,
+        )}
       {canOrder && open && (
         <form
           className={o.form}

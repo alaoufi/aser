@@ -123,6 +123,7 @@ test.describe("delivery coverage on the product page", () => {
       });
     });
     await page.goto(`/products/${productId}`);
+    await page.locator(".product-more > summary").click();
     const facts = page.locator(".product-facts");
     await expect(facts).toContainText(`التوصيل إلى: `);
     await expect(facts).toContainText(city.name);
@@ -214,6 +215,7 @@ test.describe("delivery coverage on the product page", () => {
       return route.fallback();
     });
     await page.goto(`/products/${productId}`);
+    await page.locator(".product-more > summary").click();
     const form = page.getByRole("region", { name: "طلب المنتج" });
     // ينتظر الموقع المحفوظ أولًا (يختار المنطقة آليًا)، ثم يغيّرها العميل إلى «غير موجودة».
     await expect(form.getByTestId("order-location")).toContainText(
@@ -257,6 +259,7 @@ test.describe("delivery coverage on the product page", () => {
         }),
       );
       await page.goto(`/products/${productId}`);
+      await page.locator(".product-more > summary").click();
       const form = page.getByRole("region", { name: "طلب المنتج" });
       // الأسرة توصّل فقط: «توصيل» مختار، والموقع المحفوظ يُرسل مع الطلب ويُفحص به النطاق.
       await expect(form.locator('input[name="deliveryLocation"]')).toHaveValue(

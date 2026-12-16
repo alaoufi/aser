@@ -22,6 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     })),
     { url: url("/offers"), changeFrequency: "daily", priority: 0.7 },
+    { url: url("/recipes"), changeFrequency: "daily", priority: 0.7 },
     { url: url("/subscriptions"), changeFrequency: "daily", priority: 0.7 },
     { url: url("/about"), changeFrequency: "monthly", priority: 0.5 },
     { url: url("/support"), changeFrequency: "monthly", priority: 0.3 },
@@ -48,7 +49,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
        (SELECT '/products/' || x.id::text, x.updated_at, 'product' FROM jdatna.products x
          JOIN jdatna.producer_profiles p ON p.id=x.producer_id
          WHERE p.status='approved' AND NOT p.review_only AND x.visible AND x.deleted_at IS NULL
-         ORDER BY x.updated_at DESC LIMIT 5000)`,
+         ORDER BY x.updated_at DESC LIMIT 5000)
+       UNION ALL
+       (SELECT '/recipes/' || id::text, updated_at, 'recipe' FROM jdatna.recipes
+         WHERE status='approved' ORDER BY updated_at DESC LIMIT 2000)`,
     )
   ).rows;
   for (const r of rows)

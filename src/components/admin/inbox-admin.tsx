@@ -19,7 +19,8 @@ type Source =
   | "sms"
   | "suggestions"
   | "reports"
-  | "producers";
+  | "producers"
+  | "recipes";
 const SOURCE: Record<Source, string> = {
   approvals: "الاعتماد",
   support: "رسائل المستخدمين",
@@ -29,6 +30,7 @@ const SOURCE: Record<Source, string> = {
   suggestions: "الاقتراحات",
   reports: "البلاغات",
   producers: "الأسر المنتجة",
+  recipes: "مكتبة الطبخات",
 };
 type Row = {
   id: string;

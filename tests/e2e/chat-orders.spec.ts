@@ -91,10 +91,13 @@ test("the customer orders from the chat: product, quantity and a note", async ({
   });
   await page.goto(`/messages?c=${id}`);
   const bar = page.getByRole("region", { name: "الطلبات في هذه المحادثة" });
-  await expect(
-    bar.getByText(/لتنفيذ طلبك اضغط الزر الأحمر «🧾 اطلب من هذه المحادثة»/),
-  ).toBeVisible();
-  await bar.getByRole("button", { name: /اطلب من هذه المحادثة/ }).click();
+  // زر الطلب في رأس المحادثة، ولا عبارة «لتنفيذ طلبك…» للعميل (طلب المالك 2026-12-16).
+  await expect(bar).toBeVisible();
+  await expect(page.getByText(/لتنفيذ طلبك/)).toHaveCount(0);
+  await page
+    .getByRole("region", { name: "المحادثة", exact: true })
+    .getByRole("button", { name: "🧾 اطلب من هنا" })
+    .click();
   await bar.getByLabel("الكمية").fill("2");
   await bar.getByLabel("ملاحظة (اختياري)").fill("بدون سمسم");
   await bar.getByRole("button", { name: "موافقة وإرسال الطلب" }).click();
@@ -238,8 +241,8 @@ test("both sides rate each other from the chat any time; a no-order rating is ed
   });
   await page.goto(`/messages?c=${id}`);
   const bar = page.getByRole("region", { name: "الطلبات في هذه المحادثة" });
-  await bar.getByRole("button", { name: "⭐ تقييمك للعميل" }).click();
-  const box = bar.getByRole("region", { name: "⭐ تقييمك للعميل" });
+  await bar.getByRole("button", { name: "⭐ التقييم" }).click();
+  const box = bar.getByRole("region", { name: "⭐ التقييم" });
   await expect(box.getByText("تقييمك محفوظ، ويمكنك تعديله")).toBeVisible();
   // القيم السابقة معروضة للتعديل.
   await expect(box.getByRole("radio", { name: "3 من 5" })).toBeChecked();

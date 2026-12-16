@@ -85,7 +85,8 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: postgres:16
+        # من مرآة AWS العامة للصور الرسمية: Docker Hub رفض خوادم GitHub (429) فتعطل الفحص (2026-12-16).
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_USER: jdatna
           POSTGRES_PASSWORD: jdatna
@@ -160,7 +161,11 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@v4
-      - run: docker build --build-arg SOURCE_COMMIT=${{ github.sha }} -t jdatna-application:ci .
+      # صورة Node الرسمية نفسها من مرآة AWS العامة، باسمها في Dockerfile، فلا يتوقف الفحص على Docker Hub.
+      - run: |
+          docker pull public.ecr.aws/docker/library/node:24-alpine
+          docker tag public.ecr.aws/docker/library/node:24-alpine node:24-alpine
+      - run: docker build --pull=false --build-arg SOURCE_COMMIT=${{ github.sha }} -t jdatna-application:ci .
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: jdatna-application:ci

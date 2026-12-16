@@ -84,7 +84,7 @@ test.describe("a family does not see «message the family» on its own pages", (
       page.getByRole("heading", { name: "طبق الأسرة", level: 1 }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "مراسلة الأسرة المنتجة" }),
+      page.getByRole("button", { name: "محادثة الأسرة" }),
     ).toHaveCount(0);
     await page.goto(`/producers/${slug}`);
     await expect(
@@ -96,7 +96,7 @@ test.describe("a family does not see «message the family» on its own pages", (
     await as(page, "producer", "someone-else");
     await page.goto(`/products/${productId}`);
     await expect(
-      page.getByRole("button", { name: "مراسلة الأسرة المنتجة" }),
+      page.getByRole("button", { name: "💬 محادثة الأسرة" }),
     ).toBeVisible();
   });
 });

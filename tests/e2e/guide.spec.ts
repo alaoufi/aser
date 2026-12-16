@@ -14,7 +14,7 @@ test("the user guide is a book: contents first, pages turn, and chapters open fr
   // الفهرس أول صفحة، وفيه كل الفصول.
   const toc = book.getByRole("list", { name: "الفهرس" });
   await expect(toc).toBeVisible();
-  await expect(toc.getByRole("link")).toHaveCount(16);
+  await expect(toc.getByRole("link")).toHaveCount(17);
   await toc.getByRole("link", { name: /الرسائل الصوتية/ }).click();
   await expect(page).toHaveURL(/#voice$/);
   const voice = book.getByRole("article", { name: "الرسائل الصوتية" });
@@ -46,7 +46,7 @@ test("a chapter link opens the book on that chapter, and the full text mode list
     book.getByRole("article", { name: "الإبلاغ والحظر" }),
   ).toContainText("نعم، احظر المحادثة");
   await page.getByRole("button", { name: "عرض الدليل نصًّا متصلًا" }).click();
-  await expect(page.getByRole("article")).toHaveCount(16);
+  await expect(page.getByRole("article")).toHaveCount(17);
   await expect(
     page.getByRole("button", { name: "طباعة الدليل" }),
   ).toBeVisible();

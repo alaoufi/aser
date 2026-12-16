@@ -14,7 +14,7 @@ import { UNREAD_REFRESH } from "@/components/public/message-alert";
 import { onLive } from "./live";
 import { CHAT_SENT_EVENT } from "@/components/public/order-receipt-event";
 import { chime } from "@/lib/chime";
-import { ChatOrders } from "./chat-orders";
+import { CHAT_HEAD_ACTION, ChatOrders } from "./chat-orders";
 import { useSiteTexts } from "./session";
 import { ReceiptCard } from "./receipt-card";
 
@@ -205,6 +205,36 @@ export function Messages() {
       off();
     };
   }, [signedOut, session.user?.id]);
+  // على الجوال تثبت المحادثة المفتوحة بين ترويسة الموقع والقائمة السفلية مثل واتساب: الرأس (اسم الطرف)
+  // لا يتحرك، والرسائل وحدها تتمرر (طلب المالك 2026-12-16). تُقاس الترويسة والقائمة لأن ارتفاعهما يتغير
+  // بحجم الخط في الجهاز.
+  useEffect(() => {
+    if (!openId) return;
+    const root = document.documentElement;
+    const measure = () => {
+      const head = document.querySelector(".site-header");
+      const nav = document.querySelector(".bottom-nav");
+      const top = head ? Math.max(0, head.getBoundingClientRect().bottom) : 0;
+      const bottom =
+        nav && getComputedStyle(nav).position === "fixed"
+          ? Math.max(0, innerHeight - nav.getBoundingClientRect().top)
+          : 0;
+      root.style.setProperty("--chat-top", `${Math.round(top)}px`);
+      root.style.setProperty("--chat-bottom", `${Math.round(bottom)}px`);
+    };
+    measure();
+    const later = () => requestAnimationFrame(measure);
+    addEventListener("resize", later);
+    visualViewport?.addEventListener("resize", later);
+    const t = setTimeout(measure, 400);
+    return () => {
+      clearTimeout(t);
+      removeEventListener("resize", later);
+      visualViewport?.removeEventListener("resize", later);
+      root.style.removeProperty("--chat-top");
+      root.style.removeProperty("--chat-bottom");
+    };
+  }, [openId]);
   const open = (id: string) => {
     // فتح محادثة يقرؤها: تختفي شارتها فورًا دون انتظار إعادة تحميل القائمة.
     setList((l) => l && l.map((x) => (x.id === id ? { ...x, unread: 0 } : x)));
@@ -591,6 +621,7 @@ function Conversation({
             thread.conversation.title
           )}
         </h2>
+        <span id={CHAT_HEAD_ACTION} className={c.headAction} />
         <details className={c.safety} ref={menu}>
           <summary aria-label="خيارات المحادثة">⋮</summary>
           <div className={c.safetyMenu}>

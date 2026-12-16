@@ -51,6 +51,7 @@ test.describe("product → family table morph", () => {
     page,
   }) => {
     await page.goto(`/products/${product}`);
+    await page.locator(".product-more > summary").click();
     // نسجّل الأسماء التي التقطها المتصفح في بداية الانتقال وبعد تحديث الصفحة.
     await page.evaluate(() => {
       const w = window as unknown as { __vt: string[] };
@@ -93,6 +94,7 @@ test.describe("product → family table morph", () => {
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/products/${product}`);
+    await page.locator(".product-more > summary").click();
     // نسجّل مدة حركة مجموعة المائدة أثناء الانتقال: 0 تعني أنها لا تتحرك مكانيًا.
     await page.evaluate(() => {
       const w = window as unknown as { __move: number[] };
