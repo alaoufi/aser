@@ -41,7 +41,7 @@ export function UnderstoodRequest({
             <strong>
               <T k="c.understood.t2" />
             </strong>{" "}
-            اختر، أو اكتب اسمها مع طلبك:
+            <T k="x.widgets.understood.pickDish" />
           </p>
           <p className="understood-choices">
             {DISHES.slice(0, 8).map((d) => (
@@ -62,7 +62,7 @@ export function UnderstoodRequest({
             <strong>
               <T k="c.understood.t3" />
             </strong>{" "}
-            اختر منطقتك لنعرض أسرًا تصلك:
+            <T k="x.widgets.understood.pickRegion" />
           </p>
           <p className="understood-choices">
             {regions.map((r) => (
@@ -75,14 +75,25 @@ export function UnderstoodRequest({
       )}
       {(intent.count || intent.budget || intent.quantity) && (
         <p className="understood-note">
-          الأسعار المعروضة لكل وحدة. اطلب من الأسرة مباشرة أو راسلها لتأكيد
-          الكمية والسعر{intent.count?.unit === "people" ? " لعددكم" : ""}
-          {intent.budget ? " ضمن ميزانيتك" : ""}.
+          <T k="x.widgets.understood.priceNote" />
+          {intent.count?.unit === "people" && (
+            <>
+              {" "}
+              <T k="x.widgets.understood.forCount" />
+            </>
+          )}
+          {intent.budget ? (
+            <>
+              {" "}
+              <T k="x.widgets.understood.withinBudget" />
+            </>
+          ) : null}
+          .
         </p>
       )}
       {intent.dishes.length > 0 && (
         <p className="understood-note">
-          تعرّف على{" "}
+          <T k="x.widgets.understood.learnAbout" />{" "}
           {intent.dishes.map((d, i) => (
             <span key={d.slug}>
               {i > 0 && "، "}

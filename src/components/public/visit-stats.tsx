@@ -1,5 +1,5 @@
 "use client";
-import { T } from "@/components/site-texts";
+import { T, useTx } from "@/components/site-texts";
 import { createContext, useContext, useEffect, useState } from "react";
 
 type Stats =
@@ -38,6 +38,7 @@ export function VisitStats({
   show?: boolean;
 }) {
   // الأعداد من الخادم مع الصفحة (تظهر فورًا)، ثم تحدَّث بعد عدّ الزيارة.
+  const { txb } = useTx();
   const [stats, setStats] = useState<Stats | null>(initial);
   useEffect(() => {
     let active = true;
@@ -64,17 +65,18 @@ export function VisitStats({
   }, []);
   if (!show || !stats?.visible) return null;
   return (
-    <section className="visit-stats" aria-label="إحصاءات الزوار">
+    <section className="visit-stats" aria-label={txb("x.widgets.visits.aria")}>
       <span>
-        <span aria-hidden="true">👥</span> زوار اليوم: <b>{num(stats.today)}</b>
+        <span aria-hidden="true">👥</span> <T k="x.widgets.visits.today" />{" "}
+        <b>{num(stats.today)}</b>
       </span>
       <span>
-        <span aria-hidden="true">📈</span> إجمالي الزوار:{" "}
+        <span aria-hidden="true">📈</span> <T k="x.widgets.visits.total" />{" "}
         <b>{num(stats.total)}</b>
       </span>
       <span>
-        <span aria-hidden="true" className="online-dot" /> المتواجدون الآن:{" "}
-        <b>{num(stats.online)}</b>
+        <span aria-hidden="true" className="online-dot" />{" "}
+        <T k="x.widgets.visits.online" /> <b>{num(stats.online)}</b>
       </span>
       {stats.adminOnly && (
         <small className="visit-admin-only">
@@ -103,10 +105,12 @@ export function ViewCount({
       .then((d) => d && setStats(d))
       .catch(() => {});
   }, [kind, id]);
-  if (!stats?.visible) return null;
+  if (stats === null) return pendingCount;
+  if (!stats.visible) return null;
   return (
     <p className="view-count">
-      <span aria-hidden="true">👁</span> {num(stats.views)} مشاهدة
+      <span aria-hidden="true">👁</span>{" "}
+      <T k="x.widgets.visits.views" vars={{ n: num(stats.views) }} />
       {stats.adminOnly && (
         <small className="visit-admin-only">
           {" "}
@@ -152,13 +156,27 @@ export function FamilyViews({
   );
 }
 
+/** مكان العداد محجوز قبل وصول الأعداد، فلا تنزاح الصفحة حين يظهر (2026-12-17). */
+const pendingCount = (
+  <p className="view-count view-count-pending" aria-hidden="true">
+    👁
+  </p>
+);
+
 export function FamilyViewsSummary() {
   const stats = useContext(FamilyViewsContext);
-  if (!stats?.visible) return null;
+  if (stats === null) return pendingCount;
+  if (!stats.visible) return null;
   return (
     <p className="view-count">
-      <span aria-hidden="true">👁</span> {num(stats.views)} مشاهدة للصفحة ·{" "}
-      {num(stats.productsViews)} مشاهدة لمنتجاتها
+      <span aria-hidden="true">👁</span>{" "}
+      <T
+        k="x.widgets.visits.familyViews"
+        vars={{
+          views: num(stats.views),
+          products: num(stats.productsViews),
+        }}
+      />
       {stats.adminOnly && (
         <small className="visit-admin-only">
           {" "}
@@ -174,7 +192,11 @@ export function ProductViewBadge({ id }: { id: string }) {
   if (!stats?.visible) return null;
   return (
     <small className="view-count card-views">
-      <span aria-hidden="true">👁</span> {num(stats.products[id] ?? 0)} مشاهدة
+      <span aria-hidden="true">👁</span>{" "}
+      <T
+        k="x.widgets.visits.views"
+        vars={{ n: num(stats.products[id] ?? 0) }}
+      />
     </small>
   );
 }

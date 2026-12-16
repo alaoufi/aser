@@ -17,13 +17,15 @@ import { chime } from "@/lib/chime";
 import { CHAT_HEAD_ACTION, ChatOrders } from "./chat-orders";
 import { useSiteTexts } from "./session";
 import { ReceiptCard } from "./receipt-card";
+import { useTx } from "@/components/site-texts";
+import type { SiteTextKey } from "@/lib/site-texts";
 
 /** الطرف الآخر في المحادثة، ويحدد تبويبها. */
 type Kind = "family" | "courier" | "customer";
-const kindLabels: Record<Kind, string> = {
-  family: "الأسر المنتجة",
-  courier: "المندوبين",
-  customer: "العملاء",
+const kindLabels: Record<Kind, SiteTextKey> = {
+  family: "x.account.chat.tab.family",
+  courier: "x.account.chat.tab.courier",
+  customer: "x.account.chat.tab.customer",
 };
 type Summary = {
   id: string;
@@ -141,6 +143,7 @@ const initials = (name: string) =>
 
 export function Messages() {
   const session = useSession();
+  const { tx, txb } = useTx();
   const params = useSearchParams();
   const router = useRouter();
   const openId = params.get("c") ?? "";
@@ -248,7 +251,7 @@ export function Messages() {
       return next;
     });
     threadCache.delete(id);
-    setNotice("حُذفت المحادثة من عندك وعند الطرف الآخر.");
+    setNotice(txb("x.account.chat.deletedNotice"));
     router.push("/messages");
   };
   return (
@@ -257,11 +260,18 @@ export function Messages() {
       {session.ready && <Guard {...session} />}
       {!signedOut && !session.error && (
         <div className={c.app} data-open={openId ? "true" : "false"}>
-          <aside className={c.list} aria-label="المحادثات">
+          <aside
+            className={c.list}
+            aria-label={txb("x.account.chat.listTitle")}
+          >
             <div className={c.listHead}>
-              <h1>المحادثات</h1>
+              <h1>{txb("x.account.chat.listTitle")}</h1>
             </div>
-            <div className={c.tabs} role="tablist" aria-label="أنواع المحادثات">
+            <div
+              className={c.tabs}
+              role="tablist"
+              aria-label={txb("x.account.chat.tabsAria")}
+            >
               {tabs.map((k) => {
                 const unread = (list ?? [])
                   .filter((x) => kindOf(x) === k)
@@ -275,11 +285,14 @@ export function Messages() {
                     className={c.tab}
                     onClick={() => setTab(k)}
                   >
-                    {kindLabels[k]}
+                    {txb(kindLabels[k])}
                     {unread > 0 && (
                       <span className={c.unread}>
                         {unread}
-                        <span className="sr-only"> غير مقروءة</span>
+                        <span className="sr-only">
+                          {" "}
+                          {txb("x.account.chat.unreadTab")}
+                        </span>
                       </span>
                     )}
                   </button>
@@ -294,23 +307,26 @@ export function Messages() {
             )}
             {shown === null ? (
               <p role="status" className={c.empty}>
-                جارٍ تحميل المحادثات…
+                {txb("x.account.chat.loadingList")}
               </p>
             ) : shown.length === 0 ? (
               <p className={c.empty}>
                 {tab === "family" ? (
                   <>
-                    لا توجد محادثات مع الأسر بعد. افتح صفحة أسرة منتجة أو منتج
-                    واضغط «مراسلة الأسرة المنتجة».{" "}
-                    <Link href="/producers">تصفح الأسر المنتجة ←</Link>
+                    {txb("x.account.chat.empty.family")}{" "}
+                    <Link href="/producers">
+                      {txb("x.account.chat.empty.familyLink")}
+                    </Link>
                   </>
                 ) : tab === "courier" ? (
                   <>
-                    لا توجد محادثات مع المندوبين بعد. اختر مندوبًا واضغط
-                    «محادثة». <Link href="/couriers">تصفح المندوبين ←</Link>
+                    {txb("x.account.chat.empty.courier")}{" "}
+                    <Link href="/couriers">
+                      {txb("x.account.chat.empty.courierLink")}
+                    </Link>
                   </>
                 ) : (
-                  "لا توجد محادثات مع العملاء بعد. تبدأ من الطلبات."
+                  txb("x.account.chat.empty.customer")
                 )}
               </p>
             ) : (
@@ -332,12 +348,15 @@ export function Messages() {
                     </span>
                     <span className={c.itemTop}>
                       <span className={c.preview}>
-                        {x.preview ?? "ابدأ المحادثة"}
+                        {x.preview ?? txb("x.account.chat.startPreview")}
                       </span>
                       {x.unread > 0 && (
                         <span className={c.unread}>
                           {x.unread}
-                          <span className="sr-only"> رسالة غير مقروءة</span>
+                          <span className="sr-only">
+                            {" "}
+                            {txb("x.account.chat.unreadItem")}
+                          </span>
                         </span>
                       )}
                     </span>
@@ -346,7 +365,10 @@ export function Messages() {
               ))
             )}
           </aside>
-          <section className={c.thread} aria-label="المحادثة">
+          <section
+            className={c.thread}
+            aria-label={txb("x.account.chat.threadAria")}
+          >
             {openId ? (
               <Conversation
                 key={openId}
@@ -356,7 +378,7 @@ export function Messages() {
                 onDeleted={() => removed(openId)}
               />
             ) : (
-              <p className={c.empty}>اختر محادثة لعرضها.</p>
+              <p className={c.empty}>{tx("x.account.chat.choose")}</p>
             )}
           </section>
         </div>
@@ -389,7 +411,7 @@ function Conversation({
   const [reporting, setReporting] = useState(false);
   const [confirmBlock, setConfirmBlock] = useState(false);
   const [recording, setRecording] = useState(false);
-  const { tx } = useSiteTexts();
+  const { tx, txb } = useSiteTexts();
   const [notice, setNotice] = useState("");
   const bottom = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDetailsElement>(null);
@@ -426,10 +448,10 @@ function Conversation({
       );
       setNotice(
         r.reported
-          ? "وصل بلاغك للإدارة وستراجعه. شكرًا لك."
+          ? txb("x.account.chat.notice.reported")
           : r.blocked
-            ? "تم الحظر ✓ لا يستطيع أي طرف الإرسال في هذه المحادثة. يمكنك إلغاء الحظر من زر الخيارات ⋮."
-            : "أُلغي الحظر.",
+            ? txb("x.account.chat.notice.blocked")
+            : txb("x.account.chat.notice.unblocked"),
       );
       setReporting(false);
       setConfirmBlock(false);
@@ -580,9 +602,9 @@ function Conversation({
   if (gone)
     return (
       <p role="status" className={c.empty}>
-        حُذفت هذه المحادثة.{" "}
+        {txb("x.account.chat.gone")}{" "}
         <button type="button" className={c.goneBack} onClick={onBack}>
-          → المحادثات
+          {txb("x.account.chat.goneBack")}
         </button>
       </p>
     );
@@ -590,7 +612,7 @@ function Conversation({
   if (!thread)
     return (
       <p role="status" className={c.empty}>
-        جارٍ فتح المحادثة…
+        {txb("x.account.chat.opening")}
       </p>
     );
   let lastDay = "";
@@ -601,7 +623,7 @@ function Conversation({
           type="button"
           className={c.back}
           onClick={onBack}
-          aria-label="رجوع للمحادثات"
+          aria-label={txb("x.account.chat.backAria")}
         >
           →
         </button>
@@ -623,17 +645,17 @@ function Conversation({
         </h2>
         <span id={CHAT_HEAD_ACTION} className={c.headAction} />
         <details className={c.safety} ref={menu}>
-          <summary aria-label="خيارات المحادثة">⋮</summary>
+          <summary aria-label={txb("x.account.chat.menuAria")}>⋮</summary>
           <div className={c.safetyMenu}>
             <button type="button" onClick={() => setReporting(true)}>
-              إبلاغ عن المحادثة
+              {txb("x.account.chat.report")}
             </button>
             {thread.conversation.blockedByMe ? (
               <button
                 type="button"
                 onClick={() => moderate({ action: "unblock" })}
               >
-                إلغاء الحظر
+                {txb("x.account.chat.unblock")}
               </button>
             ) : (
               !thread.conversation.blocked && (
@@ -646,7 +668,7 @@ function Conversation({
                     if (menu.current) menu.current.open = false;
                   }}
                 >
-                  حظر المحادثة
+                  {txb("x.account.chat.block")}
                 </button>
               )
             )}
@@ -660,7 +682,7 @@ function Conversation({
                 if (menu.current) menu.current.open = false;
               }}
             >
-              حذف المحادثة
+              {txb("x.account.chat.delete")}
             </button>
           </div>
         </details>
@@ -673,12 +695,14 @@ function Conversation({
           aria-describedby="chat-delete-text"
         >
           <strong id="chat-delete-title">
-            حذف المحادثة مع {thread.conversation.title}؟
+            {txb("x.account.chat.deleteAsk.title", {
+              name: thread.conversation.title,
+            })}
           </strong>
           <p id="chat-delete-text">
-            تُحذف المحادثة ورسائلها من عندك وعند {thread.conversation.title}،
-            ولا يمكن استرجاعها. تبقى نسخة محفوظة لدى إدارة المنصة للمراجعة عند
-            الحاجة فقط.
+            {tx("x.account.chat.deleteAsk.body", {
+              name: thread.conversation.title,
+            })}
           </p>
           <div className={c.reportActions}>
             <button
@@ -698,10 +722,10 @@ function Conversation({
                 }
               }}
             >
-              نعم، احذف المحادثة
+              {txb("x.account.chat.deleteAsk.yes")}
             </button>
             <button type="button" onClick={() => setConfirmDelete(false)}>
-              تراجع
+              {txb("x.account.chat.back")}
             </button>
           </div>
         </div>
@@ -714,12 +738,11 @@ function Conversation({
           aria-describedby="chat-block-text"
         >
           <strong id="chat-block-title">
-            هل تريد حظر المحادثة مع {thread.conversation.title}؟
+            {txb("x.account.chat.blockAsk.title", {
+              name: thread.conversation.title,
+            })}
           </strong>
-          <p id="chat-block-text">
-            بعد الحظر لن يستطيع أي منكما إرسال رسائل في هذه المحادثة، وتبقى
-            الرسائل السابقة محفوظة. يمكنك إلغاء الحظر لاحقًا من زر الخيارات ⋮.
-          </p>
+          <p id="chat-block-text">{tx("x.account.chat.blockAsk.body")}</p>
           <div className={c.reportActions}>
             <button
               type="button"
@@ -727,10 +750,10 @@ function Conversation({
               autoFocus
               onClick={() => moderate({ action: "block" })}
             >
-              نعم، احظر المحادثة
+              {txb("x.account.chat.blockAsk.yes")}
             </button>
             <button type="button" onClick={() => setConfirmBlock(false)}>
-              تراجع
+              {txb("x.account.chat.back")}
             </button>
           </div>
         </div>
@@ -738,7 +761,7 @@ function Conversation({
       {reporting && (
         <form
           className={c.report}
-          aria-label="إبلاغ عن المحادثة"
+          aria-label={txb("x.account.chat.report")}
           onSubmit={(e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
@@ -749,7 +772,9 @@ function Conversation({
             });
           }}
         >
-          <label htmlFor="chat-report-reason">سبب البلاغ</label>
+          <label htmlFor="chat-report-reason">
+            {txb("x.account.chat.reportReason")}
+          </label>
           <textarea
             id="chat-report-reason"
             name="reason"
@@ -759,13 +784,13 @@ function Conversation({
             rows={3}
           />
           <label className={c.reportBlock}>
-            <input type="checkbox" name="block" defaultChecked /> حظر المحادثة
-            أيضًا
+            <input type="checkbox" name="block" defaultChecked />{" "}
+            {txb("x.account.chat.reportBlock")}
           </label>
           <div className={c.reportActions}>
-            <button type="submit">إرسال البلاغ</button>
+            <button type="submit">{txb("x.account.chat.reportSend")}</button>
             <button type="button" onClick={() => setReporting(false)}>
-              إلغاء
+              {txb("x.account.chat.cancel")}
             </button>
           </div>
         </form>
@@ -781,7 +806,7 @@ function Conversation({
       )}
       <div className={c.messages} aria-live="polite">
         {thread.messages.length === 0 && (
-          <p className={c.day}>اكتب رسالتك الأولى. المحادثة محفوظة لكما.</p>
+          <p className={c.day}>{tx("x.account.chat.first")}</p>
         )}
         {thread.messages.map((m) => {
           const d = day(m.createdAt);
@@ -798,7 +823,9 @@ function Conversation({
                       controls
                       preload="none"
                       src={`/api/conversations/${encodeURIComponent(id)}/voice/${encodeURIComponent(m.id)}`}
-                      aria-label={`رسالة صوتية مدتها ${clock(m.voiceMs)}`}
+                      aria-label={txb("x.account.chat.voiceAria", {
+                        time: clock(m.voiceMs),
+                      })}
                     />
                     <small>🎤 {clock(m.voiceMs)}</small>
                   </span>
@@ -835,8 +862,8 @@ function Conversation({
                     <span
                       className={c.ticks}
                       role="img"
-                      aria-label="جارٍ الإرسال"
-                      title="جارٍ الإرسال"
+                      aria-label={txb("x.account.chat.sendingTick")}
+                      title={txb("x.account.chat.sendingTick")}
                     >
                       🕓
                     </span>
@@ -860,20 +887,20 @@ function Conversation({
       {thread.conversation.blocked ? (
         <p className={c.blockedNote}>
           {thread.conversation.blockedByMe
-            ? "حظرت هذه المحادثة. يمكنك إلغاء الحظر من زر الخيارات ⋮."
-            : "لا يمكن الإرسال في هذه المحادثة."}
+            ? txb("x.account.chat.blockedByMe")
+            : txb("x.account.chat.blockedOther")}
         </p>
       ) : (
         <form className={c.composer} onSubmit={send} ref={composer}>
           <label className="sr-only" htmlFor="chat-message">
-            اكتب رسالة
+            {txb("x.account.chat.write")}
           </label>
           <textarea
             hidden={recording}
             id="chat-message"
             rows={1}
             maxLength={2000}
-            placeholder="اكتب رسالة"
+            placeholder={txb("x.account.chat.write")}
             value={draft}
             ref={input}
             onChange={(e) => {
@@ -889,8 +916,9 @@ function Conversation({
             }}
           />
           {!recording && (
-            <>
-              {(["receipt", "image"] as const).map((kind) => (
+            // الصورة والسند فوق بعض، فيتسع حقل الكتابة وهو الأساس (طلب المالك 2026-12-17).
+            <div className={c.attachStack}>
+              {(["image", "receipt"] as const).map((kind) => (
                 <AttachPicker
                   key={kind}
                   kind={kind}
@@ -903,7 +931,7 @@ function Conversation({
                   }}
                 />
               ))}
-            </>
+            </div>
           )}
           {!draft.trim() && (
             <VoiceRecorder
@@ -917,7 +945,7 @@ function Conversation({
             className={c.send}
             hidden={!draft.trim()}
             disabled={busy || !draft.trim()}
-            aria-label="إرسال"
+            aria-label={txb("x.account.chat.sendAria")}
           >
             <svg
               width="20"
@@ -1076,6 +1104,7 @@ function VoiceRecorder({
   onError: (message: string) => void;
   onSent: (message: Message) => void;
 }) {
+  const { txb } = useTx();
   const [state, setState] = useState<"idle" | "recording" | "sending">("idle");
   const [elapsed, setElapsed] = useState(0);
   const active = useRef<{
@@ -1102,16 +1131,14 @@ function VoiceRecorder({
       typeof MediaRecorder === "undefined" ||
       !navigator.mediaDevices?.getUserMedia
     ) {
-      onError("متصفحك لا يدعم التسجيل الصوتي. حدّثه أو استخدم متصفحًا آخر.");
+      onError(txb("x.account.chat.voice.unsupported"));
       return;
     }
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      onError(
-        "لم يُسمح باستخدام الميكروفون. اسمح للموقع به من إعدادات المتصفح ثم حاول مجددًا.",
-      );
+      onError(txb("x.account.chat.voice.denied"));
       return;
     }
     const mimeType = [
@@ -1142,7 +1169,7 @@ function VoiceRecorder({
       if (duration < 1000) {
         setState("idle");
         onRecording(false);
-        onError("التسجيل قصير جدًا. سجّل ثانية على الأقل.");
+        onError(txb("x.account.chat.voice.tooShort"));
         return;
       }
       setState("sending");
@@ -1192,8 +1219,8 @@ function VoiceRecorder({
         type="button"
         className={c.send}
         onClick={start}
-        aria-label="تسجيل رسالة صوتية"
-        title="تسجيل رسالة صوتية (حتى دقيقتين)"
+        aria-label={txb("x.account.chat.voice.startAria")}
+        title={txb("x.account.chat.voice.startTitle")}
       >
         <svg
           width="20"
@@ -1211,8 +1238,11 @@ function VoiceRecorder({
       <p className={c.recording} role="status">
         <span className={c.recDot} aria-hidden="true" />
         {state === "sending"
-          ? "جارٍ إرسال التسجيل…"
-          : `جارٍ التسجيل ${clock(elapsed)} من ${clock(VOICE_LIMIT)}`}
+          ? txb("x.account.chat.voice.sending")
+          : txb("x.account.chat.voice.recording", {
+              elapsed: clock(elapsed),
+              limit: clock(VOICE_LIMIT),
+            })}
       </p>
       <button
         type="button"
@@ -1220,14 +1250,14 @@ function VoiceRecorder({
         onClick={() => finish(true)}
         disabled={state === "sending"}
       >
-        إلغاء
+        {txb("x.account.chat.cancel")}
       </button>
       <button
         type="button"
         className={c.send}
         onClick={() => finish(false)}
         disabled={state === "sending"}
-        aria-label="إرسال التسجيل"
+        aria-label={txb("x.account.chat.voice.sendAria")}
       >
         <svg
           width="20"
@@ -1254,6 +1284,7 @@ function Ticks({
   read?: string;
   delivered?: string;
 }) {
+  const { txb } = useTx();
   const t = Date.parse(at);
   const state =
     read && Date.parse(read) >= t
@@ -1262,7 +1293,11 @@ function Ticks({
         ? "delivered"
         : "sent";
   const label =
-    state === "read" ? "قُرئت" : state === "delivered" ? "وصلت" : "أُرسلت";
+    state === "read"
+      ? txb("x.account.chat.tick.read")
+      : state === "delivered"
+        ? txb("x.account.chat.tick.delivered")
+        : txb("x.account.chat.tick.sent");
   return (
     <span
       className={`${c.ticks} ${state === "read" ? c.ticksRead : ""}`}
@@ -1309,6 +1344,7 @@ export function OrderChatButton({
   courier?: boolean;
 }) {
   const router = useRouter();
+  const { txb } = useTx();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   return (
@@ -1334,7 +1370,7 @@ export function OrderChatButton({
           }
         }}
       >
-        {busy ? "جارٍ فتح المحادثة…" : label}
+        {busy ? txb("x.account.chat.opening") : label}
       </button>
       {error && <p role="alert">{error}</p>}
     </>
@@ -1355,6 +1391,7 @@ export function ChatButton({
   className?: string;
 }) {
   const session = useSession();
+  const { txb } = useTx();
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -1379,7 +1416,7 @@ export function ChatButton({
   if (!session.user)
     return (
       <Link className={className} href="/login">
-        سجّل لمراسلة الأسرة المنتجة
+        {txb("x.account.chat.button.login")}
       </Link>
     );
   return (
@@ -1413,7 +1450,9 @@ export function ChatButton({
           }
         }}
       >
-        {busy ? "جارٍ فتح المحادثة…" : (label ?? "مراسلة الأسرة المنتجة")}
+        {busy
+          ? txb("x.account.chat.opening")
+          : (label ?? txb("x.account.chat.button.default"))}
       </button>
       {error && <p role="alert">{error}</p>}
     </>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Product } from "@/lib/types";
-import { priceLabel, safeMediaUrl } from "./ui";
+import { PriceText, safeMediaUrl } from "./ui";
+import { T } from "@/components/site-texts";
 import { RegionPicker } from "./region-picker";
 import type { SiteTexts } from "@/lib/site-texts";
 import { TableGrid } from "./table-grid";
@@ -429,7 +430,7 @@ export function TodayTable({
                       </span>
                       <strong>{p.name}</strong>
                       <small>
-                        {p.producerName} · {priceLabel(p.price)}
+                        {p.producerName} · <PriceText price={p.price} />
                       </small>
                       {p.deliveryScope === "kingdom" &&
                         texts["delivery.kingdom"] && (
@@ -452,9 +453,17 @@ export function TodayTable({
       )}
       {capacity && products.length > 0 && (
         <Link href={full} className="table-more">
-          {products.length > shown.length
-            ? `${texts["table.more"] || "افتح المائدة كاملة"} (${products.length} طبق) ←`
-            : `${texts["table.more"] || "افتح المائدة كاملة"} ←`}
+          {texts["table.more"] || "افتح المائدة كاملة"}
+          {products.length > shown.length && (
+            <>
+              {" "}
+              <T
+                k="x.widgets.todayTable.dishCount"
+                vars={{ count: products.length }}
+              />
+            </>
+          )}
+          {" ←"}
         </Link>
       )}
     </section>

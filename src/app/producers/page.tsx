@@ -1,5 +1,7 @@
 import { REGION_COOKIE } from "@/lib/region-cookie";
 import { T } from "@/components/site-texts";
+import { textOf } from "@/app/text-of";
+import { getSiteTexts } from "@/server/settings";
 import { LocationFields } from "@/components/public/location-fields";
 import { AdSlot } from "@/components/public/ad-slot";
 import type { Metadata } from "next";
@@ -24,10 +26,12 @@ export default async function Producers({
   // النطاق: المنطقة في الرابط، وإلا المحفوظة في الجهاز (مثل الرئيسية و«طبخات اليوم»).
   const saved = (await cookies()).get(REGION_COOKIE)?.value ?? "";
   const region = typeof params.region === "string" ? params.region : saved;
-  const [cities, { local: producers, nationwide }] = await Promise.all([
+  const [cities, { local: producers, nationwide }, texts] = await Promise.all([
     getCities(),
     regionalProducers({ q, city, region }),
+    getSiteTexts(),
   ]);
+  const txb = textOf(texts);
   const scopeName =
     cities.find((c) => c.id === city)?.name ??
     cities.find((c) => c.regionId === region)?.regionName ??
@@ -52,13 +56,13 @@ export default async function Producers({
         autoComplete="off"
       >
         <label>
-          اسم الأسرة المنتجة
+          <T k="x.pages.producers.nameLabel" />
           <input
             type="search"
             name="q"
             autoComplete="off"
             defaultValue={q}
-            placeholder="ابحث باسم الأسرة المنتجة"
+            placeholder={txb("x.pages.producers.namePlaceholder")}
           />
         </label>
         <LocationFields
@@ -74,7 +78,10 @@ export default async function Producers({
       {scopeName && (
         <div className="results-heading">
           <h2>
-            {producers.length} أسرة في {scopeName}
+            <T
+              k="x.pages.producers.countInScope"
+              vars={{ count: producers.length, scope: scopeName }}
+            />
           </h2>
         </div>
       )}
@@ -86,18 +93,26 @@ export default async function Producers({
         </div>
       ) : (
         <EmptyState
-          title="لا توجد أسر تطابق بحثك"
+          title={txb("x.pages.producers.emptyTitle")}
           text={
             scopeName
-              ? `لا توجد أسر منشورة في ${scopeName} تطابق البحث. اختر «كل المناطق» أو منطقة أخرى، أو انظر الأسر التي تشحن لكل المناطق.`
-              : "لا توجد أسر منشورة تطابق البحث حاليًا. تظهر الأسرة المنتجة بعد مراجعة حسابها والموافقة على النشر."
+              ? txb("x.pages.producers.emptyTextScoped", { scope: scopeName })
+              : txb("x.pages.producers.emptyText")
           }
         />
       )}
       {nationwide.length > 0 && (
-        <section aria-label="أسر تشحن لكل المناطق" className="nationwide">
+        <section
+          aria-label={txb("x.pages.producers.nationwideAria")}
+          className="nationwide"
+        >
           <div className="results-heading">
-            <h2>أسر تشحن لكل المناطق ({nationwide.length})</h2>
+            <h2>
+              <T
+                k="x.pages.producers.nationwideTitle"
+                vars={{ count: nationwide.length }}
+              />
+            </h2>
           </div>
           <div className="producer-grid">
             {nationwide.map((p) => (

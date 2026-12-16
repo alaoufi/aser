@@ -3,15 +3,9 @@ import { useEffect, useState } from "react";
 import { GuideBook, type GuideCopy } from "./guide-book";
 import { REGISTER_CHAPTERS } from "./register-guide-content";
 import g from "./register-guide.module.css";
+import { useTx } from "@/components/site-texts";
 
 const SEEN = "jdatna:register-guide";
-const COPY: GuideCopy = {
-  label: "دليل التسجيل",
-  title: "دليل التسجيل",
-  lead: "أنشئ حسابك في دقيقتين، خطوة بخطوة وبالصور",
-  backTitle: "أنت جاهز",
-  backLead: "أغلق الدليل وابدأ التسجيل من النموذج أسفله.",
-};
 
 /**
  * دليل التسجيل في صفحة الدخول والتسجيل: كتاب ثلاثي الأبعاد بصور الخطوات من الموقع نفسه.
@@ -25,6 +19,14 @@ export function RegisterGuide({
   autoOpen?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const { tx, txb } = useTx();
+  const copy: GuideCopy = {
+    label: txb("x.widgets.registerGuide.name"),
+    title: tx("x.widgets.registerGuide.title"),
+    lead: tx("x.widgets.registerGuide.lead"),
+    backTitle: tx("x.widgets.registerGuide.backTitle"),
+    backLead: tx("x.widgets.registerGuide.backLead"),
+  };
   useEffect(() => {
     if (!autoOpen) return;
     try {
@@ -36,7 +38,10 @@ export function RegisterGuide({
     setOpen(true);
   }, [autoOpen]);
   return (
-    <section className={g.guide} aria-label="دليل التسجيل">
+    <section
+      className={g.guide}
+      aria-label={txb("x.widgets.registerGuide.name")}
+    >
       <button
         type="button"
         className={g.toggle}
@@ -45,8 +50,8 @@ export function RegisterGuide({
       >
         <span aria-hidden="true">📖</span>{" "}
         {open
-          ? "إغلاق دليل التسجيل والبدء بالتسجيل"
-          : "دليل التسجيل: خطوات إنشاء الحساب بالصور"}
+          ? txb("x.widgets.registerGuide.toggleClose")
+          : txb("x.widgets.registerGuide.toggleOpen")}
       </button>
       {open && (
         <div className={g.book}>
@@ -54,7 +59,7 @@ export function RegisterGuide({
             version={version}
             chapters={REGISTER_CHAPTERS}
             textPrefix="rguide"
-            copy={COPY}
+            copy={copy}
             hash={false}
           />
         </div>

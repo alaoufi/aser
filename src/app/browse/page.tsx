@@ -1,5 +1,6 @@
 import { REGION_COOKIE } from "@/lib/region-cookie";
 import { T } from "@/components/site-texts";
+import { textOf } from "@/app/text-of";
 import { productStatusLabels } from "@/lib/site-texts";
 import { MineBar } from "@/components/public/mine-bar";
 import { pageMemberScope } from "@/server/page-member";
@@ -97,10 +98,10 @@ export const dynamic = "force-dynamic";
 
 // أربع طرق للبحث: بالكلمة، المتاح الآن، منتجات أسرة، منتجات قسم.
 const modes = [
-  ["word", "بالكلمة"],
-  ["available", "المتاح الآن"],
-  ["family", "حسب الأسرة المنتجة"],
-  ["category", "حسب القسم"],
+  ["word", "x.pages.browse.modeWord"],
+  ["available", "x.pages.browse.modeAvailable"],
+  ["family", "x.pages.browse.modeFamily"],
+  ["category", "x.pages.browse.modeCategory"],
 ] as const;
 type Mode = (typeof modes)[number][0];
 
@@ -163,6 +164,7 @@ export default async function Browse({
     page: pageNo,
   };
   const texts = await getSiteTexts();
+  const txb = textOf(texts);
   const showFamilyDirectory = by === "family" && !filters.producer;
   const showCategoryDirectory = by === "category" && !filters.category;
   const listProducts = !showFamilyDirectory && !showCategoryDirectory;
@@ -298,13 +300,18 @@ export default async function Browse({
             <p className="eyebrow">
               {parentCategory
                 ? categoryLabel(parentCategory, allCategories)
-                : "قسم من أقسام جدتنا"}
+                : txb("x.pages.browse.categoryEyebrow")}
             </p>
             <h1>{currentCategory.name}</h1>
             <p>
               {available
-                ? `${available} من المنتجات المتاحة من الأسر في هذا القسم${branches.length ? " وفروعه" : ""}.`
-                : "لا توجد منتجات متاحة في هذا القسم حاليًا."}
+                ? txb(
+                    branches.length
+                      ? "x.pages.browse.categoryCountWithBranches"
+                      : "x.pages.browse.categoryCount",
+                    { count: available },
+                  )
+                : txb("x.pages.browse.categoryEmpty")}
             </p>
             <div className="section-intro-links">
               {parentCategory && (
@@ -319,28 +326,33 @@ export default async function Browse({
                 className="text-link"
                 href={href({ by: "category", category: "", q: "" })}
               >
-                كل الأقسام
+                <T k="x.pages.browse.allCategoriesLink" />
               </Link>
             </div>
           </div>
         ) : focus === "family" && family ? (
           <div className="page-intro section-intro">
-            <p className="eyebrow">أسرة منتجة · {family.cityName}</p>
+            <p className="eyebrow">
+              <T
+                k="x.pages.browse.familyEyebrow"
+                vars={{ city: family.cityName }}
+              />
+            </p>
             <h1>{family.name}</h1>
             <p>
               {filters.include
-                ? "كل منتجات الأسرة المنتجة."
-                : "منتجات الأسرة المنتجة المتاحة الآن وحسب الطلب."}
+                ? txb("x.pages.browse.familyAllProducts")
+                : txb("x.pages.browse.familyAvailableProducts")}
             </p>
             <div className="section-intro-links">
               <Link className="text-link" href={`/producers/${family.slug}`}>
-                صفحة الأسرة المنتجة والتواصل
+                <T k="x.pages.browse.familyPageLink" />
               </Link>
               <Link
                 className="text-link"
                 href={href({ by: "family", producer: "", q: "" })}
               >
-                كل الأسر
+                <T k="x.pages.browse.allFamiliesLink" />
               </Link>
             </div>
           </div>
@@ -384,19 +396,20 @@ export default async function Browse({
           open={Boolean(filters.q) || (by !== "word" && !focus)}
         >
           <summary>
-            <span aria-hidden="true">🔍</span> بحث
+            <span aria-hidden="true">🔍</span>{" "}
+            <T k="x.pages.browse.searchSummary" />
           </summary>
           <form className="filter-bar" action="/browse" autoComplete="off">
             {by !== "word" && <input type="hidden" name="by" value={by} />}
             {by === "word" && !focus ? (
               <label className="search-query">
-                وش تطلب اليوم
+                <T k="x.pages.browse.queryLabel" />
                 <input
                   type="search"
                   autoComplete="off"
                   name="q"
                   defaultValue={asked}
-                  placeholder="جريش، مرقوق، أو اكتب طلبك: أبي غدا لعشرة بالرياض"
+                  placeholder={txb("x.pages.browse.queryPlaceholder")}
                 />
               </label>
             ) : (
@@ -413,10 +426,15 @@ export default async function Browse({
                 <T k="p.browse.t2" />
               </span>
               <select name="producer" defaultValue={filters.producer}>
-                <option value="">كل الأسر</option>
+                <option value="">
+                  {txb("x.pages.browse.allFamiliesOption")}
+                </option>
                 {lists.families.map((f) => (
                   <option key={f.slug} value={f.slug}>
-                    {f.name} ({f.available} متاح)
+                    {txb("x.pages.browse.familyOption", {
+                      name: f.name,
+                      count: f.available,
+                    })}
                   </option>
                 ))}
               </select>
@@ -426,7 +444,9 @@ export default async function Browse({
                 <T k="p.browse.t3" />
               </span>
               <select name="category" defaultValue={filters.category}>
-                <option value="">كل التصنيفات</option>
+                <option value="">
+                  {txb("x.pages.browse.allCategoriesOption")}
+                </option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {categoryLabel(c, categories)}
@@ -440,16 +460,24 @@ export default async function Browse({
               </span>
               <select name="status" defaultValue={val("status")}>
                 <option value="">
-                  {by === "available" ? "متوفر الآن" : "المتاح والطلب المسبق"}
+                  {txb(
+                    by === "available"
+                      ? "x.pages.browse.statusAvailable"
+                      : "x.pages.browse.statusDefault",
+                  )}
                 </option>
                 {by !== "available" && (
-                  <option value="available">متوفر الآن</option>
+                  <option value="available">
+                    {txb("x.pages.browse.statusAvailable")}
+                  </option>
                 )}
                 <option value="preorder">
                   {productStatusLabels(texts).preorder}
                 </option>
                 <option value="all">
-                  يشمل «{productStatusLabels(texts).unavailable}»
+                  {txb("x.pages.browse.statusAll", {
+                    status: productStatusLabels(texts).unavailable,
+                  })}
                 </option>
               </select>
             </label>
@@ -458,9 +486,13 @@ export default async function Browse({
                 <T k="p.browse.t5" />
               </span>
               <select name="delivery" defaultValue={filters.delivery}>
-                <option value="">كل طرق الاستلام</option>
-                <option value="true">توصيل متاح</option>
-                <option value="pickup">استلام شخصي</option>
+                <option value="">{txb("x.pages.browse.deliveryAll")}</option>
+                <option value="true">
+                  {txb("x.pages.browse.deliveryYes")}
+                </option>
+                <option value="pickup">
+                  {txb("x.pages.browse.deliveryPickup")}
+                </option>
               </select>
             </label>
             <button className="button" type="submit">
@@ -468,7 +500,10 @@ export default async function Browse({
             </button>
           </form>
           {!focus && (
-            <nav className="search-modes" aria-label="طريقة البحث">
+            <nav
+              className="search-modes"
+              aria-label={txb("x.pages.browse.modesAria")}
+            >
               {modes.map(([key, label]) => (
                 <Link
                   key={key}
@@ -480,18 +515,24 @@ export default async function Browse({
                   })}
                   aria-current={by === key ? "page" : undefined}
                 >
-                  {label}
+                  {txb(label)}
                 </Link>
               ))}
             </nav>
           )}
         </details>
         {currentCategory && (branches.length > 0 || parentCategory) && (
-          <nav aria-label="فروع القسم" className="category-branches">
+          <nav
+            aria-label={txb("x.pages.browse.branchesAria")}
+            className="category-branches"
+          >
             <div>
               {parentCategory && (
                 <Link href={href({ category: parentCategory.id })}>
-                  العودة إلى {parentCategory.name}
+                  <T
+                    k="x.pages.browse.backToParent"
+                    vars={{ name: parentCategory.name }}
+                  />
                 </Link>
               )}
               {branches.map((c) => (
@@ -505,7 +546,10 @@ export default async function Browse({
         )}
 
         {!focus && matchedCategories.length > 0 && (
-          <nav className="search-suggestions" aria-label="أقسام مقترحة">
+          <nav
+            className="search-suggestions"
+            aria-label={txb("x.pages.browse.suggestedAria")}
+          >
             <span>
               <T k="p.browse.t7" />
             </span>
@@ -525,30 +569,38 @@ export default async function Browse({
             <p>
               {family ? (
                 <>
-                  منتجات <strong>{family.name}</strong>
-                  {filters.include ? "" : " المتاحة"}
+                  <T k="x.pages.browse.filterProductsOf" />{" "}
+                  <strong>{family.name}</strong>
+                  {filters.include
+                    ? ""
+                    : ` ${txb("x.pages.browse.filterAvailable")}`}
                 </>
               ) : (
-                "الأسرة المنتجة غير موجودة أو غير منشورة"
+                txb("x.pages.browse.filterFamilyMissing")
               )}
             </p>
             <div>
               {family && (
                 <Link className="text-link" href={`/producers/${family.slug}`}>
-                  صفحة الأسرة المنتجة ←
+                  <T k="x.pages.browse.filterFamilyPage" />
                 </Link>
               )}
               <Link className="text-link" href={href({ producer: "" })}>
-                كل الأسر ×
+                <T k="x.pages.browse.filterClearFamily" />
               </Link>
             </div>
           </div>
         )}
 
         {showFamilyDirectory && (
-          <section aria-label="الأسر">
+          <section aria-label={txb("x.pages.browse.familiesAria")}>
             <div className="results-heading">
-              <h2>{familiesWithProducts.length} أسرة لديها منتجات متاحة</h2>
+              <h2>
+                <T
+                  k="x.pages.browse.familiesCount"
+                  vars={{ count: familiesWithProducts.length }}
+                />
+              </h2>
             </div>
             {lists.families.length ? (
               <ul className="directory-list">
@@ -562,8 +614,10 @@ export default async function Browse({
                       <span>{f.cityName}</span>
                       <em>
                         {f.available
-                          ? `${f.available} منتج متاح`
-                          : "لا يوجد متاح"}
+                          ? txb("x.pages.browse.familyAvailableCount", {
+                              count: f.available,
+                            })
+                          : txb("x.pages.browse.noneAvailable")}
                       </em>
                     </Link>
                   </li>
@@ -571,15 +625,15 @@ export default async function Browse({
               </ul>
             ) : (
               <EmptyState
-                title="لا توجد أسر في هذا النطاق بعد"
-                text="جرّب منطقة أو مدينة أخرى."
+                title={txb("x.pages.browse.familiesEmptyTitle")}
+                text={txb("x.pages.browse.familiesEmptyText")}
               />
             )}
           </section>
         )}
 
         {showCategoryDirectory && (
-          <section aria-label="الأقسام">
+          <section aria-label={txb("x.pages.browse.categoriesAria")}>
             <div className="results-heading">
               <h2>
                 <T k="p.browse.t8" />
@@ -587,8 +641,8 @@ export default async function Browse({
             </div>
             {topCategories.length === 0 && (
               <EmptyState
-                title="لا توجد أقسام فيها منتجات بعد"
-                text="تظهر الأقسام هنا عندما تنشر الأسر المنتجة منتجاتها."
+                title={txb("x.pages.browse.categoriesEmptyTitle")}
+                text={txb("x.pages.browse.categoriesEmptyText")}
               />
             )}
             <ul className="directory-list">
@@ -606,7 +660,11 @@ export default async function Browse({
                         .join(" · ")}
                     </span>
                     <em>
-                      {countOf(c.id) ? `${countOf(c.id)} متاح` : "لا يوجد متاح"}
+                      {countOf(c.id)
+                        ? txb("x.pages.browse.categoryAvailableCount", {
+                            count: countOf(c.id),
+                          })
+                        : txb("x.pages.browse.noneAvailable")}
                     </em>
                   </Link>
                 </li>
@@ -616,9 +674,17 @@ export default async function Browse({
         )}
 
         {families.length > 0 && (
-          <section className="search-families" aria-label="أسر مطابقة">
+          <section
+            className="search-families"
+            aria-label={txb("x.pages.browse.matchedFamiliesAria")}
+          >
             <div className="results-heading">
-              <h2>أسر مطابقة ({families.length})</h2>
+              <h2>
+                <T
+                  k="x.pages.browse.matchedFamiliesTitle"
+                  vars={{ count: families.length }}
+                />
+              </h2>
             </div>
             <div className="producer-grid">
               {families.slice(0, 4).map((p) => (
@@ -628,7 +694,7 @@ export default async function Browse({
                     className="text-link"
                     href={href({ by: "family", producer: p.slug, q: "" })}
                   >
-                    منتجاتها المتاحة ←
+                    <T k="x.pages.browse.matchedFamilyProducts" />
                   </Link>
                 </div>
               ))}
@@ -641,12 +707,14 @@ export default async function Browse({
             <div className="results-heading">
               <h2>
                 {products.length
-                  ? `${total} ${filters.include ? "منتج مطابق" : "منتج متاح"}${focus === "category" && currentCategory ? ` في ${currentCategory.name}` : ""}${scoped && regionName ? ` في ${regionName}` : ""}`
+                  ? `${total} ${txb(filters.include ? "x.pages.browse.resultsMatching" : "x.pages.browse.resultsAvailable")}${focus === "category" && currentCategory ? ` ${txb("x.pages.browse.resultsIn", { name: currentCategory.name })}` : ""}${scoped && regionName ? ` ${txb("x.pages.browse.resultsIn", { name: regionName })}` : ""}`
                   : widened.length
-                    ? "لا تطابق تام — نتائج قريبة"
+                    ? txb("x.pages.browse.resultsNear")
                     : scoped && regionName
-                      ? `لا يوجد متاح في ${regionName} الآن`
-                      : "نتائج المنتجات"}
+                      ? txb("x.pages.browse.resultsNoneInRegion", {
+                          region: regionName,
+                        })
+                      : txb("x.pages.browse.resultsTitle")}
               </h2>
               <Link
                 href={
@@ -660,7 +728,7 @@ export default async function Browse({
                 }
                 className="text-link"
               >
-                مسح فلتر البحث
+                <T k="x.pages.browse.clearFilter" />
               </Link>
             </div>
             {products.length || widened.length ? (
@@ -677,18 +745,23 @@ export default async function Browse({
               <EmptyState
                 title={
                   scoped && regionName
-                    ? `لا توجد منتجات متاحة في ${regionName} بهذه الخيارات`
-                    : "لم نجد منتجات بهذه الخيارات"
+                    ? txb("x.pages.browse.emptyTitleRegion", {
+                        region: regionName,
+                      })
+                    : txb("x.pages.browse.emptyTitle")
                 }
                 text={
                   scoped
-                    ? "جرّب منطقة أخرى من «نطاقك»، أو انظر ما يُشحن لكل المناطق أدناه."
-                    : "جرّب «حسب القسم» أو «حسب الأسرة المنتجة»، أو كلمة أقصر، أو امسح فلتر البحث. تظهر المنتجات المعتمدة والمنشورة فقط."
+                    ? txb("x.pages.browse.emptyTextRegion")
+                    : txb("x.pages.browse.emptyText")
                 }
               />
             )}
             {products.length > 0 && pages > 1 && (
-              <nav className="pager" aria-label="صفحات النتائج">
+              <nav
+                className="pager"
+                aria-label={txb("x.pages.browse.pagerAria")}
+              >
                 {pageNo > 1 ? (
                   <Link
                     className="button secondary"
@@ -700,7 +773,7 @@ export default async function Browse({
                   <span />
                 )}
                 <span className="pager-info">
-                  صفحة {pageNo} من {pages}
+                  <T k="x.pages.browse.pageOf" vars={{ page: pageNo, pages }} />
                 </span>
                 {pageNo < pages ? (
                   <Link
@@ -715,9 +788,17 @@ export default async function Browse({
               </nav>
             )}
             {nationwide.length > 0 && (
-              <section aria-label="يُشحن لكل المناطق" className="nationwide">
+              <section
+                aria-label={txb("x.pages.browse.nationwideAria")}
+                className="nationwide"
+              >
                 <div className="results-heading">
-                  <h2>يُشحن لكل المناطق ({nationwide.length})</h2>
+                  <h2>
+                    <T
+                      k="x.pages.browse.nationwideTitle"
+                      vars={{ count: nationwide.length }}
+                    />
+                  </h2>
                 </div>
                 <div className="product-grid">
                   {nationwide.map((p) => (

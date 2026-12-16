@@ -1,5 +1,5 @@
 "use client";
-import { T } from "@/components/site-texts";
+import { T, useTx } from "@/components/site-texts";
 import { useEffect, useState } from "react";
 import { AD_FRAME, type Placement } from "@/lib/ads";
 import css from "./ad-slot.module.css";
@@ -93,6 +93,7 @@ export function AdSlot({
   max?: number;
   className?: string;
 }) {
+  const { txb } = useTx();
   const [ads, setAds] = useState<Ad[]>([]);
   useEffect(() => {
     let live = true;
@@ -165,8 +166,8 @@ export function AdSlot({
             <button
               type="button"
               className={css.hide}
-              aria-label="إخفاء الإعلان"
-              title="إخفاء الإعلان"
+              aria-label={txb("x.widgets.ads.hide")}
+              title={txb("x.widgets.ads.hide")}
               onClick={() => {
                 const hidden = read<string[]>(localStorage, HIDDEN, []);
                 write(localStorage, HIDDEN, [...hidden, ad.id].slice(-300));

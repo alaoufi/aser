@@ -1,5 +1,5 @@
 "use client";
-import { T } from "@/components/site-texts";
+import { T, useTx } from "@/components/site-texts";
 import Link from "next/link";
 import {
   MemberNo,
@@ -29,11 +29,12 @@ export function ownAccountHref(
 
 export function AccountLink({ className }: { className?: string }) {
   const { user } = useSession();
+  const { txb } = useTx();
   // من لديه صلاحيات إدارية يرى «لوحة الإدارة» بجانب حسابه، وتفتح بضغطة (جلسة مستقلة).
   return (
     <>
       <Link href={ownAccountHref(user)} className={className}>
-        {user ? "حسابي" : "تسجيل الدخول"}
+        {user ? txb("x.widgets.account.mine") : txb("x.widgets.account.login")}
       </Link>
       <AdminPanelLink className={className} />
     </>
@@ -43,14 +44,16 @@ export function AccountLink({ className }: { className?: string }) {
 /** أعلى قائمة الجوال: رقم العضو فوق «مرحبًا، اسم الأسرة» حتى يكون صاحب الحساب واضحًا. */
 export function AccountGreeting() {
   const { user } = useSession();
+  const { txb } = useTx();
   if (!user) return null;
   return (
     <div className="menu-greeting">
       <MemberNo no={user.memberNo} />
       <p>
-        مرحبًا، <strong>{user.familyName || user.name}</strong>
+        <T k="x.widgets.account.greeting" />{" "}
+        <strong>{user.familyName || user.name}</strong>
       </p>
-      <small>{accountKind(user)}</small>
+      <small>{accountKind(user, txb)}</small>
     </div>
   );
 }

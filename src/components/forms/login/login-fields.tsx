@@ -21,13 +21,14 @@ export function CredentialsFields({
   onClearUsername: (v: boolean) => void;
   busy: boolean;
 }) {
+  const { tx, txb } = useSiteTexts();
   return (
     <>
       <label className={s.field}>
-        اسم مستخدم اختياري
+        {txb("x.account.login.usernameOptional")}
         <input
           name="username"
-          aria-label="اسم مستخدم اختياري"
+          aria-label={txb("x.account.login.usernameOptional")}
           dir="ltr"
           autoComplete="username"
           minLength={3}
@@ -36,9 +37,7 @@ export function CredentialsFields({
           disabled={clearUsername}
           onChange={(e) => onUsername(e.target.value)}
         />
-        <small>
-          حروف وأرقام ونقطة وشرطة فقط. يمكنك الدخول برقم جوالك دون اسم مخصص.
-        </small>
+        <small>{tx("x.account.login.usernameHint")}</small>
       </label>
       {hadUsername && (
         <div className={s.checks}>
@@ -48,27 +47,27 @@ export function CredentialsFields({
               checked={clearUsername}
               onChange={(e) => onClearUsername(e.target.checked)}
             />
-            إلغاء اسم المستخدم المخصص واستخدام الجوال
+            {txb("x.account.login.clearUsername")}
           </label>
         </div>
       )}
       <PasswordField
-        label="كلمة المرور الجديدة"
+        label={txb("x.account.login.newPassword")}
         name="password"
         autoComplete="new-password"
         minLength={4}
         required
-        hint="أربع خانات على الأقل؛ أحرف أو أرقام أو رموز، دون اشتراط خلطها."
+        hint={tx("x.account.login.newPasswordHint")}
       />
       <PasswordField
-        label="تأكيد كلمة المرور"
+        label={txb("x.account.login.confirmPassword")}
         name="confirmPassword"
         autoComplete="new-password"
         minLength={4}
         required
       />
       <button className={s.button} disabled={busy}>
-        حفظ بيانات الدخول
+        {txb("x.account.login.saveCredentials")}
       </button>
     </>
   );
@@ -82,13 +81,14 @@ export function AdminCodeFields({
   busy: boolean;
   onBack: () => void;
 }) {
+  const { tx, txb } = useSiteTexts();
   return (
     <>
       <p className={s.notice} role="status">
-        حساب إدارة: أرسلنا رمز دخول إلى جوالك المسجل. أدخله لإكمال الدخول.
+        {tx("x.account.login.adminNotice")}
       </p>
       <label className={s.field}>
-        رمز دخول الإدارة
+        {txb("x.account.login.adminCode")}
         <input
           name="adminCode"
           inputMode="numeric"
@@ -101,10 +101,12 @@ export function AdminCodeFields({
         />
       </label>
       <button className={s.button} disabled={busy}>
-        {busy ? "جارٍ التحقق…" : "تأكيد الدخول"}
+        {busy
+          ? txb("x.account.login.adminChecking")
+          : txb("x.account.login.adminConfirm")}
       </button>
       <button type="button" className={s.button} onClick={onBack}>
-        رجوع
+        {txb("x.account.login.adminBack")}
       </button>
     </>
   );
@@ -118,10 +120,11 @@ export function PasswordLoginFields({
   busy: boolean;
   ready: boolean;
 }) {
+  const { txb } = useSiteTexts();
   return (
     <>
       <label className={s.field}>
-        اسم المستخدم أو رقم الجوال
+        {txb("x.account.login.identifier")}
         <input
           name="identifier"
           dir="ltr"
@@ -133,13 +136,13 @@ export function PasswordLoginFields({
         />
       </label>
       <PasswordField
-        label="كلمة المرور"
+        label={txb("x.account.login.password")}
         name="password"
         autoComplete="current-password"
         required
       />
       <button className={s.button} disabled={busy || !ready}>
-        {busy ? "جارٍ الدخول…" : "دخول"}
+        {busy ? txb("x.account.login.entering") : txb("x.account.login.enter")}
       </button>
     </>
   );
@@ -192,7 +195,7 @@ export function OtpFields({
     <>
       {signup && challenge && (
         <label className={s.field}>
-          رقم الدعوة (اختياري)
+          {txb("x.account.login.invite")}
           <input
             name="invite"
             key={invited}
@@ -200,13 +203,13 @@ export function OtpFields({
             dir="ltr"
             inputMode="numeric"
             autoComplete="off"
-            placeholder="رقم العضو الذي دعاك أو جواله"
+            placeholder={txb("x.account.login.invitePlaceholder")}
             maxLength={30}
           />
         </label>
       )}
       <label className={s.field}>
-        رقم الجوال
+        {txb("x.account.login.phone")}
         <input
           type="tel"
           dir="ltr"
@@ -236,7 +239,7 @@ export function OtpFields({
       {signup && !challenge && (
         <>
           <PasswordField
-            label="كلمة المرور"
+            label={txb("x.account.login.password")}
             name="password"
             autoComplete="new-password"
             minLength={4}
@@ -244,7 +247,7 @@ export function OtpFields({
             hint={tx("signup.passwordHint")}
           />
           <PasswordField
-            label="تأكيد كلمة المرور"
+            label={txb("x.account.login.confirmPassword")}
             name="confirmPassword"
             autoComplete="new-password"
             minLength={4}
@@ -282,7 +285,7 @@ export function OtpFields({
       )}
       {challenge && (
         <label className={s.field}>
-          رمز التحقق
+          {txb("x.account.login.code")}
           <input
             name="code"
             inputMode="numeric"
@@ -297,10 +300,10 @@ export function OtpFields({
       )}
       <button className={s.button} disabled={busy || !canSend}>
         {busy
-          ? "جارٍ المتابعة…"
+          ? txb("x.account.login.continuing")
           : challenge
-            ? "تحقق ومتابعة"
-            : "أرسل رمز التحقق"}
+            ? txb("x.account.login.verify")
+            : txb("x.account.login.sendCode")}
       </button>
       {challenge && (
         <div className={s.actions}>
@@ -311,8 +314,8 @@ export function OtpFields({
             onClick={onResend}
           >
             {resendIn > 0
-              ? `إعادة إرسال الرمز بعد ${resendIn} ثانية`
-              : "إعادة إرسال الرمز"}
+              ? txb("x.account.login.resendIn", { n: resendIn })
+              : txb("x.account.login.resend")}
           </button>
           <button
             type="button"
@@ -320,7 +323,7 @@ export function OtpFields({
             disabled={busy}
             onClick={onChangeNumber}
           >
-            تغيير الرقم
+            {txb("x.account.login.changeNumber")}
           </button>
         </div>
       )}
@@ -338,16 +341,17 @@ export function ModeSwitch({
   busy: boolean;
   onSwitch: (m: "password" | "signup" | "recover") => void;
 }) {
+  const { txb } = useSiteTexts();
   const options = [
-    ["password", "الدخول بكلمة المرور"],
-    ["signup", "إنشاء حساب جديد"],
-    ["recover", "نسيت كلمة المرور"],
+    ["password", "x.account.login.modePassword"],
+    ["signup", "x.account.login.modeSignup"],
+    ["recover", "x.account.login.modeRecover"],
   ] as const;
   return (
     <div className={s.actions} style={{ marginTop: 20 }}>
       {options
         .filter(([m]) => m !== mode)
-        .map(([m, label]) => (
+        .map(([m, labelKey]) => (
           <button
             key={m}
             type="button"
@@ -355,7 +359,7 @@ export function ModeSwitch({
             disabled={busy}
             onClick={() => onSwitch(m)}
           >
-            {label}
+            {txb(labelKey)}
           </button>
         ))}
     </div>

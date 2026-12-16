@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { T } from "@/components/site-texts";
 import { InviteLanding } from "@/components/public/invite-landing";
 import { platformOf } from "@/lib/platform";
 import { APP_STORE_URL, PLAY_STORE_URL, getAppLinks } from "@/server/settings";
@@ -31,22 +32,25 @@ export default async function AppLink() {
   }
   return (
     <article className="wrap prose page-space app-links">
-      <h1>حمّل تطبيق أكلات جدتنا</h1>
+      <h1>
+        <T k="x.pages.app.title" />
+      </h1>
       <p className="lead">
-        اختر متجر جوالك. وفي الجوال يفتح هذا الرابط متجره مباشرة.
+        <T k="x.pages.app.lead" />
       </p>
       <div className="dish-actions">
         <a className="button" href={APP_STORE_URL}>
-          الآيفون: App Store
+          <T k="x.pages.app.iosButton" />
         </a>
         <a className="button secondary" href={PLAY_STORE_URL}>
-          أندرويد: Google Play
+          <T k="x.pages.app.androidButton" />
         </a>
       </div>
       <p>
-        روابط مختصرة للمشاركة: <bdi dir="ltr">jdtna.sa/app</bdi> لكل الأجهزة، و
-        <bdi dir="ltr">jdtna.sa/ios</bdi> للآيفون، و
-        <bdi dir="ltr">jdtna.sa/gl</bdi> لأندرويد.
+        <T k="x.pages.app.shortIntro" /> <bdi dir="ltr">jdtna.sa/app</bdi>{" "}
+        <T k="x.pages.app.shortAll" />
+        <bdi dir="ltr">jdtna.sa/ios</bdi> <T k="x.pages.app.shortIos" />
+        <bdi dir="ltr">jdtna.sa/gl</bdi> <T k="x.pages.app.shortAndroid" />
       </p>
     </article>
   );

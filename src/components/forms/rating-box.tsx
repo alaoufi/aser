@@ -21,7 +21,7 @@ export function RatingBox({
   kind,
   target,
   title,
-  prompt = "رأيك مهم؟",
+  prompt,
   compact = false,
 }: {
   kind: "family" | "product" | "member" | "courier";
@@ -31,7 +31,7 @@ export function RatingBox({
   compact?: boolean;
 }) {
   const session = useSession();
-  const { tx } = useSiteTexts();
+  const { tx, txb } = useSiteTexts();
   const [view, setView] = useState<View | null>(null);
   const [stars, setStars] = useState(0);
   const [comment, setComment] = useState("");
@@ -54,11 +54,11 @@ export function RatingBox({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!stars) {
-      setError("اختر عدد النجوم.");
+      setError(txb("x.orders.rating.needStars"));
       return;
     }
     if (!sworn) {
-      setError("وافق على القسم قبل إرسال التقييم.");
+      setError(txb("x.orders.rating.needOath"));
       return;
     }
     setBusy(true);
@@ -85,7 +85,7 @@ export function RatingBox({
           },
       );
       setSworn(false);
-      setMessage("شكرًا، تم حفظ تقييمك.");
+      setMessage(txb("x.orders.rating.saved"));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -105,7 +105,8 @@ export function RatingBox({
       {view.rated && !message && (
         <p className="rating-done" role="status">
           ✓ {view.rated}
-          {view.mine && ` (${view.mine.stars} من 5)`}
+          {view.mine &&
+            ` ${txb("x.orders.rating.mineStars", { n: view.mine.stars })}`}
         </p>
       )}
       {view.canRate && (
@@ -116,7 +117,7 @@ export function RatingBox({
             </p>
           )}
           <fieldset>
-            <legend>{prompt}</legend>
+            <legend>{prompt ?? txb("x.orders.rating.prompt")}</legend>
             <div className="star-input">
               {[1, 2, 3, 4, 5].map((n) => (
                 <label key={n} className={n <= stars ? "on" : ""}>
@@ -127,7 +128,9 @@ export function RatingBox({
                     checked={stars === n}
                     onChange={() => setStars(n)}
                   />
-                  <span className="sr-only">{n} من 5</span>
+                  <span className="sr-only">
+                    {txb("x.orders.rating.starN", { n })}
+                  </span>
                   <svg
                     width="30"
                     height="30"
@@ -146,11 +149,11 @@ export function RatingBox({
           </fieldset>
           {!compact && (
             <label className="rating-comment">
-              <span className="sr-only">تعليقك (اختياري)</span>
+              <span className="sr-only">{txb("x.orders.rating.comment")}</span>
               <textarea
                 rows={2}
                 maxLength={500}
-                placeholder="تعليقك (اختياري)"
+                placeholder={txb("x.orders.rating.comment")}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
               />
@@ -167,14 +170,14 @@ export function RatingBox({
           </label>
           <button className="button small" disabled={busy || !sworn}>
             {busy
-              ? "جارٍ الحفظ…"
+              ? txb("x.orders.rating.saving")
               : view.editing
                 ? tx("rating.edit")
-                : "إرسال التقييم"}
+                : txb("x.orders.rating.submit")}
           </button>
           {view.mine && !view.open && (
             <small className="rating-new-deal">
-              تقييم لتعاملك الجديد؛ تقييمك السابق محفوظ.
+              {tx("x.orders.rating.newDeal")}
             </small>
           )}
           <div aria-live="polite">

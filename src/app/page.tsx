@@ -3,6 +3,7 @@ import { REGION_COOKIE } from "@/lib/region-cookie";
 import { fillText } from "@/server/messages";
 import { pickGateStyle } from "@/lib/gate-styles";
 import { T } from "@/components/site-texts";
+import { textOf } from "@/app/text-of";
 import { productStatusLabels } from "@/lib/site-texts";
 import { pageMemberScope } from "@/server/page-member";
 import { AdSlot } from "@/components/public/ad-slot";
@@ -196,7 +197,10 @@ export default async function Home({
       )}
       {/* البحث العام (طلب المالك 2026-12-12) بدل «وش تطلب اليوم»: الكلمة، ثم المنطقة والمدينة والقسم.
           المنطقة هنا هي منطقة المائدة أيضًا. */}
-      <section className="home-find wrap" aria-label="البحث">
+      <section
+        className="home-find wrap"
+        aria-label={textOf(texts)("x.pages.home.searchAria")}
+      >
         <SiteSearch
           regions={regions}
           cities={cities}
@@ -209,7 +213,7 @@ export default async function Home({
       {certificates.length > 0 && texts["certificate.announce"] && (
         <section
           className="wrap certificate-news"
-          aria-label="أسر حصلت على شهادة تميّز"
+          aria-label={textOf(texts)("x.pages.home.certificatesAria")}
         >
           {certificates.map((c) => (
             <p key={c.id}>
@@ -303,7 +307,10 @@ export default async function Home({
         </section>
       )}
       {/* مربعات الأقسام مخفية (طلب المالك 2026-12-13): القسم يُختار من القائمة بجانب المدينة. */}
-      <section className="availability-section wrap" aria-label="التوفر">
+      <section
+        className="availability-section wrap"
+        aria-label={textOf(texts)("x.pages.home.availabilityAria")}
+      >
         <Link href="/browse?status=available" className="availability-card">
           <span className="status-dot" />
           <h3>{texts["avail.now"] || "متوفر الآن"}</h3>

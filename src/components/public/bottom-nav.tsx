@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { isFamilyAccount, useSession } from "@/components/forms/session";
 import { ownAccountHref } from "./account-link";
 import { useUnread } from "./message-alert";
+import { useTx } from "@/components/site-texts";
 
 /**
  * القائمة السفلية على الجوال (قرار المالك 2026-11-22، مثل «أي خدمة»):
@@ -16,6 +17,7 @@ export function BottomNav({ guest = false }: { guest?: boolean }) {
   const { user, ready } = useSession();
   const path = usePathname() ?? "/";
   const unread = useUnread();
+  const { txb } = useTx();
   if (path === "/admin" || path.startsWith("/admin/")) return null;
   // شاشة تحديث التطبيق القديم: لا قائمة سفلية (لا مواصلة إلا بالتحديث).
   if (path === "/update-app") return null;
@@ -24,12 +26,15 @@ export function BottomNav({ guest = false }: { guest?: boolean }) {
   if (!ready && !guest) return null;
   const family = isFamilyAccount(user);
   const plus = !user
-    ? { href: "/login", label: "اطلب" }
+    ? { href: "/login", label: txb("x.widgets.bottomNav.order") }
     : family
-      ? { href: "/dashboard/products?new=1", label: "إضافة منتج" }
+      ? {
+          href: "/dashboard/products?new=1",
+          label: txb("x.widgets.bottomNav.addProduct"),
+        }
       : user.role === "courier"
-        ? { href: "/courier", label: "طلباتي" }
-        : { href: "/requests?new=1", label: "اطلب" };
+        ? { href: "/courier", label: txb("x.widgets.bottomNav.myOrders") }
+        : { href: "/requests?new=1", label: txb("x.widgets.bottomNav.order") };
   const account = ownAccountHref(user);
   const on = (href: string) =>
     href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`);
@@ -69,11 +74,15 @@ export function BottomNav({ guest = false }: { guest?: boolean }) {
     </svg>
   );
   return (
-    <nav className="bottom-nav" aria-label="القائمة السفلية">
-      {item("/", "الرئيسية", svg("M4 11 12 4l8 7v9H5v-9M10 20v-5h4v5"))}
+    <nav className="bottom-nav" aria-label={txb("x.widgets.bottomNav.aria")}>
+      {item(
+        "/",
+        txb("x.widgets.bottomNav.home"),
+        svg("M4 11 12 4l8 7v9H5v-9M10 20v-5h4v5"),
+      )}
       {item(
         user ? "/directory" : "/login",
-        "دليلي",
+        txb("x.widgets.bottomNav.directory"),
         svg("M5 5h6v6H5zM13 5h6v6h-6zM5 13h6v6H5zM13 13h6v6h-6z"),
       )}
       <Link
@@ -99,7 +108,7 @@ export function BottomNav({ guest = false }: { guest?: boolean }) {
       </Link>
       {item(
         user ? "/messages" : "/login",
-        "المحادثات",
+        txb("x.widgets.bottomNav.chats"),
         svg("M4 5h16v11H9l-5 4z"),
         unread > 0 ? (
           <span className="bottom-nav-badge">
@@ -107,11 +116,15 @@ export function BottomNav({ guest = false }: { guest?: boolean }) {
           </span>
         ) : null,
         // المحادثات صارت هنا وحدها على الجوال (قرار المالك 2026-11-27): العدد يُقرأ مع الاسم كما في الرأس.
-        user && unread > 0 ? `المحادثات، ${unread} رسالة جديدة` : undefined,
+        user && unread > 0
+          ? txb("x.widgets.common.chatsUnreadAria", { count: unread })
+          : undefined,
       )}
       {item(
         account,
-        user ? "حسابي" : "دخول",
+        user
+          ? txb("x.widgets.bottomNav.account")
+          : txb("x.widgets.bottomNav.login"),
         svg("M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0"),
       )}
     </nav>

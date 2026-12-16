@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import type { FamilyState } from "@/lib/family-status";
 import s from "./account.module.css";
+import { useTx } from "@/components/site-texts";
+import type { SiteTextKey } from "@/lib/site-texts";
 import { api, dropWarm, knownSession, loadSession, warmApi } from "./session";
 
 export const FAMILY_STATUS_CHANGED = "jdatna:family-status";
@@ -63,6 +65,7 @@ export function useFamilyState() {
 /** شارة حالة الحساب المختصرة: في الترويسة (حيث يتسع) وأعلى قائمة الجوال. */
 export function FamilyStatusChip({ place }: { place: "header" | "menu" }) {
   const state = useFamilyState();
+  const { txb } = useTx();
   if (!state) return null;
   return (
     <a
@@ -71,7 +74,7 @@ export function FamilyStatusChip({ place }: { place: "header" | "menu" }) {
       title={state.detail}
     >
       <span className="family-chip-dot" aria-hidden="true" />
-      حالة الحساب: <strong>{state.label}</strong>
+      {txb("x.familyProfile.status.head")} <strong>{state.label}</strong>
     </a>
   );
 }
@@ -79,40 +82,45 @@ export function FamilyStatusChip({ place }: { place: "header" | "menu" }) {
 /** شريط حالة الحساب المفصّل (الشرح والمراحل وملاحظة الإدارة) — في لوحة الأسرة المنتجة والتسجيل. */
 export function FamilyStatusBanner() {
   const state = useFamilyState();
+  const { txb } = useTx();
   if (!state) return null;
   const reached = steps.indexOf(state.key);
   return (
     <section
       className={`${s.familyStatus} ${s["familyStatus_" + state.key] ?? ""}`}
-      aria-label="حالة حساب الأسرة المنتجة"
+      aria-label={txb("x.familyProfile.status.bannerLabel")}
     >
       <p className={s.familyStatusHead}>
-        حالة الحساب: <strong>{state.label}</strong>
+        {txb("x.familyProfile.status.head")} <strong>{state.label}</strong>
       </p>
       {state.congrats && (
         <p className={s.familyStatusCongrats}>{state.congrats}</p>
       )}
       <p>{state.detail}</p>
       {state.reason && (
-        <p className={s.familyStatusReason}>ملاحظة الإدارة: {state.reason}</p>
+        <p className={s.familyStatusReason}>
+          {txb("x.familyProfile.status.reason", { reason: state.reason })}
+        </p>
       )}
       {reached >= 0 && (
         <ol
           className={`${s.stepper} ${s.stepper4}`}
-          aria-label="مراحل اعتماد الأسرة المنتجة"
+          aria-label={txb("x.familyProfile.status.stepsLabel")}
         >
-          {[
-            ["incomplete", "إكمال المطلوب"],
-            ["review", "تحت المراجعة"],
-            ["active", "نشط"],
-            ["trusted", "موثوق"],
-          ].map(([key, label], i) => (
+          {(
+            [
+              ["incomplete", "x.familyProfile.status.step.incomplete"],
+              ["review", "x.familyProfile.status.step.review"],
+              ["active", "x.familyProfile.status.step.active"],
+              ["trusted", "x.familyProfile.status.step.trusted"],
+            ] as [string, SiteTextKey][]
+          ).map(([key, labelKey], i) => (
             <li
               key={key}
               className={i <= reached ? s.stepDone : undefined}
               aria-current={i === reached ? "step" : undefined}
             >
-              {label}
+              {txb(labelKey)}
             </li>
           ))}
         </ol>

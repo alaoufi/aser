@@ -1,5 +1,5 @@
 "use client";
-import { T } from "@/components/site-texts";
+import { T, useTx } from "@/components/site-texts";
 import { useRouter } from "next/navigation";
 import { setVisitRegion } from "@/lib/region-cookie";
 
@@ -20,6 +20,7 @@ export function RegionPicker({
   query?: Record<string, string>;
 }) {
   const router = useRouter();
+  const { txb } = useTx();
   const go = (region: string) => {
     setVisitRegion(region);
     const params = new URLSearchParams(
@@ -39,11 +40,11 @@ export function RegionPicker({
           <T k="c.region.t1" />
         </span>
         <select
-          aria-label="منطقة المائدة"
+          aria-label={txb("x.widgets.regionPicker.aria")}
           value={value}
           onChange={(e) => go(e.target.value)}
         >
-          <option value="">كل المناطق</option>
+          <option value="">{txb("x.widgets.common.allRegions")}</option>
           {regions.map((r) => (
             <option key={r.id} value={r.id}>
               {r.name}

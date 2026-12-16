@@ -78,7 +78,7 @@ export function ChatOrders({
   conversationId: string;
   refreshKey?: string;
 }) {
-  const { tx } = useSiteTexts();
+  const { tx, txb } = useSiteTexts();
   const [data, setData] = useState<Data | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -88,6 +88,13 @@ export function ChatOrders({
   const [rating, setRating] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [placeNote, setPlaceNote] = useState("");
+  // زر «اطلب من هنا» في رأس المحادثة بجانب الاسم (طلب المالك 2026-12-16)، والنموذج يفتح هنا تحته.
+  // يُبحث عن مكانه بعد ظهور الرأس في الصفحة: قبلها لا يوجد، فكان الزر يغيب أحيانًا (آيفون، 2026-12-17).
+  const [head, setHead] = useState<HTMLElement | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: الرأس يُعاد رسمه مع كل محادثة
+  useEffect(() => {
+    setHead(document.getElementById(CHAT_HEAD_ACTION));
+  }, [conversationId]);
   const customer = data?.side === "customer";
   const mine = useMyLocation(customer);
   const url = `/api/conversations/${encodeURIComponent(conversationId)}/orders`;
@@ -133,11 +140,6 @@ export function ChatOrders({
     return () => clearTimeout(t);
   }, [nextExpiry, url]);
 
-  // زر «اطلب من هنا» في رأس المحادثة بجانب الاسم (طلب المالك 2026-12-16)، والنموذج يفتح هنا تحته.
-  const head =
-    typeof document === "undefined"
-      ? null
-      : document.getElementById(CHAT_HEAD_ACTION);
   if (!data) return null;
   const canOrder = data.side === "customer" && data.products.length > 0;
   const producer = data.side === "producer";
@@ -392,7 +394,9 @@ export function ChatOrders({
               {data.products.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
-                  {p.price !== null ? ` — ${p.price} ر.س / ${p.unit}` : ""}
+                  {p.price !== null
+                    ? ` — ${txb("x.account.chatOrders.optionPrice", { price: p.price, unit: p.unit })}`
+                    : ""}
                 </option>
               ))}
             </select>

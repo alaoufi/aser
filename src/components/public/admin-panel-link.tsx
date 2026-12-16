@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { api, useSession } from "@/components/forms/session";
+import { useTx } from "@/components/site-texts";
 
 /**
  * «لوحة الإدارة» في قائمة الحساب (مثل «أي خدمة»، AdminPanelLink): دخول واحد، فمن له صلاحيات إدارية
@@ -9,6 +10,7 @@ import { api, useSession } from "@/components/forms/session";
 export function AdminPanelLink({ className }: { className?: string }) {
   const { user } = useSession();
   const [busy, setBusy] = useState(false);
+  const { txb } = useTx();
   if (!user?.adminAccess) return null;
   async function open() {
     if (busy) return;
@@ -29,7 +31,9 @@ export function AdminPanelLink({ className }: { className?: string }) {
       disabled={busy}
       data-testid="open-admin-panel"
     >
-      {busy ? "جارٍ الفتح…" : "لوحة الإدارة"}
+      {busy
+        ? txb("x.widgets.adminLink.opening")
+        : txb("x.widgets.adminLink.label")}
     </button>
   );
 }

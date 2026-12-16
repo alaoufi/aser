@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { Lines } from "@/components/public/ui";
 import { getSiteTexts } from "@/server/settings";
+import { textOf } from "@/app/text-of";
 export const metadata: Metadata = {
   title: "حكايتنا",
   description:
@@ -15,7 +16,7 @@ export default async function About() {
       <Image
         className="about-brand-logo"
         src="/brand/jdatna-main.webp"
-        alt="شعار جدتنا: الجدة تطبخ، واسم جدتنا، أكل شعبي سعودي"
+        alt={textOf(t)("x.pages.about.logoAlt")}
         width={480}
         height={600}
         sizes="192px"

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { api, Message, s } from "./shared";
 import { LocationInput } from "./location-share";
+import { useTx } from "@/components/site-texts";
 
 type State = {
   pickup: boolean;
@@ -12,6 +13,7 @@ type State = {
 
 /** طرق التسليم في لوحة الأسرة: تسليم مباشر، أو توصيل، أو كلاهما. تظهر للعميل عند الطلب. */
 export function FulfillmentCard() {
+  const { tx, txb } = useTx();
   const [state, setState] = useState<State | null>(null),
     [pickup, setPickup] = useState(false),
     [delivery, setDelivery] = useState(false),
@@ -36,7 +38,7 @@ export function FulfillmentCard() {
     setError("");
     setSuccess("");
     if (!pickup && !delivery) {
-      setError("اختر التسليم المباشر أو التوصيل، أو كليهما.");
+      setError(txb("x.familyProfile.fulfillment.error.pickOne"));
       return;
     }
     const f = new FormData(e.currentTarget);
@@ -52,7 +54,7 @@ export function FulfillmentCard() {
         }),
       });
       setState(saved);
-      setSuccess("تم حفظ طرق التسليم ✓");
+      setSuccess(txb("x.familyProfile.fulfillment.saved"));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -63,20 +65,16 @@ export function FulfillmentCard() {
   return (
     <section
       className={s.card}
-      aria-label="طرق التسليم"
+      aria-label={txb("x.familyProfile.fulfillment.title")}
       style={{ minWidth: 0, overflowWrap: "anywhere" }}
     >
-      <h2>طرق التسليم</h2>
-      <p className={s.muted}>
-        اختر طريقة أو أكثر، وتظهر للعميل عند الطلب. في التسليم المباشر يرى
-        العميل موقعك بعد قبولك طلبه، وفي التوصيل يرسل لك العميل موقعه. احفظ موقع
-        أسرتك ليصل للمندوب تلقائيًا عند استلام الطلبات.
-      </p>
+      <h2>{txb("x.familyProfile.fulfillment.title")}</h2>
+      <p className={s.muted}>{tx("x.familyProfile.fulfillment.hint")}</p>
       <Message error={error} success={success} />
       {state && (
         <form className={s.form} onSubmit={save}>
           <fieldset>
-            <legend>طرق التسليم المتاحة</legend>
+            <legend>{txb("x.familyProfile.fulfillment.legend")}</legend>
             <div className={s.checks}>
               <label>
                 <input
@@ -84,7 +82,7 @@ export function FulfillmentCard() {
                   checked={pickup}
                   onChange={(e) => setPickup(e.target.checked)}
                 />
-                تسليم مباشر (يستلم العميل من موقعك)
+                {txb("x.familyProfile.fulfillment.pickup")}
               </label>
               <label>
                 <input
@@ -92,23 +90,23 @@ export function FulfillmentCard() {
                   checked={delivery}
                   onChange={(e) => setDelivery(e.target.checked)}
                 />
-                توصيل (لموقع العميل)
+                {txb("x.familyProfile.fulfillment.delivery")}
               </label>
             </div>
           </fieldset>
           <LocationInput
             name="pickupLocation"
-            label="موقع الأسرة"
+            label={txb("x.familyProfile.fulfillment.locationLabel")}
             hint={
               pickup
-                ? "العنوان أو رابط الخرائط. يظهر للعميل بعد قبولك طلبه، ويصل للمندوب ليستلم طلبات التوصيل."
-                : "العنوان أو رابط الخرائط. يصل للمندوب ليستلم طلبات التوصيل منك، ولا يظهر للعملاء."
+                ? txb("x.familyProfile.fulfillment.locationHintPickup")
+                : txb("x.familyProfile.fulfillment.locationHintDelivery")
             }
             defaultValue={state.pickupLocation}
             required={pickup}
           />
           <fieldset>
-            <legend>موقع الأسرة معلن في صفحتها؟</legend>
+            <legend>{txb("x.familyProfile.fulfillment.publicLegend")}</legend>
             <div className={s.checks}>
               <label>
                 <input
@@ -117,7 +115,7 @@ export function FulfillmentCard() {
                   checked={locationPublic}
                   onChange={() => setLocationPublic(true)}
                 />
-                نعم، يظهر للجميع في صفحة الأسرة
+                {txb("x.familyProfile.fulfillment.publicYes")}
               </label>
               <label>
                 <input
@@ -126,12 +124,14 @@ export function FulfillmentCard() {
                   checked={!locationPublic}
                   onChange={() => setLocationPublic(false)}
                 />
-                لا، يصل للمندوب وصاحب الطلب فقط
+                {txb("x.familyProfile.fulfillment.publicNo")}
               </label>
             </div>
           </fieldset>
           <button className={s.button} disabled={busy}>
-            {busy ? "جارٍ الحفظ…" : "حفظ طرق التسليم"}
+            {busy
+              ? txb("x.familyProfile.common.saving")
+              : txb("x.familyProfile.fulfillment.save")}
           </button>
         </form>
       )}

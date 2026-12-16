@@ -2,11 +2,13 @@
 import { useState } from "react";
 import { api, useSession } from "@/components/forms/session";
 import { stopPushOnLogout } from "./push-setup";
+import { useTx } from "@/components/site-texts";
 
 /** «خروج»: يظهر للمسجّل فقط، ويُخرجه من هذا الجهاز ثم يعيده للرئيسية. */
 export function LogoutButton({ className }: { className?: string }) {
   const { user } = useSession();
   const [busy, setBusy] = useState(false);
+  const { txb } = useTx();
   if (!user) return null;
   return (
     <button
@@ -21,11 +23,11 @@ export function LogoutButton({ className }: { className?: string }) {
           window.location.assign("/");
         } catch {
           setBusy(false);
-          window.alert("تعذر تسجيل الخروج. حاول مجددًا.");
+          window.alert(txb("x.widgets.logout.failed"));
         }
       }}
     >
-      {busy ? "جارٍ الخروج…" : "خروج"}
+      {busy ? txb("x.widgets.logout.busy") : txb("x.widgets.logout.label")}
     </button>
   );
 }

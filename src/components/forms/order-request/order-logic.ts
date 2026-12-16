@@ -2,9 +2,19 @@
  * حسابات نموذج الطلب بلا واجهة (المرحلة 2 من جودة الكود، 2026-12-09): طرق الاستلام، وأقرب تاريخ بداية،
  * وحكم نطاق التوصيل، وتجهيز الطلب للمراجعة. منفصلة عن المكوّن لتُختبر وحدها.
  */
-/** عنوان الطلب والاشتراك: «وجبة … من أسرة …» (طلب المالك 2026-12-16). */
-export const orderTitle = (product: string, family?: string) =>
-  `وجبة ${product}${family ? ` من أسرة ${family.replace(/^أسرة\s+/, "")}` : ""}`;
+import type { SiteTextKey } from "@/lib/site-texts";
+
+/** عنوان الطلب والاشتراك: «وجبة … من أسرة …» (طلب المالك 2026-12-16). القالبان من «نصوص الموقع» إن مُرِّرا. */
+export const orderTitle = (
+  product: string,
+  family?: string,
+  t: { plain?: string; withFamily?: string } = {},
+) =>
+  family
+    ? (t.withFamily || "وجبة {product} من أسرة {family}")
+        .replace("{product}", () => product)
+        .replace("{family}", () => family.replace(/^أسرة\s+/, ""))
+    : (t.plain || "وجبة {product}").replace("{product}", () => product);
 
 /** رسالة الاستفسار عن سعر منتج سعره بالاتفاق (طلب المالك 2026-12-16). */
 export const priceQuestion = (name: string, template?: string) =>
@@ -13,15 +23,16 @@ export const priceQuestion = (name: string, template?: string) =>
     name,
   );
 
-export const meals: Record<string, string> = {
-  breakfast: "فطور",
-  lunch: "غداء",
-  dinner: "عشاء",
-  occasion: "مناسبة",
+/** مفاتيح «نصوص الموقع» لأسماء الوجبات وطرق الاستلام (تُقرأ في الواجهة بـ txb). */
+export const mealKeys: Record<string, SiteTextKey> = {
+  breakfast: "x.orders.meal.breakfast",
+  lunch: "x.orders.meal.lunch",
+  dinner: "x.orders.meal.dinner",
+  occasion: "x.orders.meal.occasion",
 };
-export const methods: Record<string, string> = {
-  pickup: "تسليم مباشر",
-  delivery: "توصيل",
+export const methodKeys: Record<string, SiteTextKey> = {
+  pickup: "x.orders.method.pickup",
+  delivery: "x.orders.method.delivery",
 };
 export type FulfillmentOptions = {
   pickup: boolean;
@@ -117,13 +128,27 @@ export type Summary = {
   deliveryLocation?: string;
   deliveryArea?: string;
 };
-export function periodLabel(payload: Record<string, unknown>) {
-  if (payload.endDate) return `حتى ${payload.endDate}`;
+/** قوالب نص المدة من «نصوص الموقع»؛ ما لم يُمرَّر يبقى على نصه الأصلي. */
+export type PeriodTexts = {
+  until: string;
+  one: string;
+  week: string;
+  month: string;
+  days: string;
+};
+export function periodLabel(
+  payload: Record<string, unknown>,
+  t: Partial<PeriodTexts> = {},
+) {
+  if (payload.endDate)
+    return (t.until || "حتى {date}").replace("{date}", () =>
+      String(payload.endDate),
+    );
   const days = Number(payload.days);
-  if (days === 1) return "يوم واحد";
-  if (days === 7) return "أسبوع (7 أيام)";
-  if (days === 30) return "شهر (30 يومًا)";
-  return `${days} أيام`;
+  if (days === 1) return t.one || "يوم واحد";
+  if (days === 7) return t.week || "أسبوع (7 أيام)";
+  if (days === 30) return t.month || "شهر (30 يومًا)";
+  return (t.days || "{days} أيام").replace("{days}", () => String(days));
 }
 /** طريقة تحديد المدة في النموذج. */
 export type PeriodMode = "days" | "endDate" | "week" | "month" | string;
@@ -142,6 +167,8 @@ export function buildOrder(
     deliveryAreas: { id: string; label: string }[];
     /** اسم الحساب للملخص (الخانة محذوفة). */
     name?: string;
+    /** قوالب نص المدة من «نصوص الموقع». */
+    periodTexts?: Partial<PeriodTexts>;
   },
 ) {
   const payload = {
@@ -179,7 +206,7 @@ export function buildOrder(
     quantity: Number(payload.quantity),
     meal: String(payload.meal ?? ""),
     startDate: String(payload.startDate ?? ""),
-    period: periodLabel(payload),
+    period: periodLabel(payload, c.periodTexts),
     notes: String(payload.notes ?? ""),
     fulfillment: c.method || undefined,
     deliveryLocation:

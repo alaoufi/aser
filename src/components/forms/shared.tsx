@@ -4,6 +4,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { SessionUser } from "@/lib/types";
+import type { SiteTextKey } from "@/lib/site-texts";
 import s from "./account.module.css";
 import { isManager } from "@/lib/permissions";
 import { LogoutButton } from "@/components/public/logout-button";
@@ -29,38 +30,44 @@ function AccountNavigation() {
   const family = isFamilyAccount(user);
   const pending = familyPending(user);
   const links: [string, string][] = [
-    ["/", "الرئيسية"],
-    ["/orders", "طلباتي"],
-    ["/messages", "المحادثات"],
-    ["/directory", "دليلي"],
+    ["/", txb("x.account.nav.home")],
+    ["/orders", txb("x.account.nav.orders")],
+    ["/messages", txb("x.account.nav.messages")],
+    ["/directory", txb("x.account.nav.directory")],
     ...((user.role === "courier" || pending
       ? []
-      : [["/requests", family ? "طلبات العملاء" : "اطلب من الأسر"]]) as [
-      string,
-      string,
-    ][]),
-    ["/my-subscriptions", "اشتراكاتي"],
-    ["/me", "معلوماتي"],
+      : [
+          [
+            "/requests",
+            family
+              ? txb("x.account.nav.familyRequests")
+              : txb("x.account.nav.askFamilies"),
+          ],
+        ]) as [string, string][]),
+    ["/my-subscriptions", txb("x.account.nav.subscriptions")],
+    ["/me", txb("x.account.nav.me")],
     ...((user.role === "courier"
-      ? [["/courier", "لوحتي كمندوب"]]
+      ? [["/courier", txb("x.account.nav.courierPanel")]]
       : family
         ? // أقسام الأسرة في «لوحتي» بمربعات، و«مندوبي الخاص» ظاهر في القائمة أيضًا.
           [
-            ["/dashboard", "لوحتي"],
-            ...(pending ? [] : [["/dashboard/couriers", "مندوبي الخاص"]]),
+            ["/dashboard", txb("x.account.nav.dashboard")],
+            ...(pending
+              ? []
+              : [["/dashboard/couriers", txb("x.account.nav.myCouriers")]]),
             // الأسرة تشتري من الأسر الأخرى كأي عميل (قرار المالك 2026-11-26).
             ...(pending ? [] : [["/requests#ask", txb("asCustomer.ask")]]),
-            ["/offers", "العروض الخاصة"],
-            ["/couriers", "المندوبين"],
+            ["/offers", txb("x.account.nav.offers")],
+            ["/couriers", txb("x.account.nav.couriers")],
           ]
         : [
-            ["/offers", "العروض الخاصة"],
+            ["/offers", txb("x.account.nav.offers")],
             // «تجمع المندوبين»: يختار العميل مندوبًا إن لم يتفق مع الأسرة على التوصيل.
-            ["/couriers", "المندوبين"],
+            ["/couriers", txb("x.account.nav.couriers")],
             // المدير الكامل حسابه الخاص يكون طالب خدمة أو أسرة.
             user.role === "admin"
-              ? ["/dashboard", "لوحتي كأسرة"]
-              : ["/register", "طلب انضمام كأسرة"],
+              ? ["/dashboard", txb("x.account.nav.familyDashboard")]
+              : ["/register", txb("x.account.nav.joinFamily")],
           ]) as [string, string][]),
   ];
   // صاحب الحساب واضح لا مجهول: اسم الأسرة (الاسم التجاري) للأسرة، واسمه لغيرها، ونوع الحساب تحته.
@@ -70,9 +77,9 @@ function AccountNavigation() {
       <div className={s.greeting}>
         <MemberNo no={user.memberNo} />
         <p>
-          مرحبًا، <strong>{shown}</strong>
+          {txb("x.account.nav.hello")} <strong>{shown}</strong>
         </p>
-        <p className={s.greetingRole}>{accountKind(user)}</p>
+        <p className={s.greetingRole}>{accountKind(user, txb)}</p>
       </div>
       {/* روابط بارزة كأزرار، والصفحة الحالية مميزة بلونها. */}
       <AccountLinks links={links} path={path} />
@@ -90,6 +97,7 @@ function AccountLinks({
   links: [string, string][];
   path: string;
 }) {
+  const { txb } = useTx();
   const menu = useRef<HTMLDetailsElement>(null);
   const current =
     links.find(([href]) => href === path)?.[1] ??
@@ -118,10 +126,10 @@ function AccountLinks({
     };
   }, []);
   return (
-    <nav aria-label="حسابي" className={s.nav}>
+    <nav aria-label={txb("x.account.nav.aria")} className={s.nav}>
       <details className={s.accountMenu} ref={menu}>
         <summary className={s.accountMenuButton}>
-          <span aria-hidden="true">☰</span> قائمة حسابي
+          <span aria-hidden="true">☰</span> {txb("x.account.nav.menuButton")}
           {current && <span className={s.accountMenuCurrent}>{current}</span>}
         </summary>
         <div className={s.accountMenuList}>
@@ -160,6 +168,19 @@ export const FAMILY_TABS: FolderTab[] = [
   // مندوب الأسرة الخاص: تسجّله بنفسها بتعهّد، دون اعتماد الإدارة.
   { id: "couriers", label: "مندوبي الخاص", href: "/dashboard/couriers" },
 ];
+/** نص كل تبويب من «نصوص الموقع»؛ النص في FAMILY_TABS هو الأصلي. */
+const FAMILY_TAB_KEYS: Record<string, SiteTextKey | undefined> = {
+  identity: "fidentity.title",
+  home: "x.account.familyTabs.home",
+  products: "x.account.familyTabs.products",
+  orders: "x.account.familyTabs.orders",
+  offers: "x.account.familyTabs.offers",
+  subscriptions: "x.account.familyTabs.subscriptions",
+  library: "x.account.familyTabs.library",
+  views: "x.account.familyTabs.views",
+  coverage: "x.account.familyTabs.coverage",
+  couriers: "x.account.familyTabs.couriers",
+};
 function FamilyTabs({ children }: { children: React.ReactNode }) {
   const { user } = useSession();
   const { txb } = useTx();
@@ -168,13 +189,14 @@ function FamilyTabs({ children }: { children: React.ReactNode }) {
   if (!user || !isFamilyAccount(user) || !tab) return <>{children}</>;
   return (
     <FolderTabs
-      label="أقسام الأسرة المنتجة"
+      label={txb("x.account.familyTabs.aria")}
       tabs={(familyPending(user)
         ? FAMILY_TABS.filter((t) => t.id !== "couriers")
         : FAMILY_TABS
-      ).map((t) =>
-        t.id === "identity" ? { ...t, label: txb("fidentity.title") } : t,
-      )}
+      ).map((t) => {
+        const key = FAMILY_TAB_KEYS[t.id];
+        return key ? { ...t, label: txb(key) } : t;
+      })}
       active={tab.id}
     >
       {children}
@@ -209,18 +231,21 @@ export function Guard({
   error: string;
   admin?: boolean;
 }) {
-  if (!ready) return <p role="status">جارٍ التحقق من الحساب…</p>;
+  const { tx, txb } = useTx();
+  if (!ready) return <p role="status">{txb("x.account.checking")}</p>;
   if (error) return <Message error={error} />;
   if (!user)
     return (
       <p className={s.notice}>
-        يلزم <Link href="/login">تسجيل الدخول</Link> للمتابعة.
+        {txb("x.account.guard.loginBefore")}{" "}
+        <Link href="/login">{txb("x.account.guard.loginLink")}</Link>{" "}
+        {txb("x.account.guard.loginAfter")}
       </p>
     );
   if (admin && !isManager(user))
     return (
       <p role="alert" className={s.error}>
-        هذه الصفحة مخصصة للإدارة. ليست لديك صلاحية الوصول.
+        {tx("x.account.guard.adminOnly")}
       </p>
     );
   return null;

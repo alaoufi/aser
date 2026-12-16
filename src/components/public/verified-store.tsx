@@ -1,4 +1,6 @@
 import { T } from "@/components/site-texts";
+import { siteTextDefaults } from "@/lib/site-texts";
+import { getSiteTexts } from "@/server/settings";
 /**
  * شارة «متجر موثّق» ثابتة في زاوية الصفحة اليمنى السفلى (طلبات المالك 2026-11-23).
  *
@@ -11,7 +13,8 @@ import { T } from "@/components/site-texts";
  *   نافذة الرمز أولًا ثم «عرض التحقق»، والمالك أراد البيانات مباشرة.
  */
 
-export function VerifiedStore() {
+export async function VerifiedStore() {
+  const texts = await getSiteTexts();
   return (
     <div className="verified-seal">
       <a
@@ -19,7 +22,10 @@ export function VerifiedStore() {
         href="/verified"
         target="_blank"
         rel="noopener"
-        aria-label="متجر موثّق في المركز السعودي للأعمال: عرض بيانات الشهادة"
+        aria-label={
+          texts["x.widgets.verified.aria"] ||
+          siteTextDefaults["x.widgets.verified.aria"]
+        }
       >
         {/* شعار المركز الرسمي كما في ختمه (EAuthSealApi/assets/sbc-emblem.svg)، في مربع أبيض. */}
         <span className="verified-store-chip" aria-hidden="true">

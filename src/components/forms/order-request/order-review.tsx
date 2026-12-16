@@ -58,13 +58,15 @@ export function OrderReview({
   onConfirm: () => void;
   onEdit: () => void;
 }) {
+  const { tx, txb } = useTx();
   return (
-    <section className={s.confirmation} aria-label="مراجعة الطلب">
-      <FocusHeading>راجع طلبك قبل الإرسال</FocusHeading>
+    <section
+      className={s.confirmation}
+      aria-label={txb("x.orders.review.aria")}
+    >
+      <FocusHeading>{tx("x.orders.review.title")}</FocusHeading>
       {summary}
-      <p className={s.muted}>
-        بالإرسال يصل الطلب للأسرة المنتجة كطلب مبدئي، وتتواصل معك لتأكيده.
-      </p>
+      <p className={s.muted}>{tx("x.orders.review.note")}</p>
       <div className={s.actions}>
         <button
           type="button"
@@ -72,7 +74,9 @@ export function OrderReview({
           disabled={busy}
           onClick={onConfirm}
         >
-          {busy ? "جارٍ إرسال الطلب…" : "تأكيد وإرسال الطلب"}
+          {busy
+            ? txb("x.orders.review.sending")
+            : txb("x.orders.review.confirm")}
         </button>
         <button
           type="button"
@@ -80,7 +84,7 @@ export function OrderReview({
           disabled={busy}
           onClick={onEdit}
         >
-          تعديل الطلب
+          {txb("x.orders.review.edit")}
         </button>
       </div>
     </section>

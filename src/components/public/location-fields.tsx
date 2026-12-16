@@ -1,5 +1,5 @@
 "use client";
-import { T } from "@/components/site-texts";
+import { T, useTx } from "@/components/site-texts";
 import { regionOptions } from "@/lib/regions";
 import { useState } from "react";
 import type { City } from "@/lib/types";
@@ -20,6 +20,7 @@ export function LocationFields({
   regionName?: string;
   className?: string;
 }) {
+  const { txb } = useTx();
   const regions = regionOptions(cities);
   const initialRegion =
     defaultRegion || cities.find((c) => c.id === defaultCity)?.regionId || "";
@@ -44,7 +45,11 @@ export function LocationFields({
             setCity("");
           }}
         >
-          <option value="">{required ? "اختر المنطقة" : "كل المناطق"}</option>
+          <option value="">
+            {required
+              ? txb("x.widgets.location.pickRegion")
+              : txb("x.widgets.common.allRegions")}
+          </option>
           {regions.map(([id, name]) => (
             <option key={id} value={id}>
               {name}
@@ -65,10 +70,10 @@ export function LocationFields({
         >
           <option value="">
             {!region
-              ? "اختر المنطقة أولًا"
+              ? txb("x.widgets.location.pickRegionFirst")
               : required
-                ? "اختر المدينة"
-                : "كل المدن"}
+                ? txb("x.widgets.location.pickCity")
+                : txb("x.widgets.location.allCities")}
           </option>
           {cities
             .filter((c) => c.regionId === region)

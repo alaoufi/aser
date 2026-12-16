@@ -1,5 +1,5 @@
 "use client";
-import { T } from "@/components/site-texts";
+import { T, useTx } from "@/components/site-texts";
 import { SITE_URL } from "@/lib/seo";
 import { useState } from "react";
 
@@ -91,6 +91,7 @@ export function ShareButton({
   iconOnly?: string;
   className?: string;
 }) {
+  const { txb } = useTx();
   const [message, setMessage] = useState("");
   const [qr, setQr] = useState(false);
   // بلا رابط مختصر: رابط الصفحة نفسها على العنوان الأساسي، من أي عنوان فُتحت.
@@ -103,9 +104,13 @@ export function ShareButton({
   async function copy(app?: string) {
     try {
       await navigator.clipboard.writeText(link());
-      setMessage(app ? `تم نسخ الرابط ✓ الصقه في ${app}` : "تم نسخ الرابط ✓");
+      setMessage(
+        app
+          ? txb("x.widgets.share.copiedFor", { app })
+          : txb("x.widgets.share.copied"),
+      );
     } catch {
-      setMessage("اضغط مطولًا على الرابط لنسخه");
+      setMessage(txb("x.widgets.share.longPress"));
     }
   }
   /** قائمة مشاركة الجوال (فيها كل التطبيقات المثبتة)، مع الصورة إن أمكن. */
@@ -141,40 +146,48 @@ export function ShareButton({
     href: (u: string) => string;
   }[] = [
     {
-      name: "واتساب",
+      name: txb("x.widgets.share.whatsapp"),
       icon: icons.chat,
       color: "#1fa855",
       href: (u) => `https://wa.me/?text=${e(`${body}\n${u}`)}`,
     },
     {
-      name: "تيليجرام",
+      name: txb("x.widgets.share.telegram"),
       icon: icons.send,
       color: "#229ed9",
       href: (u) => `https://t.me/share/url?url=${e(u)}&text=${e(body)}`,
     },
     {
-      name: "فيسبوك",
+      name: txb("x.widgets.share.facebook"),
       icon: icons.facebook,
       color: "#1877f2",
       href: (u) => `https://www.facebook.com/sharer/sharer.php?u=${e(u)}`,
     },
     {
-      name: "تويتر / X",
+      name: txb("x.widgets.share.twitter"),
       icon: icons.x,
       color: "#111111",
       href: (u) =>
         `https://twitter.com/intent/tweet?url=${e(u)}&text=${e(body)}`,
     },
     {
-      name: "سناب شات",
+      name: txb("x.widgets.share.snapchat"),
       icon: icons.ghost,
       color: "#c9a800",
       href: (u) => `https://www.snapchat.com/scan?attachmentUrl=${e(u)}`,
     },
   ];
   const viaDevice = [
-    { name: "تيك توك", icon: icons.tiktok, color: "#111111" },
-    { name: "إنستغرام", icon: icons.camera, color: "#d6249f" },
+    {
+      name: txb("x.widgets.share.tiktok"),
+      icon: icons.tiktok,
+      color: "#111111",
+    },
+    {
+      name: txb("x.widgets.share.instagram"),
+      icon: icons.camera,
+      color: "#d6249f",
+    },
   ];
   return (
     <details className={`share-menu${className ? ` ${className}` : ""}`}>
@@ -183,7 +196,7 @@ export function ShareButton({
         {!iconOnly && <span>{label ?? <T k="c.share.t1" />}</span>}
       </summary>
       <div className="share-panel">
-        <ul aria-label="المشاركة عبر">
+        <ul aria-label={txb("x.widgets.share.listAria")}>
           <li>
             <button
               type="button"
@@ -192,7 +205,7 @@ export function ShareButton({
               }}
             >
               <span style={{ color: "#2e1d12" }}>{icons.share}</span>
-              مشاركة (صورة + رابط)
+              {txb("x.widgets.share.withImage")}
             </button>
           </li>
           {direct.map((t) => (
@@ -224,7 +237,7 @@ export function ShareButton({
           <li>
             <button type="button" onClick={() => copy()}>
               <span style={{ color: "#9c2f1e" }}>{icons.link}</span>
-              نسخ الرابط
+              {txb("x.widgets.share.copyLink")}
             </button>
           </li>
           {qrSrc && (
@@ -235,7 +248,7 @@ export function ShareButton({
                 onClick={() => setQr(!qr)}
               >
                 <span style={{ color: "#2e1d12" }}>{icons.qr}</span>
-                رمز QR
+                {txb("x.widgets.share.qr")}
               </button>
             </li>
           )}
@@ -250,7 +263,7 @@ export function ShareButton({
             {/* biome-ignore lint/performance/noImgElement: صورة SVG صغيرة يولّدها الخادم للرمز */}
             <img
               src={qrSrc}
-              alt="رمز QR لرابط المشاركة"
+              alt={txb("x.widgets.share.qrAlt")}
               width={180}
               height={180}
             />

@@ -1,5 +1,6 @@
 "use client";
 import { useId, useState } from "react";
+import { useTx } from "@/components/site-texts";
 import s from "./account.module.css";
 
 /**
@@ -16,6 +17,7 @@ export function PasswordField({
   hint?: React.ReactNode;
   className?: string;
 } & React.InputHTMLAttributes<HTMLInputElement>) {
+  const { txb } = useTx();
   const auto = useId();
   const id = input.id ?? auto;
   const [shown, setShown] = useState(false);
@@ -33,11 +35,17 @@ export function PasswordField({
         <button
           type="button"
           className={s.passwordToggle}
-          aria-label={shown ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+          aria-label={
+            shown
+              ? txb("x.account.password.hideAria")
+              : txb("x.account.password.showAria")
+          }
           aria-pressed={shown}
           onClick={() => setShown((v) => !v)}
         >
-          {shown ? "إخفاء" : "إظهار"}
+          {shown
+            ? txb("x.account.password.hide")
+            : txb("x.account.password.show")}
         </button>
       </div>
       {hint && <small>{hint}</small>}

@@ -6,7 +6,7 @@
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { SessionUser } from "@/lib/types";
-import { useSiteTextsContext } from "@/components/site-texts";
+import { useSiteTextsContext, useTx } from "@/components/site-texts";
 import {
   siteTextDefaults,
   type SiteTextKey,
@@ -270,18 +270,23 @@ export function familyPending(user: SessionUser | null | undefined) {
   return isFamilyAccount(user) && user?.familyApproved === false;
 }
 /** نوع الحساب كما يُكتب تحت الاسم. */
-export function accountKind(user: SessionUser) {
-  if (user.role === "courier") return "حساب مندوب";
-  if (isFamilyAccount(user)) return "حساب أسرة منتجة";
+/** t: قارئ «نصوص الموقع» (txb) من المكوّن؛ بدونه يُكتب النص الأصلي. */
+export function accountKind(
+  user: SessionUser,
+  t: (key: SiteTextKey) => string = (k) => siteTextDefaults[k],
+) {
+  if (user.role === "courier") return t("x.account.kind.courier");
+  if (isFamilyAccount(user)) return t("x.account.kind.family");
   // الحساب الخاص منفصل عن حساب الإدارة: صاحب الصلاحيات هنا عضو كغيره.
-  return "حساب عميل";
+  return t("x.account.kind.customer");
 }
 /** رقم العضو فوق الاسم: المميِّز له لأن الأسماء تتكرر (قرار المالك 2026-11-22). */
 export function MemberNo({ no }: { no?: number | null }) {
+  const { txb } = useTx();
   if (!no) return null;
   return (
-    <span className="member-no" title="رقم العضو">
-      رقم العضو <b dir="ltr">{no}</b>
+    <span className="member-no" title={txb("x.account.memberNo")}>
+      {txb("x.account.memberNo")} <b dir="ltr">{no}</b>
     </span>
   );
 }

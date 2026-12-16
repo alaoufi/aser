@@ -3,12 +3,14 @@ import { useEffect, useState } from "react";
 import type { LatLng } from "@/lib/geo";
 import { MapView, currentLocation } from "@/components/maps/map-view";
 import { api, Message, s } from "./shared";
+import { useTx } from "@/components/site-texts";
 
 type Zone = { name: string; fee: number | null; points: LatLng[] };
 const colors = ["#008069", "#9c2f1e", "#2f4a6b", "#b5823f", "#4f5d36"];
 
 /** الأسرة ترسم مناطق توصيلها على الخريطة، كما في تطبيقات التوصيل. */
 export function ZoneEditor() {
+  const { tx, txb } = useTx();
   const [zones, setZones] = useState<Zone[] | null>(null);
   const [draft, setDraft] = useState<LatLng[]>([]);
   const [drawing, setDrawing] = useState(false);
@@ -37,7 +39,7 @@ export function ZoneEditor() {
         method: "PUT",
         body: JSON.stringify({ zones }),
       });
-      setSuccess("تم حفظ مناطق التوصيل على الخريطة.");
+      setSuccess(txb("x.familyProfile.zones.saved"));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -45,13 +47,9 @@ export function ZoneEditor() {
     }
   }
   return (
-    <section aria-label="مناطق التوصيل على الخريطة" className={s.card}>
-      <h2>مناطق التوصيل على الخريطة</h2>
-      <p className={s.muted}>
-        ارسم حدود المنطقة التي توصل لها: اضغط «ارسم منطقة جديدة» ثم اضغط على
-        الخريطة عند كل زاوية من حدودها، وبعدها «أنهِ المنطقة». يرى العميل فقط هل
-        موقعه داخل مناطقك، ولا تُعرض الحدود للعامة.
-      </p>
+    <section aria-label={txb("x.familyProfile.zones.title")} className={s.card}>
+      <h2>{txb("x.familyProfile.zones.title")}</h2>
+      <p className={s.muted}>{tx("x.familyProfile.zones.hint")}</p>
       <div className="map-tools">
         {!drawing ? (
           <button
@@ -64,7 +62,7 @@ export function ZoneEditor() {
               setSuccess("");
             }}
           >
-            ارسم منطقة جديدة
+            {txb("x.familyProfile.zones.draw")}
           </button>
         ) : (
           <>
@@ -76,7 +74,9 @@ export function ZoneEditor() {
                 setZones((z) => [
                   ...(z ?? []),
                   {
-                    name: `منطقة ${(z?.length ?? 0) + 1}`,
+                    name: txb("x.familyProfile.zones.defaultName", {
+                      n: (z?.length ?? 0) + 1,
+                    }),
                     fee: null,
                     points: draft,
                   },
@@ -85,7 +85,7 @@ export function ZoneEditor() {
                 setDrawing(false);
               }}
             >
-              أنهِ المنطقة ({draft.length} نقاط)
+              {txb("x.familyProfile.zones.finish", { count: draft.length })}
             </button>
             <button
               type="button"
@@ -93,7 +93,7 @@ export function ZoneEditor() {
               disabled={!draft.length}
               onClick={() => setDraft((d) => d.slice(0, -1))}
             >
-              تراجع عن آخر نقطة
+              {txb("x.familyProfile.zones.undo")}
             </button>
             <button
               type="button"
@@ -103,7 +103,7 @@ export function ZoneEditor() {
                 setDrawing(false);
               }}
             >
-              إلغاء الرسم
+              {txb("x.familyProfile.zones.cancel")}
             </button>
           </>
         )}
@@ -116,11 +116,11 @@ export function ZoneEditor() {
               .catch((e) => setError((e as Error).message))
           }
         >
-          انتقل إلى موقعي
+          {txb("x.familyProfile.zones.locate")}
         </button>
       </div>
       <MapView
-        label="خريطة مناطق التوصيل"
+        label={txb("x.familyProfile.zones.mapLabel")}
         shapes={(zones ?? []).map((z, i) => ({
           points: z.points,
           color: colors[i % colors.length],
@@ -131,11 +131,14 @@ export function ZoneEditor() {
         onPick={drawing ? (p) => setDraft((d) => [...d, p]) : undefined}
       />
       {zones && zones.length > 0 && (
-        <ul className={s.list} aria-label="مناطقي">
+        <ul
+          className={s.list}
+          aria-label={txb("x.familyProfile.zones.listLabel")}
+        >
           {zones.map((z, i) => (
             <li key={`${i}-${z.points.length}`} className={s.grid}>
               <label className={s.field}>
-                اسم المنطقة
+                {txb("x.familyProfile.zones.nameLabel")}
                 <input
                   value={z.name}
                   maxLength={80}
@@ -143,7 +146,7 @@ export function ZoneEditor() {
                 />
               </label>
               <label className={s.field}>
-                رسوم التوصيل (ريال، اختيارية)
+                {txb("x.familyProfile.common.deliveryFeeOptional")}
                 <input
                   type="number"
                   min={0}
@@ -166,7 +169,7 @@ export function ZoneEditor() {
                   setZones((all) => all!.filter((_, j) => j !== i));
                 }}
               >
-                حذف {z.name}
+                {txb("x.familyProfile.zones.remove", { name: z.name })}
               </button>
             </li>
           ))}
@@ -178,7 +181,9 @@ export function ZoneEditor() {
         disabled={busy || zones === null || drawing}
         onClick={save}
       >
-        {busy ? "جارٍ الحفظ…" : "حفظ مناطق التوصيل"}
+        {busy
+          ? txb("x.familyProfile.common.saving")
+          : txb("x.familyProfile.zones.save")}
       </button>
       <Message error={error} success={success} />
     </section>

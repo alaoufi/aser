@@ -583,3 +583,59 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* النقاط الثلاث (⋮) لا تلتصق بحافة الشاشة (أندرويد، 2026-12-17). */
+.threadHead {
+  padding-inline-end: 16px;
+}
+.threadHead .safety summary {
+  width: 44px;
+  height: 44px;
+  margin-inline-end: 2px;
+}
+
+/* حقل الكتابة هو الأساس: الصورة والسند عمود صغير فوق بعض بجانبه (طلب المالك 2026-12-17). */
+.attachStack {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.attachStack .attach {
+  width: 34px;
+  height: 30px;
+  border-radius: 8px;
+}
+.composer {
+  gap: 6px;
+  padding-inline: 8px;
+}
+.composer textarea {
+  min-width: 0;
+  min-height: 62px;
+  font-size: 16px;
+}
+
+/* رأس المحادثة على الجوال: الاسم لا يختفي، وزر الطلب يلتف لسطرين إن طال نصه، والنقاط الثلاث ظاهرة دائمًا. */
+.threadHead h2 {
+  flex: 1 1 0;
+  min-width: 40%;
+}
+.headAction {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 42%;
+}
+.headAction button {
+  font-size: 12px;
+}
+.headAction button {
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.25;
+  padding-block: 4px;
+  text-align: center;
+}
+.threadHead .safety {
+  flex: none;
+}
