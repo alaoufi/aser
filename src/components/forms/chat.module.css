@@ -619,11 +619,15 @@
 /* رأس المحادثة على الجوال: الاسم لا يختفي، وزر الطلب يلتف لسطرين إن طال نصه، والنقاط الثلاث ظاهرة دائمًا. */
 .threadHead h2 {
   flex: 1 1 0;
-  min-width: 56px;
+  min-width: 40%;
 }
 .headAction {
   flex: 0 1 auto;
   min-width: 0;
+  max-width: 42%;
+}
+.headAction button {
+  font-size: 12px;
 }
 .headAction button {
   max-width: 100%;
