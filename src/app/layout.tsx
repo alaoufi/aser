@@ -56,6 +56,7 @@ import {
   PALETTE_SCRIPT,
 } from "@/components/public/appearance-picker";
 import { VisitStats } from "@/components/public/visit-stats";
+import { ManagersOnly } from "@/components/public/managers-only";
 import { VisitTracker } from "@/components/public/visit-tracker";
 import { JsonLd } from "@/components/public/json-ld";
 import {
@@ -380,48 +381,52 @@ export default async function RootLayout({
             <VerifiedStoreGate>
               <VerifiedStore />
             </VerifiedStoreGate>
-            {/* مخفية افتراضيًا، وتُظهر من الإدارة (قرار المالك 2026-12-15)؛ عدّ الزيارات مستمر. */}
+            {/* للإدارة فقط (طلب المالك 2026-12-17)، ومفتاحها في الإعدادات؛ عدّ الزيارات مستمر للجميع. */}
             {!settings["footer.stats"] && (
               <VisitStats initial={visits} show={false} />
             )}
             {settings["footer.stats"] && (
-              <div className="site-stats-wrap wrap">
-                {/* مربع الإحصائيات (قرار المالك 2026-11-27): أرقام المنصة ثم الزوار، بلا أسماء ولا أسعار.
+              <ManagersOnly
+                fallback={<VisitStats initial={visits} show={false} />}
+              >
+                <div className="site-stats-wrap wrap">
+                  {/* مربع الإحصائيات (قرار المالك 2026-11-27): أرقام المنصة ثم الزوار، بلا أسماء ولا أسعار.
                 فوق التذييل لا داخله، بخط أصغر (طلب المالك 2026-12-14). */}
-                {activity.families + activity.products > 0 ? (
-                  <section
-                    className="site-stats"
-                    aria-labelledby="site-stats-title"
-                  >
-                    <h2 id="site-stats-title">
-                      <T k="stats.title" />
-                    </h2>
-                    <dl>
-                      {(
-                        [
-                          ["families", "stats.families"],
-                          ["products", "stats.products"],
-                          ["orders", "stats.orders"],
-                        ] as const
-                      ).map(([key, label]) => (
-                        <div key={key}>
-                          <dt>
-                            <T k={label} />
-                          </dt>
-                          <dd>
-                            {new Intl.NumberFormat("ar-SA-u-nu-latn").format(
-                              activity[key],
-                            )}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
+                  {activity.families + activity.products > 0 ? (
+                    <section
+                      className="site-stats"
+                      aria-labelledby="site-stats-title"
+                    >
+                      <h2 id="site-stats-title">
+                        <T k="stats.title" />
+                      </h2>
+                      <dl>
+                        {(
+                          [
+                            ["families", "stats.families"],
+                            ["products", "stats.products"],
+                            ["orders", "stats.orders"],
+                          ] as const
+                        ).map(([key, label]) => (
+                          <div key={key}>
+                            <dt>
+                              <T k={label} />
+                            </dt>
+                            <dd>
+                              {new Intl.NumberFormat("ar-SA-u-nu-latn").format(
+                                activity[key],
+                              )}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                      <VisitStats initial={visits} />
+                    </section>
+                  ) : (
                     <VisitStats initial={visits} />
-                  </section>
-                ) : (
-                  <VisitStats initial={visits} />
-                )}
-              </div>
+                  )}
+                </div>
+              </ManagersOnly>
             )}
             <footer className="site-footer">
               <div className="footer-top">
