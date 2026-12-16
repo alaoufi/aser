@@ -7,6 +7,7 @@ import {
 } from "@/components/maps/my-location";
 import { useTx } from "@/components/site-texts";
 import { Message, api, s, useSession } from "../shared";
+import { ChatButton } from "../chat";
 import {
   buildOrder,
   type FulfillmentOptions,
@@ -23,6 +24,12 @@ import {
   OutsideApology,
   PeriodFields,
 } from "./order-fields";
+import {
+  type FamilyProduct,
+  itemsMessage,
+  type OrderItem,
+  OrderItems,
+} from "./order-items";
 import { OrderReceipt } from "./order-receipt";
 import { OrderReview, OrderSignup } from "./order-review";
 import { FamilyContact, OrderSummary } from "./order-summary";
@@ -64,7 +71,10 @@ export function OrderRequestForm({
   fulfillmentOptions,
   deliveryAreas = [],
   hasZones = false,
+  familyProducts = [],
 }: {
+  /** منتجات الأسرة المتاحة: يضيف منها العميل إلى «طلب» بعدد لكل منتج (طلب المالك 2026-12-16). */
+  familyProducts?: FamilyProduct[];
   /** مناطق توصيل الأسرة: يختار العميل منطقته، وخارجها يُعتذر عن الطلب. */
   deliveryAreas?: { id: string; label: string; regionId?: string }[];
   /** للأسرة مناطق مرسومة على الخريطة: يُفحص موقع العميل بها تلقائيًا. */
@@ -97,6 +107,23 @@ export function OrderRequestForm({
     setKind(k);
     setMode(k === "order" ? "days" : "week");
   };
+  // المنتج الذي دخل منه العميل أولًا، وما يضيفه من منتجات الأسرة نفسها.
+  const [items, setItems] = useState<OrderItem[]>([
+    { id: productId, qty: initialDraft?.quantity ?? 1 },
+  ]);
+  const catalog: FamilyProduct[] = familyProducts.some(
+    (p) => p.id === productId,
+  )
+    ? familyProducts
+    : [
+        {
+          id: productId,
+          name: productName,
+          unit: unit ?? "",
+          price: price ?? null,
+        },
+        ...familyProducts,
+      ];
   const options = fulfillmentOptions ?? initialDraft?.fulfillmentOptions;
   const offered = offeredMethods(options);
   const [method, setMethod] = useState<string>(() =>
@@ -121,13 +148,15 @@ export function OrderRequestForm({
     [review, setReview] = useState<{
       payload: Record<string, unknown>;
       summary: Summary;
+      /** «طلب» بأكثر من منتج: كل منتج طلب مستقل للأسرة نفسها. */
+      extra: OrderItem[];
     } | null>(null);
   // ملخص آخر مراجعة (وفيه جوال الزائر بعد تسجيله): يبقى للإيصال بعد الإرسال.
   const [sent, setSent] = useState<Summary | null>(null);
   useEffect(() => {
     if (review) setSent(review.summary);
   }, [review]);
-  const attempt = useRef<{ payload: string; key: string } | null>(null);
+  const attempt = useRef<{ payload: string; keys: string[] } | null>(null);
   // موقع العضو المؤكد في الطلب: يُرسل للأسرة في المحادثة بعد إرسال الطلب.
   const place = useRef<SavedLocation | null>(null);
   const onLocation = useCallback((l: SavedLocation | null) => {
@@ -156,25 +185,56 @@ export function OrderRequestForm({
       deliveryAreas,
       name: session.user?.name,
     });
-    setReview(next);
+    const byId = new Map(catalog.map((p) => [p.id, p]));
+    const chosen = kind === "order" ? items : [items[0]];
+    setReview({
+      ...next,
+      summary: {
+        ...next.summary,
+        items:
+          kind === "order"
+            ? chosen.map((i) => ({
+                name: byId.get(i.id)?.name ?? productName,
+                quantity: i.qty,
+                unit: byId.get(i.id)?.unit ?? "",
+              }))
+            : undefined,
+      },
+      extra: kind === "order" ? items.slice(1) : [],
+    });
   }
   // الخطوة 2: تأكيد الإرسال. مفتاح الطلب يمنع تكراره إن أُعيد الضغط بالبيانات نفسها.
   async function submit() {
     if (!review) return;
     setError("");
     setBusy(true);
-    const encoded = JSON.stringify(review.payload);
+    // كل منتج طلب مستقل؛ لكل منها مفتاح ثابت يمنع تكراره إن أُعيد الضغط بالبيانات نفسها.
+    const all = [
+      review.payload,
+      ...review.extra.map((i) => {
+        const { offerId: _offer, ...rest } = review.payload;
+        return { ...rest, productId: i.id, quantity: i.qty };
+      }),
+    ];
+    const encoded = JSON.stringify(all);
     if (attempt.current?.payload !== encoded)
-      attempt.current = { payload: encoded, key: crypto.randomUUID() };
+      attempt.current = {
+        payload: encoded,
+        keys: all.map(() => crypto.randomUUID()),
+      };
     try {
-      const result = await api<{ id: string }>("/api/orders", {
-        method: "POST",
-        body: JSON.stringify({
-          ...review.payload,
-          requestKey: attempt.current.key,
-        }),
-      });
-      setReceipt(result.id);
+      let first = "";
+      for (const [n, body] of all.entries()) {
+        const result = await api<{ id: string }>("/api/orders", {
+          method: "POST",
+          body: JSON.stringify({
+            ...body,
+            requestKey: attempt.current.keys[n],
+          }),
+        });
+        first ||= result.id;
+      }
+      setReceipt(first);
       if (review.payload.fulfillment === "delivery" && place.current)
         sendPlaceToChat(place.current);
       setReview(null);
@@ -329,18 +389,29 @@ export function OrderRequestForm({
                   />
                 </label>
               )}
-              <label className={s.field}>
-                {kind === "order" ? "الكمية" : "الكمية لكل يوم"}
-                <input
-                  name="quantity"
-                  type="number"
-                  min={1}
-                  max={1000}
-                  step={1}
-                  required
-                  defaultValue={initialDraft?.quantity ?? 1}
-                />
-              </label>
+              {kind === "order" ? (
+                <>
+                  <OrderItems
+                    products={catalog}
+                    items={items}
+                    onChange={setItems}
+                  />
+                  <input type="hidden" name="quantity" value={items[0].qty} />
+                </>
+              ) : (
+                <label className={s.field}>
+                  الكمية لكل يوم
+                  <input
+                    name="quantity"
+                    type="number"
+                    min={1}
+                    max={1000}
+                    step={1}
+                    required
+                    defaultValue={initialDraft?.quantity ?? 1}
+                  />
+                </label>
+              )}
               {/* الوجبة في الاشتراك (إلزامية)، وفي العرض بوجبته الثابتة (طلب المالك 2026-12-16). */}
               {(kind === "subscription" || selectedOffer) && (
                 <label className={s.field}>
@@ -398,12 +469,23 @@ export function OrderRequestForm({
                 producerSlug={producerSlug}
               />
             ) : (
-              <button
-                className={s.button}
-                disabled={busy || !session.ready || offerPending}
-              >
-                مراجعة الطلب قبل الإرسال
-              </button>
+              <>
+                <button
+                  className={s.button}
+                  disabled={busy || !session.ready || offerPending}
+                >
+                  مراجعة الطلب قبل الإرسال
+                </button>
+                {/* نقل المنتجات المختارة للمحادثة لإكمال الاتفاق أو للاستفسار (طلب المالك 2026-12-16). */}
+                {kind === "order" && producerSlug && (
+                  <ChatButton
+                    producerSlug={producerSlug}
+                    className={s.buttonSecondary}
+                    label="💬 أرسل المنتجات للمحادثة للاستفسار"
+                    text={() => itemsMessage(catalog, items, producerName)}
+                  />
+                )}
+              </>
             )}
           </form>
         </>

@@ -92,6 +92,8 @@ export function coverageVerdict(c: {
 }
 
 export type Summary = {
+  /** منتجات «طلب» بأعدادها (أكثر من منتج من الأسرة نفسها). */
+  items?: { name: string; quantity: number; unit: string }[];
   name: string;
   phone: string;
   quantity: number;

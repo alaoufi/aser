@@ -35,12 +35,25 @@ export function OrderSummary({
           <dd>{offer.title}</dd>
         </div>
       )}
-      <div>
-        <dt>الكمية لكل يوم</dt>
-        <dd>
-          {x.quantity} {unit ?? ""}
-        </dd>
-      </div>
+      {x.items?.length ? (
+        <div>
+          <dt>المنتجات</dt>
+          <dd>
+            {x.items.map((i) => (
+              <span key={i.name} className="order-summary-item">
+                {i.name} × {i.quantity}
+              </span>
+            ))}
+          </dd>
+        </div>
+      ) : (
+        <div>
+          <dt>الكمية لكل يوم</dt>
+          <dd>
+            {x.quantity} {unit ?? ""}
+          </dd>
+        </div>
+      )}
       {x.meal && (
         <div>
           <dt>الوجبة</dt>

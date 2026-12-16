@@ -12,7 +12,7 @@ import { RatingBox } from "@/components/forms/rating-box";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { FamilyTableLink } from "@/components/public/family-table-link";
-import { getProducer, getProduct } from "@/server/catalog";
+import { getProducer, getProducerProducts, getProduct } from "@/server/catalog";
 import { coverageNames, deliveryCoverage } from "@/server/delivery-coverage";
 import { phoneNumber, priceLabel, safeMediaUrl } from "@/components/public/ui";
 import { JsonLd } from "@/components/public/json-ld";
@@ -69,12 +69,14 @@ export default async function ProductDetail({
   if (!p) notFound();
   const offer = (await searchParams).offer;
   // وسائل تواصل الأسرة المنتجة المنشورة في صفحتها العامة فقط، لعرضها بعد إرسال الطلب.
-  const [family, share, coverage] = await Promise.all([
+  const [family, share, coverage, familyProducts] = await Promise.all([
     getProducer(p.producerSlug),
     shortLink("product", p.id),
     p.delivery && p.deliveryScope !== "kingdom"
       ? deliveryCoverage(p.producerId)
       : null,
+    // منتجات الأسرة المتاحة لإضافتها إلى «طلب» (طلب المالك 2026-12-16).
+    getProducerProducts(p.producerId),
   ]);
   // مناطق التوصيل بأسمائها في التفاصيل بدل «داخل نطاق التغطية» (قرار المالك 2026-12-07).
   const areaNames = coverage ? coverageNames(coverage) : [];
@@ -343,6 +345,14 @@ export default async function ProductDetail({
           }}
           deliveryAreas={coverage?.areas ?? []}
           hasZones={Boolean(coverage?.zones.length)}
+          familyProducts={familyProducts
+            .filter((x) => x.status !== "unavailable")
+            .map((x) => ({
+              id: x.id,
+              name: x.name,
+              unit: x.unit,
+              price: x.price,
+            }))}
           offerId={Array.isArray(offer) ? "invalid" : offer}
           shipping={
             p.deliveryScope === "kingdom"

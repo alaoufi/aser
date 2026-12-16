@@ -4960,3 +4960,106 @@ section.home-producers {
   min-height: 34px;
   font-size: 14.5px;
 }
+
+/* منتجات «طلب» من الأسرة نفسها بأعدادها (طلب المالك 2026-12-16). */
+.order-items {
+  margin: 0;
+  padding: 6px 10px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-width: 0;
+}
+.order-items > legend {
+  padding-inline: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.order-items ul {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.order-items li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding-block: 4px;
+  border-bottom: 1px dashed var(--line);
+}
+.order-items li:last-child {
+  border-bottom: 0;
+}
+.order-item-name {
+  display: grid;
+  min-width: 0;
+  line-height: 1.35;
+}
+.order-item-name strong {
+  font-size: 14.5px;
+  overflow-wrap: anywhere;
+}
+.order-item-name small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.order-item-qty {
+  display: inline-grid;
+  grid-template-columns: 32px 44px 32px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+.order-item-qty button {
+  height: 34px;
+  border: 0;
+  background: var(--paper);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.order-item-qty button:disabled {
+  opacity: 0.4;
+}
+.order-item-qty input {
+  width: 100%;
+  height: 34px;
+  border: 0;
+  text-align: center;
+  font: inherit;
+  font-size: 15px;
+  -moz-appearance: textfield;
+}
+.order-item-qty input::-webkit-inner-spin-button,
+.order-item-qty input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+}
+.order-item-remove {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--rust, #9a3a25);
+  font-size: 20px;
+  cursor: pointer;
+}
+.order-item-add select {
+  width: 100%;
+  height: 38px;
+  padding: 4px 10px;
+  border: 1px dashed var(--olive);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--olive);
+  font: inherit;
+  font-weight: 700;
+}
+.order-summary-item {
+  display: block;
+}
