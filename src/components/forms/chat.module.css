@@ -583,3 +583,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* النقاط الثلاث (⋮) لا تلتصق بحافة الشاشة (أندرويد، 2026-12-17). */
+.threadHead {
+  padding-inline-end: 16px;
+}
+.threadHead .safety summary {
+  width: 44px;
+  height: 44px;
+  margin-inline-end: 2px;
+}
