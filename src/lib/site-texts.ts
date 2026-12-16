@@ -1,3 +1,12 @@
+import * as extraSubs from "./site-texts-extra/subs";
+import * as extraOrders from "./site-texts-extra/orders";
+import * as extraCourier from "./site-texts-extra/courier";
+import * as extraFamilyProducts from "./site-texts-extra/familyProducts";
+import * as extraFamilyProfile from "./site-texts-extra/familyProfile";
+import * as extraAccount from "./site-texts-extra/account";
+import * as extraPages from "./site-texts-extra/pages";
+import * as extraWidgets from "./site-texts-extra/widgets";
+
 /**
  * نصوص الواجهة القابلة للتعديل من الإدارة. القيمة الفارغة تعني «محذوف» فلا يُعرض النص،
  * وإزالة التعديل تعيد النص الأصلي. السطر الجديد في النص يظهر كسطر جديد.
@@ -1641,9 +1650,30 @@ export const siteTextDefaults = {
     "{other} أكّد استلام {product}. قيّم تعاملك معه.",
   "receipt.remind.rateTitle": "قيّم طلبك",
   "receipt.remind.rateBody": "{product}: رأيك يساعد الأسر والعملاء.",
+  ...extraSubs.texts,
+  ...extraOrders.texts,
+  ...extraCourier.texts,
+  ...extraFamilyProducts.texts,
+  ...extraFamilyProfile.texts,
+  ...extraAccount.texts,
+  ...extraPages.texts,
+  ...extraWidgets.texts,
 } as const;
 export type SiteTextKey = keyof typeof siteTextDefaults;
 export type SiteTexts = Record<SiteTextKey, string>;
+
+/** وصف نصوص ملف من site-texts-extra بمجموعته. */
+function extraLabels<K extends string>(extra: {
+  labels: Record<K, string>;
+  group: string;
+}) {
+  return Object.fromEntries(
+    Object.entries<string>(extra.labels).map(([key, label]) => [
+      key,
+      [extra.group, label],
+    ]),
+  ) as Record<K, [group: string, label: string]>;
+}
 
 /** وصف كل نص في شاشة الإدارة، مجمّعًا حسب مكانه في الموقع. */
 export const siteTextLabels: Record<
@@ -3838,6 +3868,14 @@ export const siteTextLabels: Record<
     "تأكيد الاستلام والتقييم",
     "نص تذكير التقييم ({product})",
   ],
+  ...extraLabels(extraSubs),
+  ...extraLabels(extraOrders),
+  ...extraLabels(extraCourier),
+  ...extraLabels(extraFamilyProducts),
+  ...extraLabels(extraFamilyProfile),
+  ...extraLabels(extraAccount),
+  ...extraLabels(extraPages),
+  ...extraLabels(extraWidgets),
 };
 
 /** النصوص التي تظهر عنوانًا؛ خيار إخفائها «إخفاء العنوان» وغيرها «إخفاء النص». */
@@ -3894,6 +3932,8 @@ export const siteTextSections: readonly (readonly [
   [
     "الواجهة العامة",
     [
+      "الصفحات العامة",
+      "مكوّنات الواجهة العامة",
       "أعلى وأسفل الموقع",
       "أعلى الموقع",
       "أسفل الموقع",
@@ -3933,6 +3973,10 @@ export const siteTextSections: readonly (readonly [
   [
     "واجهة العميل",
     [
+      "صفحات الاشتراكات",
+      "صفحات الطلبات ونموذج الطلب",
+      "المندوبون وطلبات العملاء والدليل",
+      "المحادثات والحساب والدخول",
       "التسجيل",
       "الدخول",
       "اعرض لي (فلاتر العضو)",
@@ -3946,6 +3990,8 @@ export const siteTextSections: readonly (readonly [
   [
     "واجهة الأسرة",
     [
+      "لوحة الأسرة: المنتجات والعروض",
+      "لوحة الأسرة: الملف والإعدادات",
       "مائدة الأسرة",
       "هوية الأسرة",
       "الأسرة كعميل",
