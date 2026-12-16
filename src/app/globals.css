@@ -5342,3 +5342,17 @@ section.home-producers {
     width: 45%;
   }
 }
+
+/* المشاهدات ظاهرة للجميع وبوضوح (طلب المالك 2026-12-17). */
+.view-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f3ead9;
+  color: var(--ink, #2e1d12);
+  font-size: 0.98rem;
+  font-weight: 700;
+}
