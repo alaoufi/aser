@@ -122,11 +122,12 @@ test.describe("short share links for products and family pages", () => {
     page,
   }) => {
     await page.goto(`/products/${product}`);
+    // المحادثة تحت الصورة مباشرة، والواتساب والاتصال تحت «تفاصيل» (9.18.9.9).
+    const chat = page.locator(".product-detail > section > .product-chat");
+    await page.locator(".product-more > summary").click();
     const contact = page.locator(".contact-actions");
     // الزائر غير المسجّل: المحادثة تدعوه للتسجيل أولًا.
-    await expect(
-      contact.getByRole("link", { name: "سجّل لمراسلة الأسرة المنتجة" }),
-    ).toBeVisible();
+    await expect(chat).toHaveText("سجّل لمراسلة الأسرة المنتجة");
     await expect(
       contact.getByRole("link", { name: "تواصل عبر واتساب ↗" }),
     ).toHaveAttribute("href", /^https:\/\/wa\.me\/9665\d{8}\?text=/);
@@ -143,10 +144,8 @@ test.describe("short share links for products and family pages", () => {
     );
     await page.reload();
     // الزائر غير المسجّل: المحادثة تدعوه للتسجيل أولًا.
-    await expect(
-      contact.getByRole("link", { name: "سجّل لمراسلة الأسرة المنتجة" }),
-    ).toBeVisible();
-    await expect(contact.getByRole("link")).toHaveCount(1);
+    await expect(chat).toBeVisible();
+    await expect(contact.getByRole("link")).toHaveCount(0);
     await pool!.query(
       "UPDATE jdatna.producer_profiles SET show_phone=true,show_whatsapp=true WHERE id=$1",
       [fam],

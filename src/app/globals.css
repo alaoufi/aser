@@ -5131,3 +5131,64 @@ section.home-producers {
   font-size: 13px;
   text-align: start;
 }
+
+/* صفحة المنتج (طلب المالك 2026-12-16): سهمان على الصورة للتنقل بين منتجات الأسرة، والتفاصيل مطوية. */
+.product-portrait {
+  position: relative;
+}
+.portrait-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.88);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
+  color: var(--ink);
+  font-size: 30px;
+  line-height: 1;
+  text-decoration: none;
+}
+.portrait-prev {
+  right: 10px;
+}
+.portrait-next {
+  left: 10px;
+}
+.product-more {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.product-more > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.product-more > summary::-webkit-details-marker {
+  display: none;
+}
+.product-more > summary::after {
+  content: "▾";
+  transition: transform 0.2s;
+}
+.product-more[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+/* «محادثة الأسرة» تحت الصورة مباشرة (9.18.9.9). */
+.product-chat {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 12px;
+}
