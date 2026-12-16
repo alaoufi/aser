@@ -49,6 +49,8 @@ export function OrderItems({
             <li key={i.id}>
               <span className="order-item-name">
                 <strong>{p.name}</strong>
+              </span>
+              <span className="order-item-cost">
                 {p.price === null && producerSlug ? (
                   <ChatButton
                     producerSlug={producerSlug}
@@ -57,9 +59,13 @@ export function OrderItems({
                     text={priceQuestion(p.name)}
                   />
                 ) : (
+                  // السعر يتحدث مع العدد (طلب المالك 2026-12-16): مجموع المنتج، وتحته سعر الوحدة.
                   <small className="order-item-price">
-                    {priceLabel(p.price)}
-                    {p.price !== null && ` / ${p.unit}`}
+                    {p.price === null
+                      ? priceLabel(null)
+                      : i.qty > 1
+                        ? `${priceLabel(p.price * i.qty)} (${priceLabel(p.price)} × ${i.qty})`
+                        : `${priceLabel(p.price)} / ${p.unit}`}
                   </small>
                 )}
               </span>

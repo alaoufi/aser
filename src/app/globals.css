@@ -4982,12 +4982,29 @@ section.home-producers {
   list-style: none;
 }
 .order-items li {
+  /* الاسم والسعر بعرض السطر، والعدد والحذف تحتهما (طلب المالك 2026-12-16: كان الاسم يضيق). */
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "name name name"
+    "price qty remove";
   align-items: center;
-  gap: 8px;
-  padding-block: 4px;
+  gap: 4px 8px;
+  padding-block: 6px;
   border-bottom: 1px dashed var(--line);
+}
+.order-items li .order-item-name {
+  grid-area: name;
+}
+.order-items li .order-item-cost {
+  grid-area: price;
+  min-width: 0;
+}
+.order-items li .order-item-qty {
+  grid-area: qty;
+}
+.order-items li .order-item-remove {
+  grid-area: remove;
 }
 .order-items li:last-child {
   border-bottom: 0;
@@ -5006,12 +5023,15 @@ section.home-producers {
   font-size: 12px;
 }
 /* السعر تحت كل منتج بلون مميز، والإجمالي (طلب المالك 2026-12-16). */
-.order-item-name .order-item-price {
+.order-item-cost .order-item-price {
   color: #b3261e;
   font-size: 13px;
   font-weight: 700;
 }
 .order-items-total {
+  white-space: nowrap;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -5106,7 +5126,7 @@ section.home-producers {
 .product-price .price-ask {
   font-size: 18px;
 }
-.order-item-name .price-ask {
+.order-item-cost .price-ask {
   justify-self: start;
   font-size: 13px;
   text-align: start;

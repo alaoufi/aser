@@ -258,7 +258,9 @@ test.describe("requests on a real isolated catalog product", () => {
         items.getByRole("spinbutton", { name: "عدد قرصان الاختبار" }),
       ).toHaveValue("3");
       // السعر تحت كل منتج، والإجمالي: 25×1 + 30×3 = 115 (طلب المالك 2026-12-16).
-      await expect(items).toContainText("30 ر.س / صحن");
+      // سعر كل منتج يتحدث مع عدده (طلب المالك 2026-12-16).
+      await expect(items).toContainText("90 ر.س (30 ر.س × 3)");
+      await expect(items).toContainText("25 ر.س / وجبة");
       await expect(form.getByTestId("order-total")).toContainText(
         "الإجمالي 115 ر.س",
       );
