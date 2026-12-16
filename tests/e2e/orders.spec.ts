@@ -194,20 +194,17 @@ test.describe("requests on a real isolated catalog product", () => {
     await expect(
       form.getByRole("combobox", { name: "طريقة تحديد المدة" }),
     ).toHaveCount(0);
-    await expect(form.getByLabel("الكمية", { exact: true })).toBeVisible();
+    await expect(form.getByRole("group", { name: "المنتجات" })).toBeVisible();
     // لا تاريخ ولا وجبة في «طلب».
     await expect(
       form.getByRole("group", { name: "تاريخ البداية" }),
     ).toHaveCount(0);
     await expect(form.getByRole("combobox", { name: "الوجبة" })).toHaveCount(0);
     // العنوان والحقل في سطر واحد: ارتفاع الصف بارتفاع الحقل.
-    const field = form.getByLabel("الكمية", { exact: true });
-    const row = form
-      .locator("label")
-      .filter({ hasText: /^\s*الكمية\s*$/ })
-      .first();
-    const [r, f] = [await row.boundingBox(), await field.boundingBox()];
-    expect(r!.height).toBeLessThan(f!.height + 8);
+    // المنتج الذي دخل منه العميل أول المنتجات، بعدده (طلب المالك 2026-12-16).
+    await expect(
+      form.getByRole("spinbutton", { name: `عدد ${productName}` }),
+    ).toHaveValue("1");
     await kinds.getByRole("button", { name: "📅 اشتراك" }).click();
     await expect(
       form.getByRole("combobox", { name: "طريقة تحديد المدة" }),
@@ -224,6 +221,87 @@ test.describe("requests on a real isolated catalog product", () => {
     expect(sent[0]).toMatchObject({ days: 1 });
     expect(sent[0].startDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(sent[0]).not.toHaveProperty("meal");
+  });
+  test("«order» takes more products of the same family with their counts, or sends them to the chat", async ({
+    page,
+  }) => {
+    // طلب المالك 2026-12-16: المنتج الذي دخل منه، وإضافة منتجات الأسرة نفسها بأعدادها،
+    // وكل منتج طلب للأسرة؛ أو نقلها للمحادثة للاستفسار وإكمال الاتفاق.
+    const second = randomUUID();
+    await pool!.query(
+      "INSERT INTO jdatna.products(id,producer_id,name,description,price,unit,status) VALUES($1,$2,'قرصان الاختبار','',30,'صحن','available')",
+      [second, producerId],
+    );
+    try {
+      await session(page, true);
+      const sent: Record<string, unknown>[] = [];
+      await page.route("**/api/orders", (route) => {
+        sent.push(route.request().postDataJSON());
+        return route.fulfill({
+          status: 201,
+          json: { id: randomUUID(), status: "pending" },
+        });
+      });
+      await page.goto(`/products/${productId}`);
+      const form = await fillGuest(page);
+      const items = form.getByRole("group", { name: "المنتجات" });
+      await items
+        .getByRole("combobox")
+        .selectOption({ label: "قرصان الاختبار" });
+      await items
+        .getByRole("button", { name: "زيادة عدد قرصان الاختبار" })
+        .click();
+      await items
+        .getByRole("button", { name: "زيادة عدد قرصان الاختبار" })
+        .click();
+      await expect(
+        items.getByRole("spinbutton", { name: "عدد قرصان الاختبار" }),
+      ).toHaveValue("3");
+      // السعر تحت كل منتج، والإجمالي: 25×1 + 30×3 = 115 (طلب المالك 2026-12-16).
+      await expect(items).toContainText("30 ر.س / صحن");
+      await expect(form.getByTestId("order-total")).toContainText(
+        "الإجمالي 115 ر.س",
+      );
+      await form
+        .getByRole("button", { name: "مراجعة الطلب قبل الإرسال" })
+        .click();
+      const review = form.getByRole("region", { name: "مراجعة الطلب" });
+      await expect(review).toContainText(`${productName} × 1`);
+      await expect(review).toContainText("قرصان الاختبار × 3 — 90 ر.س");
+      await expect(review).toContainText("الإجمالي115 ر.س");
+      await review.getByRole("button", { name: "تأكيد وإرسال الطلب" }).click();
+      await expect.poll(() => sent.length).toBe(2);
+      expect(sent[0]).toMatchObject({ productId, quantity: 1 });
+      expect(sent[1]).toMatchObject({ productId: second, quantity: 3 });
+      expect(sent[0].requestKey).not.toBe(sent[1].requestKey);
+
+      // نقلها للمحادثة بدل الإرسال.
+      const conversation = randomUUID();
+      let message = "";
+      await page.route("**/api/conversations", (route) =>
+        route.request().method() === "POST"
+          ? route.fulfill({ status: 201, json: { id: conversation } })
+          : route.fallback(),
+      );
+      await page.route(`**/api/conversations/${conversation}`, (route) => {
+        if (route.request().method() === "POST")
+          message = route.request().postDataJSON().body;
+        return route.fulfill({ status: 201, json: {} });
+      });
+      await page.goto(`/products/${productId}`);
+      const again = page.getByRole("region", { name: "طلب المنتج" });
+      await again
+        .getByRole("group", { name: "المنتجات" })
+        .getByRole("combobox")
+        .selectOption({ label: "قرصان الاختبار" });
+      await again
+        .getByRole("button", { name: "💬 أرسل المنتجات للمحادثة للاستفسار" })
+        .click();
+      await expect.poll(() => message).toContain(`• ${productName} × 1`);
+      expect(message).toContain("• قرصان الاختبار × 1");
+    } finally {
+      await pool!.query("DELETE FROM jdatna.products WHERE id=$1", [second]);
+    }
   });
   test("member week, month and inclusive end-date submit clear non-payment requests", async ({
     page,
