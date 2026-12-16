@@ -44,6 +44,7 @@ export function AccountLink({ className }: { className?: string }) {
 /** أعلى قائمة الجوال: رقم العضو فوق «مرحبًا، اسم الأسرة» حتى يكون صاحب الحساب واضحًا. */
 export function AccountGreeting() {
   const { user } = useSession();
+  const { txb } = useTx();
   if (!user) return null;
   return (
     <div className="menu-greeting">
@@ -52,7 +53,7 @@ export function AccountGreeting() {
         <T k="x.widgets.account.greeting" />{" "}
         <strong>{user.familyName || user.name}</strong>
       </p>
-      <small>{accountKind(user)}</small>
+      <small>{accountKind(user, txb)}</small>
     </div>
   );
 }
