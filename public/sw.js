@@ -81,21 +81,45 @@ self.addEventListener("push", (event) => {
       for (const w of windows) w.postMessage({ type: "jdatna:push", title });
     })
     .catch(() => {});
+  // لا إشعار إن كانت المحادثة نفسها مفتوحة وظاهرة أمامه الآن؛ وإلا يصله دائمًا، والتطبيق مغلق أو
+  // في صفحة أخرى أو محادثة أخرى (طلب المالك 2026-12-16).
+  const target = data.url ? new URL(data.url, self.location.origin) : null;
+  const watching = target
+    ? self.clients
+        .matchAll({ type: "window", includeUncontrolled: true })
+        .then((windows) =>
+          windows.some((w) => {
+            if (w.visibilityState !== "visible" || !w.focused) return false;
+            const at = new URL(w.url);
+            return (
+              target.pathname === "/messages" &&
+              at.pathname === "/messages" &&
+              at.searchParams.get("c") === target.searchParams.get("c") &&
+              Boolean(target.searchParams.get("c"))
+            );
+          }),
+        )
+        .catch(() => false)
+    : Promise.resolve(false);
   event.waitUntil(
     Promise.all([
       tellPages,
-      self.registration.showNotification(title, {
-        body: data.body || "",
-        icon: "/brand/app-icon-192.png",
-        badge: "/brand/jdatna-icon.png",
-        dir: "rtl",
-        lang: "ar",
-        tag: data.tag,
-        renotify: Boolean(data.tag),
-        silent: false,
-        vibrate: [200, 100, 200],
-        data: { url: data.url || "/" },
-      }),
+      watching.then((skip) =>
+        skip
+          ? undefined
+          : self.registration.showNotification(title, {
+              body: data.body || "",
+              icon: "/brand/app-icon-192.png",
+              badge: "/brand/jdatna-icon.png",
+              dir: "rtl",
+              lang: "ar",
+              tag: data.tag,
+              renotify: Boolean(data.tag),
+              silent: false,
+              vibrate: [200, 100, 200],
+              data: { url: data.url || "/" },
+            }),
+      ),
     ]),
   );
 });

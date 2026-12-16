@@ -5088,3 +5088,26 @@ section.home-producers {
   color: #b3261e;
   font-weight: 700;
 }
+
+/* «السعر بالاتفاق — استفسر عنه»: رابط يفتح المحادثة برسالة الاستفسار (طلب المالك 2026-12-16). */
+.price-ask {
+  display: inline;
+  min-height: 24px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: #b3261e;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.product-price .price-ask {
+  font-size: 18px;
+}
+.order-item-name .price-ask {
+  justify-self: start;
+  font-size: 13px;
+  text-align: start;
+}

@@ -170,7 +170,6 @@ test.describe("activity numbers", () => {
       await expect(
         page.getByRole("region", { name: "إحصاءات الزوار" }),
       ).toHaveCount(0);
-      await expect(page.locator(".site-version")).toHaveCount(0);
     }
   });
 

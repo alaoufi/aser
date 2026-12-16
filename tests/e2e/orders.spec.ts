@@ -303,6 +303,42 @@ test.describe("requests on a real isolated catalog product", () => {
       await pool!.query("DELETE FROM jdatna.products WHERE id=$1", [second]);
     }
   });
+  test("«price by agreement» opens the chat with a question about that product's price", async ({
+    page,
+  }) => {
+    // طلب المالك 2026-12-16: «السعر بالاتفاق» رابط للمحادثة بعبارة «أستفسر عن سعر منتج …».
+    const agreed = randomUUID();
+    await pool!.query(
+      "INSERT INTO jdatna.products(id,producer_id,name,description,price,unit,status) VALUES($1,$2,'مرقوق بالاتفاق','',NULL,'صحن','available')",
+      [agreed, producerId],
+    );
+    try {
+      await session(page, true);
+      const conversation = randomUUID();
+      let message = "";
+      await page.route("**/api/conversations", (route) =>
+        route.request().method() === "POST"
+          ? route.fulfill({ status: 201, json: { id: conversation } })
+          : route.fallback(),
+      );
+      await page.route(`**/api/conversations/${conversation}`, (route) => {
+        if (route.request().method() === "POST")
+          message = route.request().postDataJSON().body;
+        return route.fulfill({ status: 201, json: {} });
+      });
+      await page.goto(`/products/${agreed}`);
+      await page
+        .locator(".product-price")
+        .getByRole("button", { name: "السعر بالاتفاق — استفسر عنه" })
+        .click();
+      await expect
+        .poll(() => message)
+        .toBe("السلام عليكم، أستفسر عن سعر منتج «مرقوق بالاتفاق».");
+      await expect(page).toHaveURL(/\/messages\?c=/);
+    } finally {
+      await pool!.query("DELETE FROM jdatna.products WHERE id=$1", [agreed]);
+    }
+  });
   test("member week, month and inclusive end-date submit clear non-payment requests", async ({
     page,
   }) => {

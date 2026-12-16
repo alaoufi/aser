@@ -6,6 +6,10 @@
 export const orderTitle = (product: string, family?: string) =>
   `وجبة ${product}${family ? ` من أسرة ${family.replace(/^أسرة\s+/, "")}` : ""}`;
 
+/** رسالة الاستفسار عن سعر منتج سعره بالاتفاق (طلب المالك 2026-12-16). */
+export const priceQuestion = (name: string) =>
+  `السلام عليكم، أستفسر عن سعر منتج «${name}».`;
+
 export const meals: Record<string, string> = {
   breakfast: "فطور",
   lunch: "غداء",
