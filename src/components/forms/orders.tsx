@@ -13,6 +13,7 @@ import { OrderChatButton } from "./chat";
 import { DirectoryButton } from "./directory";
 import { DeleteAccountSection } from "./delete-account";
 import { AccountShell, Guard, Message, api, s, useSession } from "./shared";
+import { useTx } from "@/components/site-texts";
 const statuses: Record<string, string> = {
   pending: "بانتظار اتفاق الأسرة المنتجة",
   accepted: "قبلته الأسرة المنتجة",
@@ -72,9 +73,9 @@ const groups = [
   { title: "قيد التنفيذ", match: ["accepted", "preparing", "ready"] },
   { title: "منتهية", match: ["completed", "declined", "cancelled"] },
 ];
-function whatsapp(phone: string, product: string) {
+function whatsapp(phone: string, message: string) {
   const digits = phone.replace(/\D/g, "");
-  const text = `السلام عليكم، بخصوص طلبك (${product}) من أكلات جدتنا\n${SITE_URL}`;
+  const text = `${message}\n${SITE_URL}`;
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 type Order = {
@@ -335,6 +336,7 @@ function ProducerOrder({
   busy: boolean;
   onUpdate: (id: string, status: string, confirmText?: string) => void;
 }) {
+  const { txb } = useTx();
   const reached = stages.findIndex(([key]) => key === order.status);
   return (
     <article
@@ -431,7 +433,10 @@ function ProducerOrder({
         </a>
         <a
           className={s.contact}
-          href={whatsapp(order.phone, order.snapshot.productName)}
+          href={whatsapp(
+            order.phone,
+            txb("wa.orderFamily", { name: order.snapshot.productName }),
+          )}
           target="_blank"
           rel="noopener noreferrer"
         >

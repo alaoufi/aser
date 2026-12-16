@@ -1,6 +1,7 @@
 "use client";
 import { ChatButton } from "../chat";
 import { priceQuestion } from "./order-logic";
+import { useTx } from "@/components/site-texts";
 
 const priceLabel = (price: number | null) =>
   price === null
@@ -30,6 +31,7 @@ export function OrderItems({
   items: OrderItem[];
   onChange: (items: OrderItem[]) => void;
 }) {
+  const { txb } = useTx();
   const byId = new Map(products.map((p) => [p.id, p]));
   const rest = products.filter((p) => !items.some((i) => i.id === p.id));
   const setQty = (id: string, qty: number) =>
@@ -55,8 +57,8 @@ export function OrderItems({
                   <ChatButton
                     producerSlug={producerSlug}
                     className="order-item-price price-ask"
-                    label="السعر بالاتفاق — استفسر عنه"
-                    text={priceQuestion(p.name)}
+                    label={txb("msg.priceAsk")}
+                    text={priceQuestion(p.name, txb("msg.priceQuestion"))}
                   />
                 ) : (
                   // السعر يتحدث مع العدد (طلب المالك 2026-12-16): مجموع المنتج، وتحته سعر الوحدة.
@@ -156,7 +158,8 @@ export const totalLabel = ({ sum, agreed }: { sum: number; agreed: boolean }) =>
 export function itemsMessage(
   products: FamilyProduct[],
   items: OrderItem[],
-  family?: string,
+  family: string | undefined,
+  t: { start: string; total: string; end: string },
 ) {
   const byId = new Map(products.map((p) => [p.id, p]));
   const lines = items
@@ -170,7 +173,7 @@ export function itemsMessage(
     .filter(Boolean);
   const total =
     items.length > 1
-      ? `\nالإجمالي: ${totalLabel(itemsTotal(products, items))}`
+      ? `\n${t.total.replace("{total}", totalLabel(itemsTotal(products, items)))}`
       : "";
-  return `السلام عليكم${family ? ` ${family}` : ""}، أرغب في طلب:\n${lines.join("\n")}${total}\nأودّ الاستفسار وإكمال الاتفاق هنا.`;
+  return `${t.start.replace("{family}", family ? ` ${family}` : "")}\n${lines.join("\n")}${total}\n${t.end}`;
 }

@@ -1,5 +1,6 @@
 "use client";
 import { SITE_URL } from "@/lib/seo";
+import { useTx } from "@/components/site-texts";
 import { s } from "../shared";
 import { meals, methods, orderTitle, type Summary } from "./order-logic";
 import type { SelectedOffer } from "./use-order-offer";
@@ -148,6 +149,7 @@ export function FamilyContact({
   productName: string;
   receipt: string;
 }) {
+  const { txb } = useTx();
   return (
     <div className={s.actions}>
       {phone && (
@@ -159,7 +161,7 @@ export function FamilyContact({
         <a
           className={s.contact}
           href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(
-            `السلام عليكم، أرسلت طلب (${productName}) من أكلات جدتنا${receipt ? ` — رقم الطلب ${receipt.slice(0, 8)}` : ""}\n${SITE_URL}`,
+            `${txb("wa.orderSent", { name: productName })}${receipt ? txb("wa.orderNo", { no: receipt.slice(0, 8) }) : ""}\n${SITE_URL}`,
           )}`}
           target="_blank"
           rel="noopener noreferrer"

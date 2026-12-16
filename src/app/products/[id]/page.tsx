@@ -267,8 +267,8 @@ export default async function ProductDetail({
               <ChatButton
                 producerSlug={p.producerSlug}
                 className="price-ask"
-                label="السعر بالاتفاق — استفسر عنه"
-                text={priceQuestion(p.name)}
+                label={texts["msg.priceAsk"] || "السعر بالاتفاق — استفسر عنه"}
+                text={priceQuestion(p.name, texts["msg.priceQuestion"])}
               />
             </div>
           )}
@@ -427,7 +427,7 @@ export default async function ProductDetail({
             <div className="contact-actions">
               {familyWhatsapp && (
                 <a
-                  href={`https://wa.me/${familyWhatsapp}?text=${encodeURIComponent(`السلام عليكم، أستفسر عن «${p.name}» في أكلات جدتنا\n${share || SITE_URL}`)}`}
+                  href={`https://wa.me/${familyWhatsapp}?text=${encodeURIComponent(`${(texts["wa.product"] || "السلام عليكم، أستفسر عن «{name}» في أكلات جدتنا").replace("{name}", p.name)}\n${share || SITE_URL}`)}`}
                   className="button secondary"
                   target="_blank"
                   rel="noopener noreferrer"
