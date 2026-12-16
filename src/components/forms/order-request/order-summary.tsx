@@ -178,7 +178,7 @@ export function FamilyContact({
         <a
           className={s.contact}
           href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(
-            `${txb("wa.orderSent", { name: productName })}${receipt ? txb("wa.orderNo", { no: receipt.slice(0, 8) }) : ""}\n${SITE_URL}`,
+            `${txb("wa.orderSent", { name: productName })}${receipt ? ` ${txb("wa.orderNo", { no: receipt.slice(0, 8) })}` : ""}\n${SITE_URL}`,
           )}`}
           target="_blank"
           rel="noopener noreferrer"
