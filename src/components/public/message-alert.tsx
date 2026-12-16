@@ -92,7 +92,8 @@ export function MessageAlert() {
   const pathname = usePathname();
   const [data, setData] = useState<Unread | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const onMessages = pathname === "/messages";
+  // المحادثة المفتوحة أمامه الآن: لا تنبيه لها، وتنبيه لغيرها ولو كان في صفحة المحادثات
+  // (طلب المالك 2026-12-16: «ضروري يصله تنبيه… المهم ليس على المحادثة»).
 
   const check = useCallback(async () => {
     if (document.visibilityState !== "visible") return;
@@ -102,16 +103,26 @@ export function MessageAlert() {
       window.dispatchEvent(
         new CustomEvent(UNREAD_EVENT, { detail: result.total }),
       );
-      const sig = signature(result);
-      if (result.total > 0 && sig !== seen()) {
-        setData(result);
+      // المحادثة المفتوحة أمامه لا تُعدّ «جديدة» عليه.
+      const current =
+        location.pathname === "/messages"
+          ? (new URLSearchParams(location.search).get("c") ?? "")
+          : "";
+      const others = result.conversations.filter((c) => c.id !== current);
+      const shown = {
+        total: others.reduce((n, c) => n + c.unread, 0),
+        conversations: others,
+      };
+      const sig = signature(shown);
+      if (shown.total > 0 && sig !== seen()) {
+        setData(shown);
         // في صفحة المحادثات أيضًا (طلب المالك 2026-12-09): الشارة وحدها لا تكفي.
         chime();
-      } else if (result.total === 0) setData(null);
+      } else if (shown.total === 0) setData(null);
     } catch {
       // انقطاع مؤقت أو انتهاء الجلسة: نعيد المحاولة في الدورة التالية.
     }
-  }, [onMessages]);
+  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -134,8 +145,14 @@ export function MessageAlert() {
     };
   }, [user, check]);
 
-  // في صفحة المحادثات نفسها لا حاجة للنافذة؛ الشارة تكفي.
-  const open = Boolean(data && data.total > 0 && !onMessages);
+  // الانتقال لصفحة أخرى يعيد الفحص (المحادثة المفتوحة قد تغيرت).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: الفحص يتبع الصفحة فقط
+  useEffect(() => {
+    if (user) check();
+  }, [pathname]);
+
+  // التنبيه في كل الصفحات، ومنها صفحة المحادثات لغير المحادثة المفتوحة.
+  const open = Boolean(data && data.total > 0);
   useEffect(() => {
     const el = dialog.current;
     if (!el) return;
