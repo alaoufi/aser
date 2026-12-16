@@ -1,4 +1,6 @@
 "use client";
+import { ChatButton } from "../chat";
+import { priceQuestion } from "./order-logic";
 
 const priceLabel = (price: number | null) =>
   price === null
@@ -21,7 +23,9 @@ export function OrderItems({
   products,
   items,
   onChange,
+  producerSlug,
 }: {
+  producerSlug?: string;
   products: FamilyProduct[];
   items: OrderItem[];
   onChange: (items: OrderItem[]) => void;
@@ -45,10 +49,19 @@ export function OrderItems({
             <li key={i.id}>
               <span className="order-item-name">
                 <strong>{p.name}</strong>
-                <small className="order-item-price">
-                  {priceLabel(p.price)}
-                  {p.price !== null && ` / ${p.unit}`}
-                </small>
+                {p.price === null && producerSlug ? (
+                  <ChatButton
+                    producerSlug={producerSlug}
+                    className="order-item-price price-ask"
+                    label="السعر بالاتفاق — استفسر عنه"
+                    text={priceQuestion(p.name)}
+                  />
+                ) : (
+                  <small className="order-item-price">
+                    {priceLabel(p.price)}
+                    {p.price !== null && ` / ${p.unit}`}
+                  </small>
+                )}
               </span>
               <span className="order-item-qty">
                 <button

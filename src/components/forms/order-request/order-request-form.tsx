@@ -393,6 +393,7 @@ export function OrderRequestForm({
               {kind === "order" ? (
                 <>
                   <OrderItems
+                    producerSlug={producerSlug}
                     products={catalog}
                     items={items}
                     onChange={setItems}

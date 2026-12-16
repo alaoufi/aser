@@ -6,6 +6,7 @@ import { AdSlot } from "@/components/public/ad-slot";
 import { ReportButton } from "@/components/public/report-button";
 import { OrderRequestForm } from "@/components/forms/order-request/order-request-form";
 import { ChatButton } from "@/components/forms/chat";
+import { priceQuestion } from "@/components/forms/order-request/order-logic";
 import { LocationCheck } from "@/components/maps/location-check";
 import { getSiteTexts } from "@/server/settings";
 import { RatingBox } from "@/components/forms/rating-box";
@@ -212,10 +213,22 @@ export default async function ProductDetail({
               p.producerName,
             )}
           </FamilyTableLink>
-          <p className="product-price">
-            {priceLabel(p.price)}
-            {p.price !== null && <small> / {p.unit}</small>}
-          </p>
+          {p.price !== null ? (
+            <p className="product-price">
+              {priceLabel(p.price)}
+              <small> / {p.unit}</small>
+            </p>
+          ) : (
+            // السعر بالاتفاق: رابط يفتح المحادثة برسالة الاستفسار (طلب المالك 2026-12-16).
+            <div className="product-price">
+              <ChatButton
+                producerSlug={p.producerSlug}
+                className="price-ask"
+                label="السعر بالاتفاق — استفسر عنه"
+                text={priceQuestion(p.name)}
+              />
+            </div>
+          )}
           {p.description && (
             <p className="profile-description">{p.description}</p>
           )}
