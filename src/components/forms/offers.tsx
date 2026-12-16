@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AccountShell, Guard, Message, api, s, useSession } from "./shared";
 import { DurationPicker } from "./duration-picker";
+import { useTx } from "@/components/site-texts";
+import type { SiteTextKey } from "@/lib/site-texts";
 type Offer = {
   id: string;
   title: string;
@@ -23,24 +25,25 @@ type Offer = {
   orders?: number;
   state?: "active" | "scheduled" | "expired" | "disabled";
 };
+/** مفاتيح «نصوص الموقع» لحالات العرض والجمهور والوجبات (تُقرأ عند العرض). */
 const STATES = {
-  active: "يظهر الآن",
-  scheduled: "لم يبدأ بعد",
-  expired: "انتهى (مخفي، والإحصائيات باقية)",
-  disabled: "معطّل",
-};
+  active: "x.familyProducts.offers.stateActive",
+  scheduled: "x.familyProducts.offers.stateScheduled",
+  expired: "x.familyProducts.offers.stateExpired",
+  disabled: "x.familyProducts.offers.stateDisabled",
+} as const satisfies Record<string, SiteTextKey>;
 const audiences = {
-  general: "للجميع",
-  students: "المهتمون بعروض الطلاب",
-  employees: "المهتمون بعروض الموظفين",
-  families: "المهتمون بعروض الأسر",
-};
+  general: "x.familyProducts.offers.audienceGeneral",
+  students: "x.familyProducts.offers.audienceStudents",
+  employees: "x.familyProducts.offers.audienceEmployees",
+  families: "x.familyProducts.offers.audienceFamilies",
+} as const satisfies Record<string, SiteTextKey>;
 const meals = {
-  breakfast: "فطور",
-  lunch: "غداء",
-  dinner: "عشاء",
-  occasion: "مناسبة",
-};
+  breakfast: "x.familyProducts.offers.mealBreakfast",
+  lunch: "x.familyProducts.offers.mealLunch",
+  dinner: "x.familyProducts.offers.mealDinner",
+  occasion: "x.familyProducts.offers.mealOccasion",
+} as const satisfies Record<string, SiteTextKey>;
 const localTime = (value: string) => {
   const d = new Date(value);
   return new Date(+d - d.getTimezoneOffset() * 60000)
@@ -69,6 +72,9 @@ export function Offers({
   mine?: string;
 }) {
   const session = useSession();
+  const { tx, txb } = useTx();
+  /** نص المفتاح، ولا شيء لقيمة غير معروفة (كما كان). */
+  const known = (key: SiteTextKey | undefined) => (key ? txb(key) : undefined);
   const [offers, setOffers] = useState<Offer[]>([]);
   const [groups, setGroups] = useState<string[]>([]);
   const [products, setProducts] = useState<{ id: string; name: string }[]>([]);
@@ -124,7 +130,9 @@ export function Offers({
     setError("");
     setSuccess("");
     // المصطلح واحد (قرار المالك 2026-11-23): «إضافة العرض» ← «تمت إضافة العرض».
-    const done = editing ? "تم حفظ تعديلات العرض" : "تمت إضافة العرض";
+    const done = editing
+      ? txb("x.familyProducts.offers.savedEdit")
+      : txb("x.familyProducts.offers.savedNew");
     try {
       await api("/api/producer/offers", {
         method: editing ? "PATCH" : "POST",
@@ -158,7 +166,9 @@ export function Offers({
     try {
       await api("/api/producer/offers", {
         method: "PATCH",
-        saved: offer.enabled ? "تم تعطيل العرض" : "تم تفعيل العرض",
+        saved: offer.enabled
+          ? txb("x.familyProducts.offers.toastDisabled")
+          : txb("x.familyProducts.offers.toastEnabled"),
         body: JSON.stringify({
           id: offer.id,
           title: offer.title,
@@ -182,24 +192,21 @@ export function Offers({
   }
   return (
     <AccountShell navigation={manage}>
-      <h1>{manage ? "عروض أسرتي" : "عروض الأسر المنتجة"}</h1>
+      <h1>
+        {manage
+          ? txb("x.familyProducts.offers.titleManage")
+          : txb("x.familyProducts.offers.titlePublic")}
+      </h1>
       {!manage && scope}
-      <p>
-        الاتفاق والتحقق من شروط الاستحقاق والدفع مباشرة مع الأسرة المنتجة خارج
-        الموقع.
-      </p>
+      <p>{tx("x.familyProducts.offers.disclaimer")}</p>
       {manage && <Guard {...session} />}
       <Message error={error} success={success} />
       {!manage &&
         (session.user ? (
           <form onSubmit={savePreferences} className={s.form}>
             <fieldset>
-              <legend>اهتمامات العروض</legend>
-              <p>
-                اختيارك تصريح اهتمام شخصي، ولا يعني تحقق الموقع من صفة طالب أو
-                موظف أو أي أهلية. تحدد الأسرة المنتجة شروط العرض وتتحقق منها
-                مباشرة.
-              </p>
+              <legend>{txb("x.familyProducts.offers.prefsLegend")}</legend>
+              <p>{tx("x.familyProducts.offers.prefsNote")}</p>
               {Object.entries(audiences)
                 .filter(([k]) => k !== "general")
                 .map(([k, v]) => (
@@ -215,18 +222,20 @@ export function Offers({
                         )
                       }
                     />
-                    {v}
+                    {txb(v)}
                   </label>
                 ))}
             </fieldset>
             <button className={s.button} disabled={busy}>
-              حفظ الاهتمامات وعرض المناسب
+              {txb("x.familyProducts.offers.prefsSave")}
             </button>
           </form>
         ) : (
           <p>
-            <Link href="/login">سجل الدخول</Link> لحفظ اهتماماتك والوصول إلى
-            العروض الموجهة.
+            <Link href="/login">
+              {txb("x.familyProducts.offers.loginLink")}
+            </Link>{" "}
+            {tx("x.familyProducts.offers.loginRest")}
           </p>
         ))}
       {manage && session.user && (
@@ -238,7 +247,7 @@ export function Offers({
               setEditing(null);
             }}
           >
-            إضافة عرض
+            {txb("x.familyProducts.offers.addButton")}
           </button>
           {editing !== undefined && (
             <form
@@ -247,9 +256,13 @@ export function Offers({
               onSubmit={save}
               key={editing?.id ?? "new"}
             >
-              <h2>{editing ? "تعديل العرض" : "عرض جديد"}</h2>
+              <h2>
+                {editing
+                  ? txb("x.familyProducts.offers.formEditTitle")
+                  : txb("x.familyProducts.offers.formNewTitle")}
+              </h2>
               <label className={s.field}>
-                عنوان العرض
+                {txb("x.familyProducts.offers.fieldTitle")}
                 <input
                   name="title"
                   required
@@ -258,7 +271,7 @@ export function Offers({
                 />
               </label>
               <label className={s.field}>
-                وصف العرض
+                {txb("x.familyProducts.offers.fieldDescription")}
                 <textarea
                   name="description"
                   maxLength={2000}
@@ -266,7 +279,7 @@ export function Offers({
                 />
               </label>
               <label className={s.field}>
-                الشروط والاستحقاق
+                {txb("x.familyProducts.offers.fieldTerms")}
                 <textarea
                   name="terms"
                   required
@@ -275,7 +288,7 @@ export function Offers({
                 />
               </label>
               <label className={s.field}>
-                السعر بالريال (اختياري)
+                {txb("x.familyProducts.offers.fieldPrice")}
                 <input
                   name="price"
                   type="number"
@@ -286,12 +299,16 @@ export function Offers({
                 />
               </label>
               <label className={s.field}>
-                <span className="sr-only">المنتج المرتبط</span>
+                <span className="sr-only">
+                  {txb("x.familyProducts.offers.productSr")}
+                </span>
                 <select
                   name="productId"
                   defaultValue={editing?.productId ?? ""}
                 >
-                  <option value="">المنتج المرتبط — بدون منتج</option>
+                  <option value="">
+                    {txb("x.familyProducts.offers.productNone")}
+                  </option>
                   {products.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -300,37 +317,41 @@ export function Offers({
                 </select>
               </label>
               <label className={s.field}>
-                <span className="sr-only">جمهور العرض</span>
+                <span className="sr-only">
+                  {txb("x.familyProducts.offers.audienceField")}
+                </span>
                 <select
                   required
                   name="audience"
                   defaultValue={editing?.audience ?? ""}
                 >
                   <option value="" disabled>
-                    جمهور العرض
+                    {txb("x.familyProducts.offers.audienceField")}
                   </option>
                   {Object.entries(audiences).map(([k, v]) => (
                     <option key={k} value={k}>
-                      {v}
+                      {txb(v)}
                     </option>
                   ))}
                 </select>
               </label>
               <label className={s.field}>
-                <span className="sr-only">الوجبة</span>
+                <span className="sr-only">
+                  {txb("x.familyProducts.offers.mealSr")}
+                </span>
                 <select required name="meal" defaultValue={editing?.meal ?? ""}>
                   <option value="" disabled>
-                    الوجبة أو المناسبة
+                    {txb("x.familyProducts.offers.mealPlaceholder")}
                   </option>
                   {Object.entries(meals).map(([k, v]) => (
                     <option key={k} value={k}>
-                      {v}
+                      {txb(v)}
                     </option>
                   ))}
                 </select>
               </label>
               <label className={s.field}>
-                بداية العرض
+                {txb("x.familyProducts.offers.fieldStart")}
                 <input
                   type="datetime-local"
                   name="startsAt"
@@ -341,7 +362,7 @@ export function Offers({
               </label>
               <DurationPicker
                 key={editing?.id ?? "new"}
-                label="مدة صلاحية العرض"
+                label={txb("x.familyProducts.offers.durationLabel")}
                 name="endsAt"
                 start={start ? new Date(start).toISOString() : null}
                 value={editing ? editing.endsAt : null}
@@ -352,30 +373,34 @@ export function Offers({
                   type="checkbox"
                   defaultChecked={editing?.enabled ?? false}
                 />
-                تفعيل العرض
+                {txb("x.familyProducts.offers.enable")}
               </label>
               <button className={s.button} disabled={busy}>
                 {busy
                   ? editing
-                    ? "جارٍ الحفظ…"
-                    : "جارٍ الإضافة…"
+                    ? txb("x.familyProducts.common.saving")
+                    : txb("x.familyProducts.common.adding")
                   : editing
-                    ? "حفظ التعديلات"
-                    : "إضافة العرض"}
+                    ? txb("x.familyProducts.common.saveChanges")
+                    : txb("x.familyProducts.offers.submitNew")}
               </button>
               <button
                 className={s.button}
                 type="button"
                 onClick={() => setEditing(undefined)}
               >
-                إلغاء
+                {txb("x.familyProducts.common.cancel")}
               </button>
             </form>
           )}
         </>
       )}
-      {!loaded && !error && <p role="status">جارٍ تحميل العروض…</p>}
-      {loaded && offers.length === 0 && <p>لا توجد عروض متاحة حاليًا.</p>}
+      {!loaded && !error && (
+        <p role="status">{tx("x.familyProducts.offers.loading")}</p>
+      )}
+      {loaded && offers.length === 0 && (
+        <p>{tx("x.familyProducts.offers.empty")}</p>
+      )}
       <div className={s.form}>
         {offers.map((o) => (
           <article
@@ -385,29 +410,47 @@ export function Offers({
           >
             <h2>{o.title}</h2>
             <p>
-              {o.producerName} · {meals[o.meal as keyof typeof meals]} ·{" "}
-              {audiences[o.audience as keyof typeof audiences]}
+              {o.producerName} · {known(meals[o.meal as keyof typeof meals])} ·{" "}
+              {known(audiences[o.audience as keyof typeof audiences])}
             </p>
             <p style={{ whiteSpace: "pre-wrap" }}>{o.description}</p>
-            <p style={{ whiteSpace: "pre-wrap" }}>الشروط: {o.terms}</p>
+            <p style={{ whiteSpace: "pre-wrap" }}>
+              {tx("x.familyProducts.offers.termsLine", { terms: o.terms })}
+            </p>
             <p>
               {o.price === null
-                ? "السعر بالاتفاق مع الأسرة المنتجة"
-                : `${o.price} ريال`}
+                ? tx("x.familyProducts.offers.priceByAgreement")
+                : tx("x.familyProducts.offers.priceLine", { price: o.price })}
             </p>
             <p>
               {o.endsAt
-                ? `من ${new Date(o.startsAt).toLocaleString("ar-SA-u-nu-latn")} إلى ${new Date(o.endsAt).toLocaleString("ar-SA-u-nu-latn")}`
-                : `من ${new Date(o.startsAt).toLocaleString("ar-SA-u-nu-latn")} · دائم`}
+                ? tx("x.familyProducts.offers.periodRange", {
+                    start: new Date(o.startsAt).toLocaleString(
+                      "ar-SA-u-nu-latn",
+                    ),
+                    end: new Date(o.endsAt).toLocaleString("ar-SA-u-nu-latn"),
+                  })
+                : tx("x.familyProducts.offers.periodPermanent", {
+                    start: new Date(o.startsAt).toLocaleString(
+                      "ar-SA-u-nu-latn",
+                    ),
+                  })}
             </p>
             {manage ? (
               <>
                 <p className="offer-state" data-state={o.state}>
-                  {o.state ? STATES[o.state] : o.enabled ? "مفعّل" : "معطّل"}
+                  {o.state
+                    ? known(STATES[o.state])
+                    : o.enabled
+                      ? txb("x.familyProducts.offers.stateEnabled")
+                      : txb("x.familyProducts.offers.stateDisabled")}
                 </p>
                 <p className="offer-stats" data-testid="offer-stats">
-                  الإحصائيات: ظهر <strong>{o.views ?? 0}</strong> مرة ·{" "}
-                  <strong>{o.orders ?? 0}</strong> طلب بالعرض
+                  {tx("x.familyProducts.offers.statsPrefix")}{" "}
+                  <strong>{o.views ?? 0}</strong>{" "}
+                  {tx("x.familyProducts.offers.statsMid")}{" "}
+                  <strong>{o.orders ?? 0}</strong>{" "}
+                  {tx("x.familyProducts.offers.statsSuffix")}
                 </p>
                 <button
                   className={s.button}
@@ -417,14 +460,16 @@ export function Offers({
                     setEditing(o);
                   }}
                 >
-                  تعديل
+                  {txb("x.familyProducts.common.edit")}
                 </button>{" "}
                 <button
                   className={s.button}
                   disabled={busy}
                   onClick={() => toggle(o)}
                 >
-                  {o.enabled ? "تعطيل العرض" : "تفعيل العرض"}
+                  {o.enabled
+                    ? txb("x.familyProducts.offers.disable")
+                    : txb("x.familyProducts.offers.enable")}
                 </button>
               </>
             ) : (
@@ -436,8 +481,8 @@ export function Offers({
                 }
               >
                 {o.productId
-                  ? "طلب المنتج بالعرض"
-                  : "التواصل مع الأسرة المنتجة"}
+                  ? txb("x.familyProducts.offers.orderWithOffer")
+                  : txb("x.familyProducts.offers.contactFamily")}
               </Link>
             )}
           </article>

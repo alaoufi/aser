@@ -1,6 +1,7 @@
 import { siteDateTime } from "@/lib/site-dates";
 import { cache } from "react";
 import { T } from "@/components/site-texts";
+import { textOf } from "@/app/text-of";
 import { productStatusLabels } from "@/lib/site-texts";
 import { AdSlot } from "@/components/public/ad-slot";
 import { ReportButton } from "@/components/public/report-button";
@@ -68,6 +69,7 @@ export default async function ProductDetail({
     getSiteTexts(),
   ]);
   if (!p) notFound();
+  const txb = textOf(texts);
   const offer = (await searchParams).offer;
   // وسائل تواصل الأسرة المنتجة المنشورة في صفحتها العامة فقط، لعرضها بعد إرسال الطلب.
   const [family, share, coverage, familyProducts] = await Promise.all([
@@ -171,7 +173,10 @@ export default async function ProductDetail({
           )
             .replace("{name}", p.name)
             .replace("{family}", p.producerName)
-            .replace("{price}", p.price !== null ? ` — ${p.price} ر.س` : "")
+            .replace(
+              "{price}",
+              p.price !== null ? ` — ${p.price} ${txb("x.pages.sar")}` : "",
+            )
             .replace("{no}", String(p.productNo ?? ""))}
           image={image || null}
         />
@@ -383,7 +388,7 @@ export default async function ProductDetail({
                   {p.deliveryScope === "kingdom"
                     ? texts["delivery.kingdom"] || "شحن لجميع مناطق المملكة"
                     : !p.delivery
-                      ? "غير متاح"
+                      ? txb("x.pages.product.notAvailable")
                       : areaNames.length
                         ? (
                             texts["delivery.areas"] || "التوصيل إلى: {areas}"
@@ -396,7 +401,11 @@ export default async function ProductDetail({
                 <strong>
                   <T k="p.product.t7" />
                 </strong>
-                <span>{p.pickup ? "متاح من موقع الأسرة" : "غير متاح"}</span>
+                <span>
+                  {p.pickup
+                    ? txb("x.pages.product.pickupAvailable")
+                    : txb("x.pages.product.notAvailable")}
+                </span>
               </p>
               {p.deliveryScope === "kingdom" && (
                 <p>
@@ -405,8 +414,8 @@ export default async function ProductDetail({
                   </strong>
                   <span>
                     {p.shippingFee == null
-                      ? "رسوم الشحن بالاتفاق"
-                      : `${p.shippingFee} ر.س`}
+                      ? txb("x.pages.product.shippingByAgreement")
+                      : `${p.shippingFee} ${txb("x.pages.sar")}`}
                     {texts["delivery.shippingAdded"]
                       ? ` — ${texts["delivery.shippingAdded"]}`
                       : ""}
@@ -432,12 +441,12 @@ export default async function ProductDetail({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  تواصل عبر واتساب ↗
+                  <T k="x.pages.contact.whatsapp" />
                 </a>
               )}
               {familyPhone && (
                 <a href={`tel:+${familyPhone}`} className="button secondary">
-                  اتصل بالأسرة المنتجة
+                  <T k="x.pages.contact.call" />
                 </a>
               )}
             </div>
@@ -483,7 +492,14 @@ export default async function ProductDetail({
                             <T k="p.product.t13" />
                           </h3>
                           {p.storage && <p>{p.storage}</p>}
-                          {p.shelfLife && <p>الصلاحية: {p.shelfLife}</p>}
+                          {p.shelfLife && (
+                            <p>
+                              <T
+                                k="x.pages.product.shelfLife"
+                                vars={{ value: p.shelfLife }}
+                              />
+                            </p>
+                          )}
                         </div>
                       )}
                     </div>

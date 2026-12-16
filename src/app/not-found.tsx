@@ -1,15 +1,22 @@
 import Link from "next/link";
+import { T } from "@/components/site-texts";
 export default function NotFound() {
   return (
     <div className="state-page">
-      <p className="eyebrow">404 · الصفحة غير موجودة</p>
-      <h1>يبدو أن الحكاية ليست هنا.</h1>
-      <p>ربما تغير الرابط أو لم يعد المحتوى متاحًا للنشر.</p>
+      <p className="eyebrow">
+        <T k="x.pages.state.notFoundEyebrow" />
+      </p>
+      <h1>
+        <T k="x.pages.state.notFoundTitle" />
+      </h1>
+      <p>
+        <T k="x.pages.state.notFoundText" />
+      </p>
       <Link className="button" href="/browse">
-        طبخات اليوم ←
+        <T k="x.pages.state.notFoundBrowse" />
       </Link>
       <Link className="text-link" href="/">
-        العودة للرئيسية
+        <T k="x.pages.state.backHome" />
       </Link>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 import { type ReactNode, useEffect, useRef } from "react";
+import { useTx } from "@/components/site-texts";
 import { s } from "../shared";
 
 /** إيصال الطلب بعد إرساله: رقمه وملخصه والخطوة التالية. */
@@ -17,6 +18,7 @@ export function OrderReceipt({
   signedIn: boolean;
   producerSlug?: string;
 }) {
+  const { tx, txb } = useTx();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();
@@ -24,37 +26,37 @@ export function OrderReceipt({
   return (
     <div role="status" className={s.confirmation}>
       <h3 ref={heading} tabIndex={-1}>
-        <span aria-hidden="true">✓</span> تم إرسال طلبك للأسرة المنتجة
+        <span aria-hidden="true">✓</span> {tx("x.orders.receipt.title")}
       </h3>
       <p>
-        رقم الطلب: <bdi dir="ltr">{id.slice(0, 8)}</bdi>
+        {tx("x.orders.receipt.number")} <bdi dir="ltr">{id.slice(0, 8)}</bdi>
       </p>
-      <p>اذكر رقم الطلب عند التواصل مع الأسرة المنتجة.</p>
+      <p>{tx("x.orders.receipt.mention")}</p>
       {summary}
-      <h4>الخطوة التالية</h4>
-      <p>
-        ستراجع الأسرة المنتجة طلبك وتتواصل معك على جوالك لتأكيد التوفر والسعر
-        والاستلام. السداد والاتفاق خارج الموقع.
-      </p>
+      <h4>{tx("x.orders.receipt.nextTitle")}</h4>
+      <p>{tx("x.orders.receipt.nextBody")}</p>
       {contact && (
         <>
-          <p>للاستعجال أو الاستفسار تواصل مع الأسرة المنتجة مباشرة:</p>
+          <p>{tx("x.orders.receipt.contact")}</p>
           {contact}
         </>
       )}
       {signedIn ? (
         <p>
-          <a href="/orders">تابع حالة طلبك من «طلباتي» ←</a>
+          <a href="/orders">{txb("x.orders.receipt.track")}</a>
         </p>
       ) : (
         <p className={s.muted}>
-          طلب الضيف لا يظهر في سجل حساب. احتفظ برقم المرجع، أو{" "}
-          <a href="/login">أنشئ حسابًا</a> لمتابعة طلباتك القادمة.
+          {tx("x.orders.receipt.guestBefore")}{" "}
+          <a href="/login">{txb("x.orders.receipt.guestLink")}</a>{" "}
+          {tx("x.orders.receipt.guestAfter")}
         </p>
       )}
       {producerSlug && (
         <p>
-          <a href={`/producers/${producerSlug}`}>صفحة الأسرة المنتجة ←</a>
+          <a href={`/producers/${producerSlug}`}>
+            {txb("x.orders.receipt.familyPage")}
+          </a>
         </p>
       )}
     </div>

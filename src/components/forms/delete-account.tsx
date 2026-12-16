@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { api, useSession } from "./session";
+import { useTx } from "@/components/site-texts";
 import { stopPushOnLogout } from "@/components/public/push-setup";
 import {
   DELETE_CONFIRMATION as CONFIRM,
@@ -14,6 +15,7 @@ export function DeleteAccount({
   embedded = false,
 }: { embedded?: boolean } = {}) {
   const session = useSession();
+  const { txb } = useTx();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -21,16 +23,17 @@ export function DeleteAccount({
   if (done)
     return (
       <p role="status" className="notice">
-        حُذف حسابك نهائيًا. شكرًا لأنك كنت معنا.{" "}
-        <Link href="/">العودة للرئيسية</Link>
+        {txb("x.account.delete.done")}{" "}
+        <Link href="/">{txb("x.account.delete.doneHome")}</Link>
       </p>
     );
-  if (!session.ready) return <p role="status">جارٍ التحقق من الحساب…</p>;
+  if (!session.ready) return <p role="status">{txb("x.account.checking")}</p>;
   if (!session.user)
     return (
       <p className="notice">
-        لحذف حسابك <Link href="/login">سجّل الدخول</Link> أولًا برقم جوالك، ثم
-        ارجع لهذه الصفحة من «حسابي».
+        {txb("x.account.delete.loginBefore")}{" "}
+        <Link href="/login">{txb("x.account.delete.loginLink")}</Link>{" "}
+        {txb("x.account.delete.loginAfter")}
       </p>
     );
   return (
@@ -41,11 +44,7 @@ export function DeleteAccount({
         setBusy(true);
         setError("");
         // التأكيد الأخير قبل الحذف النهائي.
-        if (
-          !window.confirm(
-            "تأكيد أخير: سيُحذف حسابك وكل متعلقاته نهائيًا ولا يمكن استرجاعه. هل تريد المتابعة؟",
-          )
-        ) {
+        if (!window.confirm(txb("x.account.delete.lastConfirm"))) {
           setBusy(false);
           return;
         }
@@ -63,13 +62,13 @@ export function DeleteAccount({
         }
       }}
     >
-      {!embedded && <h2>تأكيد الحذف</h2>}
+      {!embedded && <h2>{txb("x.account.delete.confirmTitle")}</h2>}
       <p>
-        الحساب: <strong>{session.user.name}</strong> (
-        <bdi>{session.user.phone}</bdi>)
+        {txb("x.account.delete.accountLabel")}{" "}
+        <strong>{session.user.name}</strong> (<bdi>{session.user.phone}</bdi>)
       </p>
       <label htmlFor="delete-confirm">
-        اكتب «{CONFIRM}» للتأكيد (أو{" "}
+        {txb("x.account.delete.typeToConfirm", { word: CONFIRM })}{" "}
         <bdi dir="ltr">{DELETE_CONFIRMATION_LATIN}</bdi>)
       </label>
       <input
@@ -88,7 +87,9 @@ export function DeleteAccount({
         className="button danger"
         disabled={busy || !isDeleteConfirmation(text)}
       >
-        {busy ? "جارٍ الحذف…" : "حذف حسابي نهائيًا"}
+        {busy
+          ? txb("x.account.delete.deleting")
+          : txb("x.account.delete.submit")}
       </button>
     </form>
   );
@@ -99,40 +100,40 @@ export function DeleteAccount({
  * ثم تأكيد أخير — ثلاث رسائل تأكيد قبل الحذف النهائي.
  */
 export function DeleteAccountSection() {
+  const { tx, txb } = useTx();
   const [step, setStep] = useState<0 | 1 | 2>(0);
   return (
-    <section className="delete-account-section" aria-label="حذف الحساب">
+    <section
+      className="delete-account-section"
+      aria-label={txb("x.account.delete.sectionAria")}
+    >
       {step === 0 && (
         <button
           type="button"
           className="delete-account-open"
           onClick={() => setStep(1)}
         >
-          حذف حسابي
+          {txb("x.account.delete.open")}
         </button>
       )}
       {step === 1 && (
         <div
           className="delete-account"
           role="alertdialog"
-          aria-label="هل تريد حذف حسابك؟"
+          aria-label={txb("x.account.delete.askTitle")}
         >
-          <h2>هل تريد حذف حسابك؟</h2>
-          <p>
-            سيُحذف حسابك وكل متعلقاته نهائيًا: طلباتك، وتقييماتك، وللأسرة
-            المنتجة منتجاتها وعروضها وطلباتها وصورها ومستنداتها. تبقى المحادثات
-            فقط للرجوع إليها عند النزاع. لا يمكن التراجع بعد الحذف.
-          </p>
+          <h2>{txb("x.account.delete.askTitle")}</h2>
+          <p>{tx("x.account.delete.askBody")}</p>
           <div className="delete-account-actions">
             <button type="button" className="button" onClick={() => setStep(0)}>
-              تراجع، أبقِ حسابي
+              {txb("x.account.delete.keep")}
             </button>
             <button
               type="button"
               className="button danger"
               onClick={() => setStep(2)}
             >
-              نعم، أريد الحذف
+              {txb("x.account.delete.yes")}
             </button>
           </div>
         </div>
@@ -145,7 +146,7 @@ export function DeleteAccountSection() {
             className="delete-account-cancel"
             onClick={() => setStep(0)}
           >
-            إلغاء
+            {txb("x.account.delete.cancel")}
           </button>
         </>
       )}

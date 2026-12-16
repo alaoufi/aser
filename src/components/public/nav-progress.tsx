@@ -1,6 +1,7 @@
 "use client";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { useTx } from "@/components/site-texts";
 
 /**
  * شريط تقدم أعلى الصفحة يظهر فور الضغط على رابط داخلي ويختفي حين تتغير الصفحة (مراجعة السرعة 2026-11-24).
@@ -11,6 +12,7 @@ function Bar() {
   const path = usePathname();
   const query = useSearchParams()?.toString() ?? "";
   const [busy, setBusy] = useState(false);
+  const { txb } = useTx();
   // تغيّرت الصفحة: انتهى التنقل.
   // biome-ignore lint/correctness/useExhaustiveDependencies: الإخفاء عند تغيّر المسار أو الاستعلام
   useEffect(() => setBusy(false), [path, query]);
@@ -40,7 +42,11 @@ function Bar() {
     return () => window.clearTimeout(t);
   }, [busy]);
   return busy ? (
-    <div className="nav-progress" role="status" aria-label="جارٍ فتح الصفحة" />
+    <div
+      className="nav-progress"
+      role="status"
+      aria-label={txb("x.widgets.navProgress.aria")}
+    />
   ) : null;
 }
 

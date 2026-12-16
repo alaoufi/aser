@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, Message, s } from "./shared";
+import { useTx } from "@/components/site-texts";
 
 type State = {
   showPhone: boolean;
@@ -11,6 +12,7 @@ type State = {
 
 /** ظهور بيانات التواصل للعملاء: الجوال وواتساب، كلٌّ على حدة. المحادثة داخل الموقع تبقى متاحة. */
 export function ContactVisibilityCard() {
+  const { tx, txb } = useTx();
   const [state, setState] = useState<State | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -36,7 +38,7 @@ export function ContactVisibilityCard() {
           body: JSON.stringify(next),
         }),
       );
-      setSuccess("تم الحفظ ✓");
+      setSuccess(txb("x.familyProfile.contact.saved"));
     } catch (e) {
       setState(before);
       setError((e as Error).message);
@@ -48,18 +50,17 @@ export function ContactVisibilityCard() {
   return (
     <section
       className={s.card}
-      aria-label="ظهور بيانات التواصل للعملاء"
+      aria-label={txb("x.familyProfile.contact.title")}
       style={{ minWidth: 0, overflowWrap: "anywhere" }}
     >
-      <h2>ظهور بيانات التواصل للعملاء</h2>
-      <p className={s.muted}>
-        اختر ما يظهر للعملاء في صفحة أسرتك وصفحات منتجاتك. القرار لك، ويُحفظ
-        فورًا دون موافقة الإدارة. المحادثة داخل الموقع متاحة دائمًا.
-      </p>
+      <h2>{txb("x.familyProfile.contact.title")}</h2>
+      <p className={s.muted}>{tx("x.familyProfile.contact.hint")}</p>
       <Message error={error} success={success} />
       {state && (
         <fieldset aria-busy={busy}>
-          <legend className="sr-only">بيانات التواصل الظاهرة</legend>
+          <legend className="sr-only">
+            {txb("x.familyProfile.contact.legend")}
+          </legend>
           <div className={s.checks}>
             <label>
               <input
@@ -72,7 +73,8 @@ export function ContactVisibilityCard() {
                   })
                 }
               />
-              واتساب <bdi dir="ltr">{state.whatsapp || state.phone}</bdi>
+              {txb("x.familyProfile.contact.whatsapp")}{" "}
+              <bdi dir="ltr">{state.whatsapp || state.phone}</bdi>
             </label>
             <label>
               <input
@@ -85,14 +87,12 @@ export function ContactVisibilityCard() {
                   })
                 }
               />
-              جوال (اتصال) <bdi dir="ltr">{state.phone}</bdi>
+              {txb("x.familyProfile.contact.phone")}{" "}
+              <bdi dir="ltr">{state.phone}</bdi>
             </label>
           </div>
           {!state.whatsapp && (
-            <small>
-              واتساب على رقم جوالك. لرقم آخر أضفه في «تفاصيل إضافية» ببيانات
-              الأسرة.
-            </small>
+            <small>{tx("x.familyProfile.contact.whatsappNote")}</small>
           )}
         </fieldset>
       )}

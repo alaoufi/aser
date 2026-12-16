@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { enterNext } from "./enter-next";
 import { FolderTabs } from "./folder-tabs";
-import { useTx } from "@/components/site-texts";
+import { T, useTx } from "@/components/site-texts";
 import {
   AccountShell,
   Guard,
@@ -58,7 +58,9 @@ export function CustomerRequests({
         (family ? (
           <FamilyRequests cities={cities} categories={categories} />
         ) : session.user.role === "courier" ? (
-          <p className={s.notice}>طلبات العملاء للأسر المنتجة والعملاء.</p>
+          <p className={s.notice}>
+            <T k="x.courier.requests.courierNotice" />
+          </p>
         ) : (
           <CustomerSide cities={cities} categories={categories} />
         ))}
@@ -116,6 +118,7 @@ function FamilyRequests({
 }
 
 function RequestCard({ r, children }: { r: Req; children?: React.ReactNode }) {
+  const { txb } = useTx();
   return (
     <li className={`${s.card} request-card`}>
       <p className="request-body">{r.body}</p>
@@ -123,22 +126,31 @@ function RequestCard({ r, children }: { r: Req; children?: React.ReactNode }) {
         {[
           r.categoryName,
           r.cityName,
-          r.people ? `${r.people} أشخاص` : null,
-          r.neededOn ? `يوم ${when(r.neededOn)}` : null,
-          `نُشر ${when(r.createdAt)}`,
+          r.people
+            ? txb("x.courier.requests.card.people", { count: r.people })
+            : null,
+          r.neededOn
+            ? txb("x.courier.requests.card.neededOn", {
+                date: when(r.neededOn),
+              })
+            : null,
+          txb("x.courier.requests.card.published", { date: when(r.createdAt) }),
         ]
           .filter(Boolean)
           .join(" · ")}
       </p>
       <p className="request-who">
-        {r.name ?? "عميل"}
+        {r.name ?? txb("x.courier.requests.card.anonymous")}
         {r.status === "closed" && (
-          <span className="request-closed"> · مغلق</span>
+          <span className="request-closed">
+            {" "}
+            · {txb("x.courier.requests.card.closed")}
+          </span>
         )}
         {r.status === "expired" && (
           <span className="request-closed">
             {" "}
-            · انتهت مدته، ولم يعد ظاهرًا للأسر
+            · {txb("x.courier.requests.card.expired")}
           </span>
         )}
       </p>
@@ -154,6 +166,7 @@ function CustomerSide({
   cities: (Option & { regionName: string })[];
   categories: Option[];
 }) {
+  const { txb } = useTx();
   const [list, setList] = useState<Req[] | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -180,7 +193,7 @@ function CustomerSide({
     try {
       await api("/api/requests", {
         method: "POST",
-        saved: "تم نشر طلبك",
+        saved: txb("x.courier.requests.ask.toastPublished"),
         body: JSON.stringify({
           body: f.get("body"),
           categoryId: f.get("categoryId") || null,
@@ -195,7 +208,7 @@ function CustomerSide({
       });
       form.reset();
       setShowWa(false);
-      setSuccess("✓ نُشر طلبك، وتراه الأسر المنتجة وتراسلك عليه.");
+      setSuccess(txb("x.courier.requests.ask.published"));
       await load();
     } catch (e) {
       setError((e as Error).message);
@@ -205,10 +218,11 @@ function CustomerSide({
   }
   return (
     <section aria-labelledby="requests-title">
-      <h1 id="requests-title">اطلب من الأسر</h1>
+      <h1 id="requests-title">
+        <T k="x.courier.requests.ask.title" />
+      </h1>
       <p className={s.muted}>
-        اكتب ما تريد، فتراه الأسر المنتجة وتراسلك عليه من الموقع. اسمك وجوالك
-        وواتسابك لا تظهر إلا إذا اخترت ذلك.
+        <T k="x.courier.requests.ask.intro" />
       </p>
       <Message error={error} success={success} />
       <form
@@ -217,22 +231,22 @@ function CustomerSide({
         onKeyDown={enterNext}
       >
         <label className={s.field}>
-          <span>وش تطلب؟</span>
+          <span>{txb("x.courier.requests.ask.body")}</span>
           <textarea
             id="request-body"
             name="body"
             required
             minLength={3}
             maxLength={500}
-            placeholder="مثل: جريش لعشرة أشخاص يوم الخميس"
+            placeholder={txb("x.courier.requests.ask.bodyHint")}
           />
         </label>
         <div className="request-row">
           <label className={s.field}>
-            <span>المدينة</span>
+            <span>{txb("x.courier.requests.ask.city")}</span>
             <select name="cityId" required defaultValue="">
               <option value="" disabled>
-                اختر المدينة
+                {txb("x.courier.requests.ask.chooseCity")}
               </option>
               {cities.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -242,9 +256,11 @@ function CustomerSide({
             </select>
           </label>
           <label className={s.field}>
-            <span>القسم (اختياري)</span>
+            <span>{txb("x.courier.requests.ask.category")}</span>
             <select name="categoryId" defaultValue="">
-              <option value="">بلا قسم</option>
+              <option value="">
+                {txb("x.courier.requests.ask.noCategory")}
+              </option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -254,7 +270,7 @@ function CustomerSide({
           </label>
           {/* خانة «اليوم» أُلغيت (طلب المالك 2026-11-24: لا تواريخ، حقول أقل): يُكتب اليوم في نص الطلب. */}
           <label className={s.field}>
-            <span>عدد الأشخاص (اختياري)</span>
+            <span>{txb("x.courier.requests.ask.people")}</span>
             <input
               name="people"
               type="number"
@@ -265,12 +281,14 @@ function CustomerSide({
           </label>
         </div>
         <fieldset className="request-consent">
-          <legend>ما يظهر للأسر (اختياري)</legend>
+          <legend>{txb("x.courier.requests.ask.consent")}</legend>
           <label>
-            <input type="checkbox" name="showName" /> اسمي
+            <input type="checkbox" name="showName" />{" "}
+            {txb("x.courier.requests.ask.showName")}
           </label>
           <label>
-            <input type="checkbox" name="showPhone" /> جوالي
+            <input type="checkbox" name="showPhone" />{" "}
+            {txb("x.courier.requests.ask.showPhone")}
           </label>
           <label>
             <input
@@ -278,11 +296,11 @@ function CustomerSide({
               name="showWhatsapp"
               onChange={(e) => setShowWa(e.target.checked)}
             />{" "}
-            واتساب
+            {txb("x.courier.whatsapp")}
           </label>
           {showWa && (
             <label className={s.field}>
-              <span>رقم واتساب</span>
+              <span>{txb("x.courier.requests.ask.whatsappNumber")}</span>
               <input
                 name="whatsapp"
                 inputMode="tel"
@@ -294,20 +312,28 @@ function CustomerSide({
             </label>
           )}
           <small className={s.muted}>
-            بلا اختيار: يظهر «عميل» فقط، وتراسلك الأسر من الموقع.
+            <T k="x.courier.requests.ask.consentNote" />
           </small>
         </fieldset>
         <div className={s.actions}>
           <button type="submit" className={s.button} disabled={busy}>
-            {busy ? "جارٍ النشر…" : "انشر طلبي"}
+            {busy
+              ? txb("x.courier.requests.ask.publishing")
+              : txb("x.courier.requests.ask.publish")}
           </button>
         </div>
       </form>
-      <h2>طلباتي المنشورة</h2>
+      <h2>
+        <T k="x.courier.requests.ask.mineTitle" />
+      </h2>
       {!list ? (
-        <p role="status">جارٍ التحميل…</p>
+        <p role="status">
+          <T k="x.courier.loading" />
+        </p>
       ) : !list.length ? (
-        <p className={s.muted}>لا طلبات بعد.</p>
+        <p className={s.muted}>
+          <T k="x.courier.requests.ask.empty" />
+        </p>
       ) : (
         <ul className="request-list">
           {list.map((r) => (
@@ -317,12 +343,16 @@ function CustomerSide({
                   type="button"
                   className={s.buttonSecondary}
                   onClick={async () => {
-                    if (!window.confirm("إغلاق الطلب؟ لن تراه الأسر بعدها."))
+                    if (
+                      !window.confirm(
+                        txb("x.courier.requests.ask.closeConfirm"),
+                      )
+                    )
                       return;
                     try {
                       await api(`/api/requests/${r.id}`, {
                         method: "DELETE",
-                        saved: "تم إغلاق الطلب",
+                        saved: txb("x.courier.requests.ask.toastClosed"),
                       });
                       await load();
                     } catch (e) {
@@ -330,7 +360,7 @@ function CustomerSide({
                     }
                   }}
                 >
-                  أغلق الطلب
+                  {txb("x.courier.requests.ask.close")}
                 </button>
               )}
             </RequestCard>
@@ -342,6 +372,7 @@ function CustomerSide({
 }
 
 function FamilyBoard() {
+  const { txb } = useTx();
   const router = useRouter();
   const [mine, setMine] = useState<string[]>([]);
   const [list, setList] = useState<Req[] | null>(null);
@@ -363,19 +394,24 @@ function FamilyBoard() {
     setMine((m) => (m.includes(k) ? m.filter((x) => x !== k) : [...m, k]));
   return (
     <section aria-labelledby="requests-title">
-      <h1 id="requests-title">طلبات العملاء</h1>
+      <h1 id="requests-title">
+        <T k="x.courier.requests.board.title" />
+      </h1>
       <p className={s.muted}>
-        ما ينشره العملاء ويبحثون له عن أسرة. راسل صاحب الطلب واتفق معه.
+        <T k="x.courier.requests.board.intro" />
       </p>
-      <nav className="mine-bar" aria-label="اعرض لي">
+      <nav
+        className="mine-bar"
+        aria-label={txb("x.courier.requests.board.showMe")}
+      >
         <div className="mine-panel">
           <span className="mine-title" aria-hidden="true">
-            اعرض لي
+            {txb("x.courier.requests.board.showMe")}
           </span>
           <div className="mine-segments">
             {[
-              ["similar", "مشابه لمنتجاتي"],
-              ["area", "منطقتي"],
+              ["similar", txb("x.courier.requests.board.similar")],
+              ["area", txb("x.courier.requests.board.area")],
             ].map(([k, label]) => (
               <button
                 key={k}
@@ -401,10 +437,16 @@ function FamilyBoard() {
       </nav>
       <Message error={error} />
       {!list ? (
-        <p role="status">جارٍ التحميل…</p>
+        <p role="status">
+          <T k="x.courier.loading" />
+        </p>
       ) : !list.length ? (
         <p className={s.notice}>
-          لا طلبات مفتوحة الآن{mine.length ? " بهذه الخيارات" : ""}.
+          {mine.length ? (
+            <T k="x.courier.requests.board.emptyFiltered" />
+          ) : (
+            <T k="x.courier.requests.board.empty" />
+          )}
         </p>
       ) : (
         <ul className="request-list">
@@ -429,14 +471,14 @@ function FamilyBoard() {
                     }
                   }}
                 >
-                  راسل صاحب الطلب
+                  {txb("x.courier.requests.board.message")}
                 </button>
                 {r.phone && (
                   <a
                     className={s.buttonSecondary}
                     href={telHref(r.phone) ?? undefined}
                   >
-                    اتصال
+                    {txb("x.courier.call")}
                   </a>
                 )}
                 {r.whatsapp && whatsappHref(r.whatsapp) && (
@@ -446,7 +488,7 @@ function FamilyBoard() {
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    واتساب
+                    {txb("x.courier.whatsapp")}
                   </a>
                 )}
               </div>

@@ -1,6 +1,6 @@
 "use client";
 import { chime } from "@/lib/chime";
-import { T } from "@/components/site-texts";
+import { T, useTx } from "@/components/site-texts";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -40,12 +40,17 @@ export function useUnread() {
 export function MessagesLink({ className }: { className?: string }) {
   const { user } = useSession();
   const count = useUnread();
+  const { txb } = useTx();
   if (!user) return null;
   return (
     <Link
       href="/messages"
       className={`messages-link${count ? " has-unread" : ""}${className ? ` ${className}` : ""}`}
-      aria-label={count ? `المحادثات، ${count} رسالة جديدة` : "المحادثات"}
+      aria-label={
+        count
+          ? txb("x.widgets.common.chatsUnreadAria", { count })
+          : txb("c.msgAlert.t1")
+      }
     >
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
         <path
@@ -89,6 +94,7 @@ function markSeen(value: string) {
 /** تنبيه قوي «لديك رسالة جديدة» لكل حساب مسجّل، بصوت واهتزاز، لحظيًا، والتحديث كل دقيقة احتياط. */
 export function MessageAlert() {
   const { user } = useSession();
+  const { txb } = useTx();
   const pathname = usePathname();
   const [data, setData] = useState<Unread | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -221,7 +227,9 @@ export function MessageAlert() {
             className="button"
             onClick={later}
           >
-            {list.length > 1 ? "فتح المحادثات" : "فتح المحادثة والرد"}
+            {list.length > 1
+              ? txb("x.widgets.msgAlert.openAll")
+              : txb("x.widgets.msgAlert.openOne")}
           </Link>
         )}
         <button type="button" className="button light" onClick={later}>

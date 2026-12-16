@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, s } from "./shared";
+import { useTx } from "@/components/site-texts";
 
 type Data = {
   certificate: { id: string; issuedAt: string } | null;
@@ -11,6 +12,7 @@ type Data = {
 
 /** بطاقة شهادة «أسرة مميزة» في «لوحتي»: الشهادة إن صدرت، وإلا التقدّم نحوها. */
 export function CertificateCard() {
+  const { tx, txb } = useTx();
   const [data, setData] = useState<Data | null>(null);
   useEffect(() => {
     api<Data>("/api/producer/certificate")
@@ -25,30 +27,37 @@ export function CertificateCard() {
       aria-labelledby="certificate-card-title"
     >
       <h2 id="certificate-card-title">
-        <span aria-hidden="true">★</span> شهادة «أسرة مميزة»
+        <span aria-hidden="true">★</span>{" "}
+        {txb("x.familyProfile.certificate.title")}
       </h2>
       {certificate ? (
         <>
-          <p>مبروك! حصلت أسرتك على شهادة الشكر والتقدير.</p>
+          <p>{tx("x.familyProfile.certificate.congrats")}</p>
           <Link className={s.button} href={`/certificates/${certificate.id}`}>
-            عرض الشهادة وتحميلها
+            {txb("x.familyProfile.certificate.view")}
           </Link>
         </>
       ) : (
         <>
           <p className={s.muted}>{data.how}</p>
           <p>
-            تقييمات أسرتك:{" "}
+            {tx("x.familyProfile.certificate.ratings")}{" "}
             <strong>
-              {Math.min(progress.total, progress.needed)} من {progress.needed}
+              {txb("x.familyProfile.certificate.progress", {
+                count: Math.min(progress.total, progress.needed),
+                needed: progress.needed,
+              })}
             </strong>
             {progress.total > 0 &&
-              (progress.allFive ? " · كلها 5 نجوم" : " · ليست كلها 5 نجوم بعد")}
+              " " +
+                (progress.allFive
+                  ? tx("x.familyProfile.certificate.allFive")
+                  : tx("x.familyProfile.certificate.notAllFive"))}
           </p>
           <progress
             max={progress.needed}
             value={Math.min(progress.total, progress.needed)}
-            aria-label="التقدّم نحو الشهادة"
+            aria-label={txb("x.familyProfile.certificate.progressLabel")}
           />
         </>
       )}

@@ -2,13 +2,15 @@ import Link from "next/link";
 import type { MemberScope, MineKey } from "@/server/member-scope";
 import type { MineChoices } from "@/server/page-member";
 import { MinePrompt } from "./mine-prompt";
+import { siteTextDefaults } from "@/lib/site-texts";
+import { getSiteTexts } from "@/server/settings";
 
 /**
  * مفاتيح العضو أعلى الصفحة: «مشابه لمنتجاتي/لطلباتي» و«منطقتي» و«حسب تغطيتي».
  * كل خيار مربع اختيار مستقل؛ بلا أي اختيار يُعرض الكل (لا زر «الكل»، بطلب المالك).
  * كل مفتاح رابط يفعّله أو يوقفه، وبقية معاملات الصفحة تبقى كما هي.
  */
-export function MineBar({
+export async function MineBar({
   scope,
   path,
   query = {},
@@ -21,6 +23,7 @@ export function MineBar({
   inline?: boolean;
 }) {
   if (!scope.kind || !scope.options.length) return null;
+  const texts = await getSiteTexts();
   const href = (keys: MineKey[]) => {
     const params = new URLSearchParams(
       Object.entries(query).filter(
@@ -36,7 +39,13 @@ export function MineBar({
       ? scope.active.filter((k) => k !== key)
       : [...scope.active, key];
   return (
-    <nav className={inline ? "mine-bar" : "mine-bar wrap"} aria-label="اعرض لي">
+    <nav
+      className={inline ? "mine-bar" : "mine-bar wrap"}
+      aria-label={
+        texts["x.widgets.mineBar.aria"] ||
+        siteTextDefaults["x.widgets.mineBar.aria"]
+      }
+    >
       <div className="mine-panel">
         <span className="mine-title" aria-hidden="true">
           {scope.words.title}

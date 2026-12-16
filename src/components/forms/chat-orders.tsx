@@ -78,7 +78,7 @@ export function ChatOrders({
   conversationId: string;
   refreshKey?: string;
 }) {
-  const { tx } = useSiteTexts();
+  const { tx, txb } = useSiteTexts();
   const [data, setData] = useState<Data | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -394,7 +394,9 @@ export function ChatOrders({
               {data.products.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
-                  {p.price !== null ? ` — ${p.price} ر.س / ${p.unit}` : ""}
+                  {p.price !== null
+                    ? ` — ${txb("x.account.chatOrders.optionPrice", { price: p.price, unit: p.unit })}`
+                    : ""}
                 </option>
               ))}
             </select>

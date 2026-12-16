@@ -16,6 +16,7 @@ import {
   weights,
 } from "@/lib/brand";
 import { api, Message, s } from "./shared";
+import { useTx } from "@/components/site-texts";
 
 type Brand = {
   producerId: string;
@@ -41,6 +42,7 @@ const familyOf = (palette: string) =>
  * لا تتطابق هويتان (نفس اللون ونفس الزخرفة) في نفس المدينة. المميز مقفل للهوية الاحترافية.
  */
 export function BrandCard({ name }: { name: string }) {
+  const { tx, txb } = useTx();
   const [brand, setBrand] = useState<Brand | null>(null),
     [draft, setDraft] = useState<Choice | null>(null),
     [hue, setHue] = useState(0),
@@ -124,7 +126,7 @@ export function BrandCard({ name }: { name: string }) {
       });
       setBrand(b);
       setDraft(b);
-      setSuccess("تم حفظ هويتك ✓ وصارت بطاقتك وبطاقات منتجاتك بها.");
+      setSuccess(txb("x.familyProfile.brand.saved"));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -140,13 +142,14 @@ export function BrandCard({ name }: { name: string }) {
     brandPalettes.find((p) => p.id === draft?.palette)?.accent ?? "#4f5d36";
   const tones = free.filter((p) => familyOf(p.id) === hue);
   return (
-    <section className={s.card} aria-label="الألوان والزخرفة">
-      <h2>الألوان والزخرفة</h2>
+    <section className={s.card} aria-label={txb("x.familyProfile.brand.title")}>
+      <h2>{txb("x.familyProfile.brand.title")}</h2>
       <p className={s.muted}>
-        مكتبة الهويات: {fmt(identityCount.palettes)} لونًا وتدرجًا، و
-        {fmt(identityCount.patterns)} زخرفة، فتكون {fmt(identityCount.family)}{" "}
-        هوية للأسر. تظهر هويتك في بطاقتك وصفحتك، وتأخذها منتجاتك داخل برواز
-        قسمها. ولتتميز، لا تتكرر نفس الزخرفة بنفس اللون لأسرتين في مدينة واحدة.
+        {tx("x.familyProfile.brand.intro", {
+          palettes: fmt(identityCount.palettes),
+          patterns: fmt(identityCount.patterns),
+          family: fmt(identityCount.family),
+        })}
       </p>
       <Message error={error} success={success} />
       {draft && brand && parts && preview && productPreview && (
@@ -155,7 +158,7 @@ export function BrandCard({ name }: { name: string }) {
             <div
               className={`${s.brandPreview} ${preview.className}`}
               style={preview.style}
-              aria-label="معاينة بطاقة الأسرة"
+              aria-label={txb("x.familyProfile.brand.previewFamily")}
               role="img"
             >
               <span className={s.brandPreviewMark} aria-hidden="true">
@@ -166,20 +169,20 @@ export function BrandCard({ name }: { name: string }) {
             <div
               className={`${s.brandPreview} ${s.brandPreviewProduct} ${productPreview.className}`}
               style={productPreview.style}
-              aria-label="معاينة بطاقة منتج"
+              aria-label={txb("x.familyProfile.brand.previewProduct")}
               role="img"
             >
-              <strong>طبق من أطباقك</strong>
-              <small>داخل برواز قسمه</small>
+              <strong>{tx("x.familyProfile.brand.previewDish")}</strong>
+              <small>{tx("x.familyProfile.brand.previewFrame")}</small>
             </div>
           </div>
 
           <fieldset className={s.brandChoices} disabled={busy}>
-            <legend>اللون</legend>
+            <legend>{txb("x.familyProfile.brand.colorLegend")}</legend>
             <div
               className={s.hueRow}
               role="radiogroup"
-              aria-label="درجات اللون"
+              aria-label={txb("x.familyProfile.brand.hues")}
             >
               {hueFamilies.map((f, i) => (
                 <button
@@ -215,7 +218,7 @@ export function BrandCard({ name }: { name: string }) {
             ))}
           </fieldset>
           <fieldset className={s.brandChoices} disabled={busy}>
-            <legend>ألوان متدرجة (المكتبة المميزة)</legend>
+            <legend>{txb("x.familyProfile.brand.premiumLegend")}</legend>
             {premiumPalettes.map((p) => (
               <label
                 key={p.id}
@@ -239,7 +242,7 @@ export function BrandCard({ name }: { name: string }) {
           </fieldset>
 
           <fieldset className={s.brandChoices} disabled={busy}>
-            <legend>الزخرفة (شكل الخلفية)</legend>
+            <legend>{txb("x.familyProfile.brand.motifLegend")}</legend>
             <label className={s.patternSwatch}>
               <input
                 type="radio"
@@ -248,7 +251,7 @@ export function BrandCard({ name }: { name: string }) {
                 onChange={() => setPattern({ motif: "plain" })}
               />
               <span className={s.patternTile} aria-hidden="true" />
-              سادة
+              {txb("x.familyProfile.brand.plain")}
             </label>
             {motifs.map((m) => {
               const taken = isTaken(draft.palette, m.id);
@@ -275,7 +278,9 @@ export function BrandCard({ name }: { name: string }) {
                   {m.name}
                   {m.premium && <Premium />}
                   {taken && (
-                    <span className={s.takenTag}>مستخدمة في مدينتك</span>
+                    <span className={s.takenTag}>
+                      {txb("x.familyProfile.brand.taken")}
+                    </span>
                   )}
                 </label>
               );
@@ -284,21 +289,21 @@ export function BrandCard({ name }: { name: string }) {
           {parts.motif !== "plain" && (
             <div className={s.brandOptions}>
               <Options
-                legend="الترتيب"
+                legend={txb("x.familyProfile.brand.arrangement")}
                 name="arr"
                 items={arrangements}
                 value={parts.arr}
                 onChange={(arr) => setPattern({ arr })}
               />
               <Options
-                legend="سماكة الخط"
+                legend={txb("x.familyProfile.brand.weight")}
                 name="weight"
                 items={weights}
                 value={parts.weight}
                 onChange={(weight) => setPattern({ weight })}
               />
               <Options
-                legend="الاتجاه"
+                legend={txb("x.familyProfile.brand.rotation")}
                 name="rot"
                 items={rotations}
                 value={parts.rot}
@@ -308,7 +313,7 @@ export function BrandCard({ name }: { name: string }) {
           )}
 
           <fieldset className={s.brandChoices} disabled={busy}>
-            <legend>التأثير</legend>
+            <legend>{txb("x.familyProfile.brand.effectLegend")}</legend>
             {brandEffects.map((p) => (
               <label key={p.id} className={s.optionChip}>
                 <input
@@ -324,7 +329,7 @@ export function BrandCard({ name }: { name: string }) {
             ))}
           </fieldset>
           <Options
-            legend="حجم الزخرفة"
+            legend={txb("x.familyProfile.brand.scale")}
             name="scale"
             items={brandScales.map((x) => ({ id: String(x.id), name: x.name }))}
             value={String(draft.scale)}
@@ -338,21 +343,20 @@ export function BrandCard({ name }: { name: string }) {
               disabled={busy}
               onClick={save}
             >
-              {busy ? "جارٍ الحفظ…" : "حفظ الهوية"}
+              {busy
+                ? txb("x.familyProfile.common.saving")
+                : txb("x.familyProfile.brand.save")}
             </button>
             <button
               type="button"
               className={s.buttonSecondary}
               onClick={surprise}
             >
-              اقترح لي هوية
+              {txb("x.familyProfile.brand.surprise")}
             </button>
           </div>
           {!pro && (
-            <p className={s.muted}>
-              🔒 «مميزة»: من المكتبة المميزة للهوية الاحترافية، وتتاح قريبًا
-              مدفوعة.
-            </p>
+            <p className={s.muted}>{tx("x.familyProfile.brand.premiumNote")}</p>
           )}
         </>
       )}
@@ -390,5 +394,10 @@ function Options({
   );
 }
 function Premium() {
-  return <span className={s.premiumTag}>🔒 مميزة</span>;
+  const { txb } = useTx();
+  return (
+    <span className={s.premiumTag}>
+      {txb("x.familyProfile.brand.premiumTag")}
+    </span>
+  );
 }

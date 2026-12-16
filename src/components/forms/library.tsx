@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import type { Category } from "@/lib/types";
 import { categoryLabel } from "@/lib/category-label";
+import { useTx } from "@/components/site-texts";
 import { AccountShell, Guard, Message, api, s, useSession } from "./shared";
 
 export type LibraryPhoto = {
@@ -34,6 +35,7 @@ function useFamilyCategories() {
 /** مكتبة صور الأسرة: ترفع صورة الطبق باسمه ووصفه وقسمه، وتختارها لاحقًا للمنتج. */
 export function PhotoLibrary() {
   const session = useSession();
+  const { tx, txb } = useTx();
   const { all, mine } = useFamilyCategories();
   const [photos, setPhotos] = useState<LibraryPhoto[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -74,16 +76,16 @@ export function PhotoLibrary() {
           api("/api/producer/library", {
             method: "POST",
             body,
-            saved: "تمت إضافة الصورة إلى مكتبتك",
+            saved: txb("x.familyProducts.library.toastAdded"),
           }),
-        "تمت إضافة الصورة إلى مكتبتك.",
+        txb("x.familyProducts.library.added"),
       )
     )
       form.reset();
   }
   const categoryOptions = (id: string, selected?: string | null) => (
     <select id={id} name="categoryId" defaultValue={selected ?? ""}>
-      <option value="">بدون قسم</option>
+      <option value="">{txb("x.familyProducts.common.noCategory")}</option>
       {mine.map((c) => (
         <option key={c.id} value={c.id}>
           {categoryLabel(c, all)}
@@ -96,48 +98,52 @@ export function PhotoLibrary() {
       <Guard {...session} />
       {session.user && (
         <>
-          <h1>مكتبة الصور</h1>
-          <p className={s.muted}>
-            صور أطباقك الخاصة بك وحدك. ارفع صورة الطبق باسمه ووصفه وقسمه، ثم
-            اخترها عند إضافة منتج.
-          </p>
+          <h1>{txb("x.familyProducts.library.title")}</h1>
+          <p className={s.muted}>{tx("x.familyProducts.library.intro")}</p>
           <form className={`${s.card} ${s.form}`} onSubmit={upload}>
-            <h2>إضافة صورة طبق</h2>
+            <h2>{txb("x.familyProducts.library.addTitle")}</h2>
             <div className={s.grid}>
               <label className={s.field}>
-                صورة الطبق
+                {txb("x.familyProducts.library.fieldFile")}
                 <input
                   name="file"
                   type="file"
                   accept="image/jpeg,image/png"
                   required
                 />
-                <small>JPEG أو PNG حتى 5 ميجابايت.</small>
+                <small>{tx("x.familyProducts.library.fileHint")}</small>
               </label>
               <label className={s.field}>
-                اسم الطبق
+                {txb("x.familyProducts.library.fieldName")}
                 <input name="name" required minLength={2} maxLength={120} />
               </label>
               <div className={s.field}>
-                <label htmlFor="library-new-category">القسم</label>
+                <label htmlFor="library-new-category">
+                  {txb("x.familyProducts.library.fieldCategory")}
+                </label>
                 {categoryOptions("library-new-category")}
               </div>
             </div>
             <label className={s.field}>
-              الوصف
+              {txb("x.familyProducts.library.fieldDescription")}
               <textarea name="description" maxLength={2000} rows={2} />
             </label>
             <button className={s.button} disabled={busy}>
-              {busy ? "جارٍ الإضافة…" : "إضافة الصورة"}
+              {busy
+                ? txb("x.familyProducts.common.adding")
+                : txb("x.familyProducts.library.submit")}
             </button>
           </form>
           <Message error={error} success={success} />
           {photos === null ? (
-            <p role="status">جارٍ تحميل المكتبة…</p>
+            <p role="status">{tx("x.familyProducts.library.loading")}</p>
           ) : photos.length === 0 ? (
-            <p className={s.notice}>مكتبتك فارغة. ارفع أول صورة لطبقك.</p>
+            <p className={s.notice}>{tx("x.familyProducts.library.empty")}</p>
           ) : (
-            <ul className={s.library} aria-label="صور مكتبتي">
+            <ul
+              className={s.library}
+              aria-label={txb("x.familyProducts.library.listLabel")}
+            >
               {photos.map((p) => (
                 <li key={p.id} className={s.card}>
                   <img src={p.url} alt={p.name} loading="lazy" />
@@ -159,14 +165,14 @@ export function PhotoLibrary() {
                                   categoryId: f.get("categoryId") || null,
                                 }),
                               }),
-                            "تم حفظ تعديل الصورة.",
+                            txb("x.familyProducts.library.savedEdit"),
                           )
                         )
                           setEditing("");
                       }}
                     >
                       <label className={s.field}>
-                        اسم الطبق
+                        {txb("x.familyProducts.library.fieldName")}
                         <input
                           name="name"
                           required
@@ -177,7 +183,7 @@ export function PhotoLibrary() {
                       </label>
                       <div className={s.field}>
                         <label htmlFor={`library-category-${p.id}`}>
-                          القسم
+                          {txb("x.familyProducts.library.fieldCategory")}
                         </label>
                         {categoryOptions(
                           `library-category-${p.id}`,
@@ -185,7 +191,7 @@ export function PhotoLibrary() {
                         )}
                       </div>
                       <label className={s.field}>
-                        الوصف
+                        {txb("x.familyProducts.library.fieldDescription")}
                         <textarea
                           name="description"
                           maxLength={2000}
@@ -195,14 +201,14 @@ export function PhotoLibrary() {
                       </label>
                       <div className={s.actions}>
                         <button className={s.button} disabled={busy}>
-                          حفظ
+                          {txb("x.familyProducts.library.save")}
                         </button>
                         <button
                           type="button"
                           className={s.buttonSecondary}
                           onClick={() => setEditing("")}
                         >
-                          إلغاء
+                          {txb("x.familyProducts.common.cancel")}
                         </button>
                       </div>
                     </form>
@@ -216,7 +222,11 @@ export function PhotoLibrary() {
                       )}
                       {p.description && <p>{p.description}</p>}
                       {p.usedBy > 0 && (
-                        <small>مستخدمة في {p.usedBy} منتج</small>
+                        <small>
+                          {tx("x.familyProducts.library.usedBy", {
+                            count: p.usedBy,
+                          })}
+                        </small>
                       )}
                       <div className={s.actions}>
                         <button
@@ -224,7 +234,9 @@ export function PhotoLibrary() {
                           className={s.button}
                           onClick={() => setEditing(p.id)}
                         >
-                          تعديل {p.name}
+                          {txb("x.familyProducts.common.editNamed", {
+                            name: p.name,
+                          })}
                         </button>
                         <button
                           type="button"
@@ -237,11 +249,13 @@ export function PhotoLibrary() {
                                   method: "DELETE",
                                   body: JSON.stringify({ id: p.id }),
                                 }),
-                              "تم حذف الصورة.",
+                              txb("x.familyProducts.library.deleted"),
                             )
                           }
                         >
-                          حذف {p.name}
+                          {txb("x.familyProducts.common.deleteNamed", {
+                            name: p.name,
+                          })}
                         </button>
                       </div>
                     </>
@@ -264,6 +278,7 @@ export function LibraryPicker({
   value: string;
   onPick: (photo: LibraryPhoto | null) => void;
 }) {
+  const { tx, txb } = useTx();
   const [photos, setPhotos] = useState<LibraryPhoto[] | null>(null);
   useEffect(() => {
     api<{ photos: LibraryPhoto[] }>("/api/producer/library")
@@ -272,12 +287,16 @@ export function LibraryPicker({
   }, []);
   return (
     <fieldset>
-      <legend>صورة المنتج من مكتبة الصور</legend>
+      <legend>{txb("x.familyProducts.library.pickerLegend")}</legend>
       {photos === null ? (
-        <p role="status">جارٍ تحميل المكتبة…</p>
+        <p role="status">{tx("x.familyProducts.library.loading")}</p>
       ) : photos.length === 0 ? (
         <p className={s.muted}>
-          مكتبتك فارغة. <a href="/dashboard/library">أضف صورًا إلى المكتبة</a>.
+          {tx("x.familyProducts.library.pickerEmpty")}{" "}
+          <a href="/dashboard/library">
+            {txb("x.familyProducts.library.pickerEmptyLink")}
+          </a>
+          .
         </p>
       ) : (
         <div className={s.picker}>
@@ -288,7 +307,7 @@ export function LibraryPicker({
               checked={!value}
               onChange={() => onPick(null)}
             />
-            <span>بدون تغيير</span>
+            <span>{txb("x.familyProducts.library.pickerNone")}</span>
           </label>
           {photos.map((p) => (
             <label key={p.id}>

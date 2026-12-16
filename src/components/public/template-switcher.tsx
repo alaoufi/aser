@@ -1,5 +1,5 @@
 "use client";
-import { T } from "@/components/site-texts";
+import { T, useTx } from "@/components/site-texts";
 import { useRouter } from "next/navigation";
 
 /** الزائر يختار شكل الموقع؛ يُحفظ في جهازه ويتقدم على اختيار الإدارة الافتراضي. */
@@ -11,6 +11,7 @@ export function TemplateSwitcher({
   className?: string;
 }) {
   const router = useRouter();
+  const { txb } = useTx();
   const pick = (template: "classic" | "najdi") => {
     document.cookie = `jdatna_template=${template}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
     router.refresh();
@@ -22,8 +23,8 @@ export function TemplateSwitcher({
       </legend>
       {(
         [
-          ["classic", "الكلاسيكي"],
-          ["najdi", "الباب النجدي"],
+          ["classic", txb("x.widgets.template.classic")],
+          ["najdi", txb("x.widgets.template.najdi")],
         ] as const
       ).map(([id, label]) => (
         <button

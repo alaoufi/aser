@@ -1,4 +1,5 @@
 "use client";
+import { T } from "@/components/site-texts";
 export default function ErrorPage({
   reset,
 }: {
@@ -7,14 +8,20 @@ export default function ErrorPage({
 }) {
   return (
     <div className="state-page">
-      <p className="eyebrow">تعذّر تحميل الصفحة</p>
-      <h1>نحتاج محاولة أخرى.</h1>
-      <p>حدث خلل أثناء جلب المحتوى. أعد المحاولة بعد قليل.</p>
+      <p className="eyebrow">
+        <T k="x.pages.state.errorEyebrow" />
+      </p>
+      <h1>
+        <T k="x.pages.state.errorTitle" />
+      </h1>
+      <p>
+        <T k="x.pages.state.errorText" />
+      </p>
       <button className="button" onClick={reset}>
-        إعادة المحاولة
+        <T k="x.pages.state.errorRetry" />
       </button>
       <a className="text-link" href="/">
-        العودة للرئيسية
+        <T k="x.pages.state.backHome" />
       </a>
     </div>
   );

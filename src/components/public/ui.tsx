@@ -16,6 +16,14 @@ export function priceLabel(price: number | null) {
     ? "استفسر عن السعر"
     : `${new Intl.NumberFormat("ar-SA-u-nu-latn").format(price)} ر.س`;
 }
+/** السعر في البطاقات من «نصوص الموقع» (النص نفسه الذي تعيده priceLabel). */
+export function PriceText({ price }: { price: number | null }) {
+  return price === null ? (
+    <T k="x.widgets.ui.askPrice" />
+  ) : (
+    <T k="x.widgets.ui.priceSar" vars={{ price: countLabel(price) }} />
+  );
+}
 export function safeUrl(url: string) {
   try {
     const u = new URL(url);
@@ -37,20 +45,14 @@ export function phoneNumber(phone: string) {
   else if (n.startsWith("00")) n = n.slice(2);
   return /^[1-9]\d{6,14}$/.test(n) ? n : null;
 }
-export function EmptyState({
-  title = "الخير في الطريق",
-  text = "ستظهر هنا المنتجات والأسر بعد مراجعتها واعتماد نشرها. يمكنك العودة لاحقًا أو الانضمام كأسرة منتجة.",
-}: {
-  title?: string;
-  text?: string;
-}) {
+export function EmptyState({ title, text }: { title?: string; text?: string }) {
   return (
     <div className="empty-state">
       <span aria-hidden="true" className="empty-icon">
         ✧
       </span>
-      <h3>{title}</h3>
-      <p>{text}</p>
+      <h3>{title ?? <T k="x.widgets.ui.emptyTitle" />}</h3>
+      <p>{text ?? <T k="x.widgets.ui.emptyText" />}</p>
     </div>
   );
 }
@@ -86,7 +88,7 @@ export function ProductCard({
           <span aria-hidden="true">♧</span>
         )}
         <span className="badge">
-          {p.notCookingToday ? "لا يوجد طبخ اليوم" : labels[p.status]}
+          {p.notCookingToday ? <T k="c.ui.t2" /> : labels[p.status]}
         </span>
         {/* عدد طلباته: شارة رقم على الصورة (قرار المالك 2026-11-26). */}
         {(p.orderCount ?? 0) > 0 && (
@@ -107,7 +109,8 @@ export function ProductCard({
         </small>
         <h3>{p.name}</h3>
         <p>
-          {priceLabel(p.price)} {p.price !== null && <small>/ {p.unit}</small>}
+          <PriceText price={p.price} />{" "}
+          {p.price !== null && <small>/ {p.unit}</small>}
         </p>
         {p.deliveryScope === "kingdom" && (
           <small className="shipping-badge">
@@ -159,7 +162,11 @@ export function ProducerCard({ producer: p }: { producer: Producer }) {
               <T k="c.ui.t2" />
             </span>
           )}
-          <span>{p.delivery ? "توصيل متاح" : "استلام بالتنسيق"}</span>
+          <span>
+            <T
+              k={p.delivery ? "x.widgets.ui.delivery" : "x.widgets.ui.pickup"}
+            />
+          </span>
           {(p.orderCount ?? 0) > 0 && (
             <span className="order-count">
               <T
@@ -192,7 +199,7 @@ export function SectionHeading({
   eyebrow,
   title,
   href,
-  label = "عرض الكل",
+  label,
 }: {
   eyebrow?: string;
   title: string;
@@ -207,7 +214,8 @@ export function SectionHeading({
       </div>
       {href && (
         <Link className="text-link" href={href}>
-          {label} <span aria-hidden="true">←</span>
+          {label ?? <T k="x.widgets.ui.viewAll" />}{" "}
+          <span aria-hidden="true">←</span>
         </Link>
       )}
     </div>

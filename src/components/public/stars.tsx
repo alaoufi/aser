@@ -1,3 +1,6 @@
+"use client";
+import { useTx } from "@/components/site-texts";
+
 /** شكل النجمة (24×24). */
 export const starPath =
   "M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z";
@@ -35,11 +38,14 @@ export function Stars({
   count?: number;
   size?: number;
 }) {
+  const { txb } = useTx();
   const v = value ?? 0;
   const label =
     value === null
-      ? "لا توجد تقييمات بعد"
-      : `التقييم ${value} من 5${count !== undefined ? ` (${count} تقييم)` : ""}`;
+      ? txb("x.widgets.stars.none")
+      : count !== undefined
+        ? txb("x.widgets.stars.ariaCount", { value, count })
+        : txb("x.widgets.stars.aria", { value });
   return (
     <span className="stars" role="img" aria-label={label}>
       {[0, 1, 2, 3, 4].map((i) => {
@@ -66,7 +72,9 @@ export function Stars({
       })}
       {count !== undefined && (
         <small className="stars-count">
-          {value === null ? "لا توجد تقييمات بعد" : `${value} · ${count} تقييم`}
+          {value === null
+            ? txb("x.widgets.stars.none")
+            : txb("x.widgets.stars.count", { value, count })}
         </small>
       )}
     </span>

@@ -1,4 +1,5 @@
 import { T } from "@/components/site-texts";
+import { textOf } from "@/app/text-of";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -37,6 +38,7 @@ export default async function DishPage({ params }: Props) {
     getSiteTexts(),
   ]);
   const others = DISHES.filter((d) => d.slug !== dish.slug);
+  const txb = textOf(texts);
   return (
     <article className="wrap prose page-space dish-page">
       <JsonLd
@@ -55,7 +57,10 @@ export default async function DishPage({ params }: Props) {
           })),
         }}
       />
-      <nav className="dish-crumbs" aria-label="مسار الصفحة">
+      <nav
+        className="dish-crumbs"
+        aria-label={txb("x.pages.akalatOne.crumbsAria")}
+      >
         <Link href="/">
           <T k="p.akalatOne.t1" />
         </Link>
@@ -72,11 +77,18 @@ export default async function DishPage({ params }: Props) {
       <h1>{dish.name}</h1>
       <p className="lead">{dish.lead}</p>
       <section>
-        <h2>ما هو {dish.name}؟</h2>
+        <h2>
+          <T k="x.pages.akalatOne.whatTitle" vars={{ name: dish.name }} />
+        </h2>
         <p>{dish.what}</p>
       </section>
       <section>
-        <h2>مكونات {dish.name}</h2>
+        <h2>
+          <T
+            k="x.pages.akalatOne.ingredientsTitle"
+            vars={{ name: dish.name }}
+          />
+        </h2>
         <p>{dish.ingredients}</p>
       </section>
       <section>
@@ -86,7 +98,9 @@ export default async function DishPage({ params }: Props) {
         <p>{dish.served}</p>
       </section>
       <section aria-labelledby="dish-products">
-        <h2 id="dish-products">{dish.name} من الأسر المنتجة</h2>
+        <h2 id="dish-products">
+          <T k="x.pages.akalatOne.productsTitle" vars={{ name: dish.name }} />
+        </h2>
         {products.length ? (
           <>
             <p>
@@ -105,14 +119,13 @@ export default async function DishPage({ params }: Props) {
               className="button"
               href={`/browse?q=${encodeURIComponent(dish.search)}`}
             >
-              كل نتائج {dish.name}
+              <T k="x.pages.akalatOne.allResults" vars={{ name: dish.name }} />
             </Link>
           </>
         ) : (
           <>
             <p>
-              لا يوجد {dish.name} معروض الآن. تصفّح الأسر المنتجة واطلب منها
-              مباشرة، أو عُد قريبًا: تُضاف منتجات جديدة كل يوم.
+              <T k="x.pages.akalatOne.noProducts" vars={{ name: dish.name }} />
             </p>
             <div className="dish-actions">
               <Link className="button" href="/producers">
@@ -125,7 +138,10 @@ export default async function DishPage({ params }: Props) {
           </>
         )}
       </section>
-      <nav className="dish-more" aria-label="أكلات شعبية أخرى">
+      <nav
+        className="dish-more"
+        aria-label={txb("x.pages.akalatOne.othersAria")}
+      >
         <h2>
           <T k="p.akalatOne.t7" />
         </h2>

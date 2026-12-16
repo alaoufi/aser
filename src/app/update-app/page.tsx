@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { T } from "@/components/site-texts";
 import { APP_STORE_URL, PLAY_STORE_URL } from "@/server/settings";
 
 export const metadata: Metadata = {
@@ -19,14 +20,19 @@ export default async function UpdateApp({
   const ios = (await searchParams).p === "ios";
   return (
     <article className="wrap prose page-space update-app">
-      <h1>تحديث جديد للتطبيق</h1>
+      <h1>
+        <T k="x.pages.updateApp.title" />
+      </h1>
       <p className="lead">
-        صدرت نسخة جديدة من تطبيق أكلات جدتنا. حدّث التطبيق لتكمل، ثم سجّل دخولك
-        مرة واحدة.
+        <T k="x.pages.updateApp.lead" />
       </p>
       <div className="dish-actions">
         <a className="button" href={ios ? APP_STORE_URL : PLAY_STORE_URL}>
-          {ios ? "حدّث من App Store" : "حدّث من Google Play"}
+          {ios ? (
+            <T k="x.pages.updateApp.iosButton" />
+          ) : (
+            <T k="x.pages.updateApp.androidButton" />
+          )}
         </a>
       </div>
     </article>

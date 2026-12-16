@@ -1,3 +1,6 @@
+import { siteTextDefaults } from "@/lib/site-texts";
+import { getSiteTexts } from "@/server/settings";
+
 /** واجهة القالب النجدي: جدار طين، باب خشب مزخرف يطل منه الطبق، ونافذتا خشب. */
 function WoodWindow() {
   return (
@@ -23,7 +26,8 @@ function WoodWindow() {
   );
 }
 
-export function NajdiDoor() {
+export async function NajdiDoor() {
+  const texts = await getSiteTexts();
   return (
     <figure className="najdi-wall">
       <div className="najdi-wall-inner">
@@ -32,7 +36,10 @@ export function NajdiDoor() {
           className="najdi-door"
           viewBox="0 0 200 300"
           role="img"
-          aria-label="باب نجدي خشبي يطل منه طبق أرز"
+          aria-label={
+            texts["x.widgets.najdiDoor.aria"] ||
+            siteTextDefaults["x.widgets.najdiDoor.aria"]
+          }
         >
           <defs>
             <pattern

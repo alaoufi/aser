@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, useSession } from "@/components/forms/session";
+import { useTx } from "@/components/site-texts";
 
 const LATER = "jdatna:push-later";
 
@@ -241,6 +242,7 @@ type Texts = {
  */
 export function PushSetup({ texts }: { texts: Texts }) {
   const { user } = useSession();
+  const { txb } = useTx();
   const [show, setShow] = useState<"" | "ask" | "ios">("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -342,7 +344,7 @@ export function PushSetup({ texts }: { texts: Texts }) {
                   setShow("");
                 } else dismiss();
               } catch {
-                setError("تعذر تفعيل الإشعارات على هذا المتصفح.");
+                setError(txb("x.widgets.push.enableFailed"));
               } finally {
                 setBusy(false);
               }

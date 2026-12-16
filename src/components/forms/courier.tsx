@@ -10,7 +10,8 @@ import { DirectoryButton } from "./directory";
 import { collectIssues, FormIssues, type FormIssue } from "./form-issues";
 import { Stars } from "@/components/public/stars";
 import { NATIONALITIES } from "@/lib/nationalities";
-import { useTx } from "@/components/site-texts";
+import { T, useTx } from "@/components/site-texts";
+import type { SiteTextKey } from "@/lib/site-texts";
 import {
   AccountShell,
   Guard,
@@ -48,20 +49,23 @@ const toPrice = (v: FormDataEntryValue | null) => {
     .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
   return t === "" ? null : Number(t);
 };
-const statusText: Record<Courier["status"], [string, string]> = {
+const statusText: Record<Courier["status"], [SiteTextKey, SiteTextKey]> = {
   pending: [
-    "تحت المراجعة",
-    "تم استلام بياناتك، وتظهر للأسر المنتجة بعد اعتماد الإدارة.",
+    "x.courier.panel.status.pending",
+    "x.courier.panel.status.pendingHint",
   ],
   approved: [
-    "معتمد",
-    "حسابك معتمد، وتظهر للأسر المنتجة في «المندوبين» بمدينتك.",
+    "x.courier.panel.status.approved",
+    "x.courier.panel.status.approvedHint",
   ],
   rejected: [
-    "بانتظار إكمال المطلوب",
-    "راجعت الإدارة بياناتك وتحتاج استكمالًا. عدّلها واحفظها لتعود للمراجعة.",
+    "x.courier.panel.status.rejected",
+    "x.courier.panel.status.rejectedHint",
   ],
-  suspended: ["موقوف", "الحساب موقوف مؤقتًا ولا يظهر للأسر. تواصل مع الإدارة."],
+  suspended: [
+    "x.courier.panel.status.suspended",
+    "x.courier.panel.status.suspendedHint",
+  ],
 };
 
 /** شارة المندوب الخاص بأسرة. */
@@ -76,6 +80,7 @@ export function PrivateCourierBadge({ family }: { family: string }) {
 
 /** لوحة المندوب: تسجيله وبياناته (الاسم الحقيقي، الهوية رقمًا وصورة، نوع السيارة، مدينة العمل). */
 export function CourierPanel() {
+  const { tx, txb } = useTx();
   const session = useSession();
   const [courier, setCourier] = useState<Courier | null>(null);
   const [cities, setCities] = useState<City[]>([]);
@@ -122,7 +127,7 @@ export function CourierPanel() {
           file.size > 10 * 1024 * 1024 ||
           !["image/jpeg", "image/png", "application/pdf"].includes(file.type)
         )
-          throw Error("صورة الهوية JPEG أو PNG أو PDF حتى 10 ميجابايت.");
+          throw Error(txb("x.courier.panel.err.idImageType"));
         if (uploaded.current?.file === file) documentId = uploaded.current.id;
         else {
           const form = new FormData();
@@ -136,7 +141,7 @@ export function CourierPanel() {
           uploaded.current = { file, id: d.id };
         }
       }
-      if (!documentId) throw Error("أرفق صورة الهوية.");
+      if (!documentId) throw Error(txb("x.courier.panel.err.idImageMissing"));
       const r = await api<{ status: Courier["status"] }>(
         "/api/courier/profile",
         {
@@ -163,8 +168,8 @@ export function CourierPanel() {
       await load();
       setSuccess(
         r.status === "approved"
-          ? "تم حفظ بياناتك ✓"
-          : "تم حفظ بياناتك ✓ وطلبك الآن تحت المراجعة.",
+          ? txb("x.courier.panel.saved")
+          : txb("x.courier.panel.savedPending"),
       );
     } catch (err) {
       setError((err as Error).message);
@@ -191,51 +196,59 @@ export function CourierPanel() {
   if (session.ready && !session.user)
     return (
       <AccountShell>
-        <h1>التسجيل مندوبًا</h1>
+        <h1>
+          <T k="x.courier.panel.registerTitle" />
+        </h1>
         <p className={s.muted}>
-          سجّل برقم جوالك أولًا، ثم أكمل بياناتك هنا. اختر «مندوب توصيل للأسر
-          المنتجة» عند إنشاء الحساب.
+          <T k="x.courier.panel.registerIntro" />
         </p>
         <LoginForm register onVerified={() => window.location.reload()} />
       </AccountShell>
     );
   return (
     <AccountShell>
-      <h1>لوحة المندوب</h1>
+      <h1>
+        <T k="x.courier.panel.title" />
+      </h1>
       <Guard {...session} />
       {courier && (
         <section
           className={`${s.card} ${s.familyStatus}`}
-          aria-label="حالة حساب المندوب"
+          aria-label={txb("x.courier.panel.statusRegion")}
         >
           {courier.familyName && (
             <PrivateCourierBadge family={courier.familyName} />
           )}
           <p className={s.familyStatusHead}>
-            حالة الحساب: <strong>{statusText[courier.status][0]}</strong>
+            {txb("x.courier.panel.statusLabel")}{" "}
+            <strong>{txb(statusText[courier.status][0])}</strong>
           </p>
           <p>
             {courier.familyName
               ? courier.status === "approved"
-                ? `سجّلتك «${courier.familyName}» مندوبًا خاصًا لها، وتصلك طلبات توصيلها هنا.`
-                : `أوقفت «${courier.familyName}» أو الإدارة حسابك مندوبًا خاصًا. تواصل مع الأسرة.`
-              : statusText[courier.status][1]}
+                ? tx("x.courier.panel.privateApproved", {
+                    family: courier.familyName,
+                  })
+                : tx("x.courier.panel.privateStopped", {
+                    family: courier.familyName,
+                  })
+              : tx(statusText[courier.status][1])}
           </p>
           {courier.reviewReason && (
             <p className={s.familyStatusReason}>
-              ملاحظة الإدارة: {courier.reviewReason}
+              {txb("x.courier.panel.adminNote", { note: courier.reviewReason })}
             </p>
           )}
           <p>
-            الحالة الآن:{" "}
+            {txb("x.courier.panel.nowLabel")}{" "}
             <strong>
               {courier.active
                 ? courier.familyName
-                  ? "نشط — تستطيع الأسرة إسناد الطلبات إليك"
-                  : "نشط — يظهر اسمك للأسر"
+                  ? txb("x.courier.panel.activePrivate")
+                  : txb("x.courier.panel.active")
                 : courier.familyName
-                  ? "غير نشط — لا تسند إليك الأسرة طلبات الآن"
-                  : "غير نشط — اسمك مخفي عن الأسر"}
+                  ? txb("x.courier.panel.inactivePrivate")
+                  : txb("x.courier.panel.inactive")}
             </strong>
           </p>
           <div className={s.actions}>
@@ -246,10 +259,10 @@ export function CourierPanel() {
               aria-pressed={courier.active}
             >
               {courier.active
-                ? "إيقاف الظهور (غير نشط)"
-                : "أنا متاح الآن (نشط)"}
+                ? txb("x.courier.panel.goInactive")
+                : txb("x.courier.panel.goActive")}
             </button>
-            <Link href="/messages">المحادثات مع الأسر ←</Link>
+            <Link href="/messages">{txb("x.courier.panel.chatsLink")}</Link>
           </div>
         </section>
       )}
@@ -265,14 +278,15 @@ export function CourierPanel() {
             if (t.name === "cityId") setCity(t.value);
           }}
         >
-          <h2>بيانات المندوب</h2>
+          <h2>
+            <T k="x.courier.form.title" />
+          </h2>
           <p className={s.muted}>
-            رقم الهوية وصورتها للإدارة فقط. يظهر للأسر اسمك ونوع سيارتك ومدينتك
-            وطرق التواصل التي تختارها.
+            <T k="x.courier.form.intro" />
           </p>
           <div className={s.grid}>
             <label className={s.field}>
-              الاسم الحقيقي
+              {txb("x.courier.form.realName")}
               <input
                 name="name"
                 required
@@ -282,11 +296,11 @@ export function CourierPanel() {
               />
             </label>
             <label className={s.field}>
-              الجوال
+              {txb("x.courier.form.phone")}
               <input value={session.user.phone} dir="ltr" readOnly />
             </label>
             <label className={s.field}>
-              رقم الهوية
+              {txb("x.courier.form.nationalId")}
               <input
                 name="nationalId"
                 inputMode="numeric"
@@ -300,19 +314,19 @@ export function CourierPanel() {
             </label>
             <NationalityField defaultValue={courier?.nationality ?? ""} />
             <label className={s.field}>
-              نوع السيارة
+              {txb("x.courier.form.carType")}
               <input
                 name="carType"
                 required
                 minLength={2}
                 maxLength={80}
-                placeholder="مثال: كامري 2020"
+                placeholder={txb("x.courier.form.carTypeHint")}
                 defaultValue={courier?.carType ?? ""}
               />
             </label>
           </div>
           <label className={s.field}>
-            صورة الهوية
+            {txb("x.courier.form.idImage")}
             <input
               name="idImage"
               type="file"
@@ -321,8 +335,8 @@ export function CourierPanel() {
             />
             <small>
               {courier?.documentId
-                ? "صورة الهوية محفوظة؛ أرفق صورة جديدة لتغييرها."
-                : "صورة واضحة للهوية، حتى 10 ميجابايت. تراها الإدارة فقط."}
+                ? tx("x.courier.form.idImageSaved")
+                : tx("x.courier.form.idImageHint")}
             </small>
           </label>
           {courier?.documentId && (
@@ -331,11 +345,11 @@ export function CourierPanel() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              عرض صورة الهوية المحفوظة
+              {txb("x.courier.form.viewIdImage")}
             </a>
           )}
           <fieldset>
-            <legend>مدينة العمل</legend>
+            <legend>{txb("x.courier.form.workCity")}</legend>
             <div className={s.grid}>
               <LocationFields
                 cities={cities}
@@ -348,23 +362,25 @@ export function CourierPanel() {
             </div>
           </fieldset>
           <fieldset>
-            <legend>تسعيرة التوصيل</legend>
+            <legend>{txb("x.courier.form.pricing")}</legend>
             <label className={s.field}>
-              داخل المدينة (سعر واحد للمدينة كلها)
+              {txb("x.courier.form.cityPrice")}
               <input
                 name="cityPrice"
                 inputMode="decimal"
                 dir="ltr"
                 pattern="[0-9٠-٩]+(\.[0-9٠-٩]{1,2})?"
-                placeholder="فارغ = حسب الاتفاق مع الأسرة"
+                placeholder={txb("x.courier.form.cityPriceHint")}
                 defaultValue={courier?.cityPrice ?? ""}
               />
-              <small>بالريال. اتركه فارغًا ليظهر «حسب الاتفاق».</small>
+              <small>
+                <T k="x.courier.form.cityPriceNote" />
+              </small>
             </label>
             {city && cityCenters.length > 0 && (
               <div className={s.courierChoices}>
                 <p className={s.muted}>
-                  المراكز التابعة للمدينة التي تخدمها، ولكل مركز تسعيرته:
+                  <T k="x.courier.form.centersIntro" />
                 </p>
                 {cityCenters.map((c) => (
                   <div key={c.id} className={s.grid}>
@@ -377,13 +393,13 @@ export function CourierPanel() {
                       {c.name}
                     </label>
                     <label className={s.field}>
-                      سعر {c.name}
+                      {txb("x.courier.form.centerPrice", { name: c.name })}
                       <input
                         name={"centerPrice:" + c.id}
                         inputMode="decimal"
                         dir="ltr"
                         pattern="[0-9٠-٩]+(\.[0-9٠-٩]{1,2})?"
-                        placeholder="فارغ = حسب الاتفاق"
+                        placeholder={txb("x.courier.form.centerPriceHint")}
                         defaultValue={savedCenter(c.id)?.price ?? ""}
                       />
                     </label>
@@ -393,7 +409,7 @@ export function CourierPanel() {
             )}
           </fieldset>
           <fieldset>
-            <legend>التواصل الظاهر للأسر</legend>
+            <legend>{txb("x.courier.form.contactLegend")}</legend>
             <div className={s.checks}>
               <label>
                 <input
@@ -401,7 +417,7 @@ export function CourierPanel() {
                   name="showWhatsapp"
                   defaultChecked={courier?.showWhatsapp ?? true}
                 />
-                واتساب
+                {txb("x.courier.whatsapp")}
               </label>
               <label>
                 <input
@@ -409,18 +425,20 @@ export function CourierPanel() {
                   name="showPhone"
                   defaultChecked={courier?.showPhone ?? true}
                 />
-                اتصال
+                {txb("x.courier.call")}
               </label>
             </div>
-            <small>المحادثة داخل الموقع متاحة دائمًا.</small>
+            <small>
+              <T k="x.courier.form.chatAlways" />
+            </small>
           </fieldset>
           <FormIssues issues={issues} />
           <button className={s.button} disabled={busy}>
             {busy
-              ? "جارٍ الحفظ…"
+              ? txb("x.courier.form.saving")
               : courier
-                ? "حفظ البيانات"
-                : "تسجيل وإرسال للمراجعة"}
+                ? txb("x.courier.form.save")
+                : txb("x.courier.form.submit")}
           </button>
         </form>
       )}
@@ -443,8 +461,6 @@ type Card = {
   ratingCount?: number;
   familyName?: string | null;
 };
-const priceText = (v: number | null) =>
-  v === null ? "حسب الاتفاق" : `${v} ر.س`;
 const intl = (phone: string) => phone.replace(/^\+/, "");
 
 type FamilyCourier = {
@@ -730,14 +746,17 @@ function FamilyCouriers() {
 
 /** صفحة «مندوبي الخاص» في لوحة الأسرة. */
 export function FamilyCouriersPage() {
+  const { txb } = useTx();
   const session = useSession();
   return (
     <AccountShell>
-      <h1>مندوبي الخاص</h1>
+      <h1>
+        <T k="familyCourier.title" />
+      </h1>
       <Guard {...session} />
       {session.user && <FamilyCouriers />}
       <p>
-        <Link href="/couriers">المندوبون المعتمدون في مدينتك ←</Link>
+        <Link href="/couriers">{txb("x.courier.myPage.approvedLink")}</Link>
       </p>
     </AccountShell>
   );
@@ -815,37 +834,40 @@ export function CouriersDirectory() {
   const regions = [
     ...new Map(cities.map((c) => [c.regionId, c.regionName])).entries(),
   ];
+  const priceText = (v: number | null) =>
+    v === null
+      ? tx("x.courier.dir.byAgreement")
+      : `${v} ${tx("x.courier.sar")}`;
   return (
     <AccountShell>
-      <h1>المندوبون</h1>
+      <h1>
+        <T k="x.courier.dir.title" />
+      </h1>
       <Guard {...session} />
       {session.user && family && <FamilyCouriers />}
       {family ? (
         <p className={s.muted}>
-          مندوبون معتمدون ونشطون الآن داخل تغطيتك (المدينة أو المراكز). الاتفاق
-          والأجرة بينك وبين المندوب.
+          <T k="x.courier.dir.introFamily" />
         </p>
       ) : (
         <p className={s.muted}>
-          مندوبون معتمدون ونشطون الآن. إن لم تتفق مع الأسرة على التوصيل، اختر
-          مندوبًا في مدينتك واتفق معه. الاتفاق والأجرة بينك وبين المندوب.
+          <T k="x.courier.dir.introCustomer" />
         </p>
       )}
       {!family && orderId && !chosen && (
         <p className={s.notice}>
-          تختار الآن مندوبًا لتوصيل طلبك: اضغط «اختره لتوصيل طلبي» على المندوب
-          المناسب.
+          <T k="x.courier.dir.choosing" />
         </p>
       )}
       {chosen && (
         <p role="status" className={s.notice}>
-          تم ✓ اخترت {chosen} لتوصيل طلبك، ووصله إشعار، وعرفت الأسرة أنه سيستلم
-          منها. <Link href="/orders">العودة إلى طلباتي ←</Link>
+          <T k="x.courier.dir.chosen" vars={{ name: chosen }} />{" "}
+          <Link href="/orders">{tx("x.courier.dir.backToOrders")}</Link>
         </p>
       )}
       <div className={s.grid}>
         <label className={s.field}>
-          المنطقة
+          {tx("x.courier.dir.region")}
           <select
             value={region}
             onChange={(e) => {
@@ -853,7 +875,7 @@ export function CouriersDirectory() {
               setCity("");
             }}
           >
-            <option value="">كل المناطق</option>
+            <option value="">{tx("x.courier.dir.allRegions")}</option>
             {regions.map(([id, name]) => (
               <option key={id} value={id}>
                 {name}
@@ -862,9 +884,9 @@ export function CouriersDirectory() {
           </select>
         </label>
         <label className={s.field}>
-          المدينة
+          {tx("x.courier.dir.city")}
           <select value={city} onChange={(e) => setCity(e.target.value)}>
-            <option value="">كل المدن</option>
+            <option value="">{tx("x.courier.dir.allCities")}</option>
             {cities
               .filter((c) => !region || c.regionId === region)
               .map((c) => (
@@ -877,15 +899,20 @@ export function CouriersDirectory() {
       </div>
       <Message error={error} />
       {list === null && !error ? (
-        <p role="status">جارٍ تحميل المندوبين…</p>
+        <p role="status">
+          <T k="x.courier.dir.loading" />
+        </p>
       ) : list && list.length === 0 ? (
         <p className={s.notice}>
           {family
-            ? "لا يوجد مندوب نشط في تغطيتك الآن."
-            : "لا يوجد مندوب نشط في هذه المنطقة الآن."}
+            ? tx("x.courier.dir.emptyFamily")
+            : tx("x.courier.dir.emptyCustomer")}
         </p>
       ) : (
-        <ul className={s.courierList} aria-label="قائمة المندوبين">
+        <ul
+          className={s.courierList}
+          aria-label={tx("x.courier.dir.listLabel")}
+        >
           {list?.map((k) => (
             <li key={k.id} className={s.card}>
               <h2>{k.name}</h2>
@@ -898,9 +925,12 @@ export function CouriersDirectory() {
               <p>
                 🚗 {k.carType} · {k.cityName}
               </p>
-              <ul className={s.courierPrices} aria-label={"تسعيرة " + k.name}>
+              <ul
+                className={s.courierPrices}
+                aria-label={tx("x.courier.dir.pricesLabel", { name: k.name })}
+              >
                 <li>
-                  داخل المدينة:{" "}
+                  {tx("x.courier.dir.inCity")}{" "}
                   <strong>{priceText(k.cityPrice ?? null)}</strong>
                 </li>
                 {(k.centers ?? []).map((x) => (
@@ -917,7 +947,7 @@ export function CouriersDirectory() {
                     disabled={busy === k.id}
                     onClick={() => choose(k)}
                   >
-                    اختره لتوصيل طلبي
+                    {tx("x.courier.dir.choose")}
                   </button>
                 )}
                 <button
@@ -926,11 +956,11 @@ export function CouriersDirectory() {
                   disabled={busy === k.id}
                   onClick={() => chat(k)}
                 >
-                  محادثة
+                  {tx("x.courier.dir.chat")}
                 </button>
                 {k.phone && (
                   <a className={s.contact} href={`tel:+${intl(k.phone)}`}>
-                    اتصال
+                    {tx("x.courier.call")}
                   </a>
                 )}
                 {k.whatsapp && (
@@ -940,7 +970,7 @@ export function CouriersDirectory() {
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    واتساب
+                    {tx("x.courier.whatsapp")}
                   </a>
                 )}
                 <DirectoryButton target={{ courier: k.id }} />
@@ -1088,6 +1118,7 @@ type Delivery = {
 };
 /** «طلبات التوصيل»: موقع الأسرة لاستلام الطلب وموقع العميل لتوصيله. */
 function CourierDeliveries() {
+  const { txb } = useTx();
   const [list, setList] = useState<Delivery[] | null>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState("");
@@ -1102,7 +1133,7 @@ function CourierDeliveries() {
     load();
   }, []);
   async function delivered(id: string) {
-    if (!window.confirm("تأكيد توصيل الطلب للعميل؟")) return;
+    if (!window.confirm(txb("x.courier.deliveries.confirm"))) return;
     setBusy(id);
     setError("");
     try {
@@ -1118,54 +1149,64 @@ function CourierDeliveries() {
     }
   }
   return (
-    <section className={s.card} aria-label="طلبات التوصيل">
-      <h2>طلبات التوصيل</h2>
+    <section className={s.card} aria-label={txb("x.courier.deliveries.title")}>
+      <h2>
+        <T k="x.courier.deliveries.title" />
+      </h2>
       <Message error={error} />
       {list === null ? (
-        <p role="status">جارٍ التحميل…</p>
+        <p role="status">
+          <T k="x.courier.deliveries.loading" />
+        </p>
       ) : list.length === 0 ? (
-        <p className={s.muted}>لا توجد طلبات توصيل مسندة إليك الآن.</p>
+        <p className={s.muted}>
+          <T k="x.courier.deliveries.empty" />
+        </p>
       ) : (
         list.map((d) => (
           <article key={d.orderId} className={s.courierAssign}>
             <h3>
-              {d.product ?? "طلب"} — {d.quantity}
-              {d.status === "delivered" ? " · تم التوصيل ✓" : ""}
+              {d.product ?? txb("x.courier.deliveries.order")} — {d.quantity}
+              {d.status === "delivered"
+                ? ` · ${txb("x.courier.deliveries.deliveredMark")}`
+                : ""}
             </h3>
             <p className={s.muted}>
               {d.byCustomer
-                ? "اختارك العميل لتوصيل طلبه: اتفق معه على الأجرة، واستلم من الأسرة."
-                : "أسندت إليك الأسرة هذا التوصيل."}
+                ? txb("x.courier.deliveries.byCustomer")
+                : txb("x.courier.deliveries.byFamily")}
             </p>
             <p>
-              الأسرة: {d.family}{" "}
+              {txb("x.courier.deliveries.familyLabel")} {d.family}{" "}
               <a className={s.contact} href={`tel:${d.familyPhone}`}>
-                اتصال بالأسرة
+                {txb("x.courier.deliveries.callFamily")}
               </a>
             </p>
             <LocationLink
-              label="موقع الاستلام (الأسرة)"
+              label={txb("x.courier.deliveries.pickup")}
               location={d.pickupLocation}
             />
             <p>
-              العميل: {d.customerName}{" "}
+              {txb("x.courier.deliveries.customerLabel")} {d.customerName}{" "}
               <a className={s.contact} href={`tel:${d.customerPhone}`}>
-                اتصال بالعميل
+                {txb("x.courier.deliveries.callCustomer")}
               </a>{" "}
               <OrderChatButton
                 orderId={d.orderId}
                 courier
-                label="مراسلة العميل"
+                label={txb("x.courier.deliveries.chatCustomer")}
                 className={s.contact}
               />
             </p>
             {d.deliveryLocation ? (
               <LocationLink
-                label="موقع التوصيل (العميل)"
+                label={txb("x.courier.deliveries.dropoff")}
                 location={d.deliveryLocation}
               />
             ) : (
-              <p className={s.muted}>لم يرسل العميل موقعه؛ تواصل معه.</p>
+              <p className={s.muted}>
+                <T k="x.courier.deliveries.noLocation" />
+              </p>
             )}
             {d.status === "assigned" && (
               <button
@@ -1174,7 +1215,7 @@ function CourierDeliveries() {
                 disabled={busy === d.orderId}
                 onClick={() => delivered(d.orderId)}
               >
-                تم التوصيل
+                {txb("x.courier.deliveries.done")}
               </button>
             )}
           </article>

@@ -1,6 +1,7 @@
 "use client";
 import { chime } from "@/lib/chime";
-import { T } from "@/components/site-texts";
+import { T, useTx } from "@/components/site-texts";
+import type { SiteTextKey } from "@/lib/site-texts";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, useSession } from "@/components/forms/session";
@@ -14,11 +15,11 @@ type Alert = {
   meal: string;
   startDate: string;
 };
-const meals: Record<string, string> = {
-  breakfast: "فطور",
-  lunch: "غداء",
-  dinner: "عشاء",
-  occasion: "مناسبة",
+const meals: Record<string, SiteTextKey | undefined> = {
+  breakfast: "x.subs.meal.breakfast",
+  lunch: "x.subs.meal.lunch",
+  dinner: "x.subs.meal.dinner",
+  occasion: "x.subs.orderAlert.mealOccasion",
 };
 const POLL_MS = 30_000;
 export const ORDERS_CHANGED = "jdatna:orders-changed";
@@ -26,6 +27,7 @@ export const ORDERS_CHANGED = "jdatna:orders-changed";
 /** رسالة منبثقة «لديك طلب جديد» لحساب الأسرة المنتجة، تتحدث كل 30 ثانية أثناء فتح الموقع. */
 export function OrderAlert() {
   const { user } = useSession();
+  const { tx, txb } = useTx();
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const dialog = useRef<HTMLDialogElement>(null);
   const shown = useRef(new Set<string>());
@@ -88,6 +90,10 @@ export function OrderAlert() {
 
   if (!isProducer) return null;
   const count = alerts.length;
+  const mealName = (meal: string) => {
+    const key = meals[meal];
+    return key ? txb(key) : meal;
+  };
   return (
     <dialog
       ref={dialog}
@@ -101,7 +107,9 @@ export function OrderAlert() {
       <div className="order-alert-head">
         <span className="order-alert-mark" aria-hidden="true" />
         <h2 id="order-alert-title">
-          {count > 1 ? `لديك ${count} طلبات جديدة` : "لديك طلب جديد"}
+          {count > 1
+            ? txb("x.subs.orderAlert.titleMany", { count })
+            : txb("x.subs.orderAlert.titleOne")}
         </h2>
       </div>
       <ul className="order-alert-list">
@@ -110,13 +118,17 @@ export function OrderAlert() {
             <strong>{a.productName}</strong>
             <span>
               {a.name} — {a.quantity} {a.unit}،{" "}
-              {a.meal ? `${meals[a.meal] ?? a.meal}، ` : ""}من{" "}
-              <bdi>{a.startDate}</bdi>
+              {a.meal ? `${mealName(a.meal)}، ` : ""}
+              {tx("x.subs.common.from")} <bdi>{a.startDate}</bdi>
             </span>
           </li>
         ))}
       </ul>
-      {count > 3 && <p className="order-alert-more">و{count - 3} غيرها</p>}
+      {count > 3 && (
+        <p className="order-alert-more">
+          {tx("x.subs.orderAlert.more", { count: count - 3 })}
+        </p>
+      )}
       <div className="order-alert-actions">
         <Link
           href="/dashboard/orders"

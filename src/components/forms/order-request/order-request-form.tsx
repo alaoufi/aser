@@ -12,7 +12,7 @@ import {
   buildOrder,
   type FulfillmentOptions,
   initialMethod,
-  meals,
+  mealKeys,
   minStartDate,
   orderTitle,
   offeredMethods,
@@ -29,6 +29,7 @@ import {
   itemsMessage,
   type OrderItem,
   OrderItems,
+  usePriceTexts,
 } from "./order-items";
 import { OrderReceipt } from "./order-receipt";
 import { OrderReview, OrderSignup } from "./order-review";
@@ -96,7 +97,12 @@ export function OrderRequestForm({
   contactWhatsapp?: string;
 }) {
   const session = useSession();
-  const { txb } = useTx();
+  const { tx, txb } = useTx();
+  const priceTexts = usePriceTexts();
+  const title = orderTitle(productName, producerName, {
+    plain: txb("x.orders.title.plain"),
+    withFamily: txb("x.orders.title.withFamily"),
+  });
   const minStart = minStartDate(notCookingToday);
   const [mode, setMode] = useState<PeriodMode>("days");
   // «طلب» أو «اشتراك» (طلب المالك 2026-12-15): الطلب ليوم واحد بحقوله فقط، والاشتراك يُظهر خيارات المدة.
@@ -166,12 +172,12 @@ export function OrderRequestForm({
   function prepare(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (offerPending) {
-      setError("لا يمكن إرسال الطلب قبل التحقق من إتاحة العرض");
+      setError(txb("x.orders.form.offerPending"));
       return;
     }
     setError("");
     if (offered.length > 1 && !method) {
-      setError("اختر طريقة الاستلام: تسليم مباشر أو توصيل.");
+      setError(txb("x.orders.form.pickMethod"));
       return;
     }
     const next = buildOrder(new FormData(event.currentTarget), {
@@ -184,6 +190,13 @@ export function OrderRequestForm({
       area: coverage.area,
       deliveryAreas,
       name: session.user?.name,
+      periodTexts: {
+        until: txb("x.orders.period.until"),
+        one: txb("x.orders.period.one"),
+        week: txb("x.orders.period.week"),
+        month: txb("x.orders.period.month"),
+        days: txb("x.orders.period.days"),
+      },
     });
     const byId = new Map(catalog.map((p) => [p.id, p]));
     const chosen = kind === "order" ? items : [items[0]];
@@ -278,32 +291,35 @@ export function OrderRequestForm({
   return (
     <section
       className={s.card}
-      aria-label="طلب المنتج"
+      aria-label={txb("x.orders.form.aria")}
       style={{ minWidth: 0, overflowWrap: "anywhere" }}
     >
       {/* «وجبة … من أسرة …» في الطلب والاشتراك (طلب المالك 2026-12-16). */}
-      <h2>{orderTitle(productName, producerName)}</h2>
+      <h2>{title}</h2>
       {notCookingToday && (
         <p role="status" className={s.notice}>
-          لا يوجد طبخ اليوم؛ اختر تاريخ بداية من الغد.
+          {tx("x.orders.form.notCooking")}
         </p>
       )}
-      <p className={s.notice}>
-        إرسال طلب مبدئي للأسرة المنتجة. تأكيد التوفر والاتفاق والسداد خارج
-        الموقع؛ لا دفع أو تجديد تلقائي.
-      </p>
-      {offerId && !offerReady && <p role="status">جارٍ التحقق من العرض…</p>}
+      <p className={s.notice}>{tx("x.orders.form.intro")}</p>
+      {offerId && !offerReady && (
+        <p role="status">{tx("x.orders.form.offerChecking")}</p>
+      )}
       {selectedOffer && (
         <div className={s.notice}>
           <h3>{selectedOffer.title}</h3>
           <p>
-            سعر العرض للوحدة:{" "}
-            {selectedOffer.price === null
-              ? "بالاتفاق"
-              : `${selectedOffer.price} ر.س`}
+            {tx("x.orders.form.offerPrice", {
+              price:
+                selectedOffer.price === null
+                  ? txb("x.orders.priceAgreed")
+                  : txb("x.orders.sar", { amount: selectedOffer.price }),
+            })}
           </p>
-          <p>شروط الأسرة المنتجة: {selectedOffer.terms}</p>
-          <p>تتحقق الأسرة المنتجة من شروط الاستحقاق خارج الموقع.</p>
+          <p>
+            {tx("x.orders.form.offerTerms", { terms: selectedOffer.terms })}
+          </p>
+          <p>{tx("x.orders.form.offerNote")}</p>
         </div>
       )}
       <Message error={offerError || error} />
@@ -325,7 +341,7 @@ export function OrderRequestForm({
           producerSlug={producerSlug}
         />
       ) : !session.ready ? (
-        <p role="status">جارٍ التحقق من الدخول…</p>
+        <p role="status">{tx("x.orders.form.sessionChecking")}</p>
       ) : (
         <>
           {review && !session.user && (
@@ -358,26 +374,30 @@ export function OrderRequestForm({
             onSubmit={prepare}
             hidden={Boolean(review)}
           >
-            <div className="order-kind" role="group" aria-label="نوع الطلب">
+            <div
+              className="order-kind"
+              role="group"
+              aria-label={txb("x.orders.form.kindLabel")}
+            >
               <button
                 type="button"
                 aria-pressed={kind === "order"}
                 onClick={() => pickKind("order")}
               >
-                🧺 طلب
+                {txb("x.orders.form.kindOrder")}
               </button>
               <button
                 type="button"
                 aria-pressed={kind === "subscription"}
                 onClick={() => pickKind("subscription")}
               >
-                📅 اشتراك
+                {txb("x.orders.form.kindSubscription")}
               </button>
             </div>
             <div className="order-rows">
               {session.user && (
                 <label className={s.field}>
-                  الجوال
+                  {txb("x.orders.form.phone")}
                   <input
                     key={session.user.phone}
                     name="phone"
@@ -402,7 +422,7 @@ export function OrderRequestForm({
                 </>
               ) : (
                 <label className={s.field}>
-                  الكمية لكل يوم
+                  {txb("x.orders.form.qtyPerDay")}
                   <input
                     name="quantity"
                     type="number"
@@ -417,7 +437,7 @@ export function OrderRequestForm({
               {/* الوجبة في الاشتراك (إلزامية)، وفي العرض بوجبته الثابتة (طلب المالك 2026-12-16). */}
               {(kind === "subscription" || selectedOffer) && (
                 <label className={s.field}>
-                  الوجبة
+                  {txb("x.orders.form.meal")}
                   <select
                     name="meal"
                     required
@@ -428,11 +448,11 @@ export function OrderRequestForm({
                     }
                   >
                     <option value="" disabled>
-                      اختر الوجبة
+                      {txb("x.orders.form.mealPick")}
                     </option>
-                    {Object.entries(meals).map(([key, label]) => (
+                    {Object.entries(mealKeys).map(([key, label]) => (
                       <option key={key} value={key}>
-                        {label}
+                        {txb(label)}
                       </option>
                     ))}
                   </select>
@@ -457,7 +477,7 @@ export function OrderRequestForm({
               defaultLocation={initialDraft?.deliveryLocation}
             />
             <label className={s.field}>
-              ملاحظات
+              {txb("x.orders.form.notes")}
               <textarea
                 name="notes"
                 maxLength={2000}
@@ -476,19 +496,20 @@ export function OrderRequestForm({
                   className={s.button}
                   disabled={busy || !session.ready || offerPending}
                 >
-                  مراجعة الطلب قبل الإرسال
+                  {txb("x.orders.form.review")}
                 </button>
                 {/* نقل المنتجات المختارة للمحادثة لإكمال الاتفاق أو للاستفسار (طلب المالك 2026-12-16). */}
                 {kind === "order" && producerSlug && (
                   <ChatButton
                     producerSlug={producerSlug}
                     className={s.buttonSecondary}
-                    label="💬 أرسل المنتجات للمحادثة للاستفسار"
+                    label={txb("x.orders.form.sendToChat")}
                     text={() =>
                       itemsMessage(catalog, items, producerName, {
                         start: txb("msg.items.start"),
                         total: txb("msg.items.total"),
                         end: txb("msg.items.end"),
+                        price: priceTexts,
                       })
                     }
                   />

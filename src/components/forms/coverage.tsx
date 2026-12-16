@@ -10,6 +10,7 @@ import { api, s, AccountShell, Guard, Message, useSession } from "./shared";
 import { ZoneEditor } from "./zones";
 import { adminCache, COVERAGE_URL, fetchAdmin } from "./admin-cache";
 import { can } from "@/lib/permissions";
+import { useTx } from "@/components/site-texts";
 function Select({
   title,
   value,
@@ -53,6 +54,7 @@ function AreaChecks({
   setChosen: (fn: (old: string[]) => string[]) => void;
   childrenOf?: (id: string) => CoverageNode[];
 }) {
+  const { txb } = useTx();
   if (!nodes.length) return null;
   const toggle = (id: string, on: boolean) =>
     setChosen((old) =>
@@ -73,7 +75,9 @@ function AreaChecks({
           )
         }
       >
-        {all ? "إلغاء تحديد الكل" : "تحديد الكل"}
+        {all
+          ? txb("x.familyProfile.coverage.unselectAll")
+          : txb("x.familyProfile.coverage.selectAll")}
       </button>
       <div className={s.areaCheckList}>
         {nodes.map((n) => (
@@ -111,6 +115,7 @@ function Picker({
   onPick: (id: string) => void;
   onCustom: (area: CustomCoverageArea) => void;
 }) {
+  const { tx, txb } = useTx();
   const [region, setRegion] = useState(""),
     [gov, setGov] = useState(""),
     [city, setCity] = useState(""),
@@ -130,7 +135,7 @@ function Picker({
     <>
       <div className={s.grid}>
         <Select
-          title="المنطقة"
+          title={txb("x.familyProfile.coverage.region")}
           nodes={nodes.filter((n) => n.kind === "region")}
           value={region}
           onChange={(v) => {
@@ -143,9 +148,11 @@ function Picker({
           }}
         />
         <label className={s.field}>
-          <span className="sr-only">المحافظة</span>
+          <span className="sr-only">
+            {txb("x.familyProfile.coverage.governorate")}
+          </span>
           <select
-            aria-label="المحافظة"
+            aria-label={txb("x.familyProfile.coverage.governorate")}
             value={gov}
             onChange={(e) => {
               setGov(e.target.value);
@@ -155,7 +162,9 @@ function Picker({
               setNeighborhoodName("");
             }}
           >
-            <option value="">المحافظة (اختياري)</option>
+            <option value="">
+              {txb("x.familyProfile.coverage.governorateOptional")}
+            </option>
             {descendants(region)
               .filter((n) => n.kind === "governorate")
               .map((n) => (
@@ -164,12 +173,14 @@ function Picker({
                 </option>
               ))}
             {descendants(region).some((n) => n.kind === "city") && (
-              <option value="legacy">مدن المنطقة</option>
+              <option value="legacy">
+                {txb("x.familyProfile.coverage.regionCities")}
+              </option>
             )}
           </select>
         </label>
         <Select
-          title="المدينة"
+          title={txb("x.familyProfile.coverage.city")}
           nodes={cities}
           value={city}
           onChange={(v) => {
@@ -182,7 +193,7 @@ function Picker({
       </div>
       {city && (
         <AreaChecks
-          title="الأحياء — داخل المدينة"
+          title={txb("x.familyProfile.coverage.neighborhoodsTitle")}
           nodes={descendants(city).filter((n) => n.kind === "neighborhood")}
           chosen={chosen}
           setChosen={setChosen}
@@ -190,7 +201,7 @@ function Picker({
       )}
       {city && (
         <AreaChecks
-          title="المراكز — خارج المدينة"
+          title={txb("x.familyProfile.coverage.centersTitle")}
           nodes={descendants(city).filter((n) => n.kind === "center")}
           chosen={chosen}
           setChosen={setChosen}
@@ -210,7 +221,7 @@ function Picker({
             setChosen([]);
           }}
         >
-          أضف المختارة ({chosen.length})
+          {txb("x.familyProfile.coverage.addChosen", { count: chosen.length })}
         </button>
         {/* اختصاران: الأحياء كلها (المدينة)، والمراكز التابعة للمدينة كلها دفعة واحدة. */}
         <button
@@ -219,7 +230,7 @@ function Picker({
           disabled={!city}
           onClick={() => onPick(city)}
         >
-          أضف جميع أحياء المدينة
+          {txb("x.familyProfile.coverage.addAllNeighborhoods")}
         </button>
         {city && descendants(city).some((n) => n.kind === "center") && (
           <button
@@ -230,37 +241,45 @@ function Picker({
                 if (n.kind === "center") onPick(n.id);
             }}
           >
-            أضف جميع المراكز التابعة للمدينة (
-            {descendants(city).filter((n) => n.kind === "center").length})
+            {txb("x.familyProfile.coverage.addAllCenters", {
+              count: descendants(city).filter((n) => n.kind === "center")
+                .length,
+            })}
           </button>
         )}
       </div>
       {city && (
         <fieldset className={s.coverageArea}>
           <legend>
-            الأحياء والمراكز التي تخدمها في{" "}
-            {nodes.find((n) => n.id === city)?.name}
+            {txb("x.familyProfile.coverage.customLegend", {
+              city: nodes.find((n) => n.id === city)?.name ?? "",
+            })}
           </legend>
-          <p>
-            لم تجد اسمه في القائمة؟ اختر نوعه واكتب اسمه، ثم كرر لإضافة بقية
-            نطاقاتك. الحي داخل نطاق المدينة، والمركز خارجه.
-          </p>
+          <p>{tx("x.familyProfile.coverage.customHint")}</p>
           <div className={s.grid}>
             <label className={s.field}>
-              <span className="sr-only">نوع النطاق</span>
+              <span className="sr-only">
+                {txb("x.familyProfile.coverage.customKind")}
+              </span>
               <select
-                aria-label="نوع النطاق"
+                aria-label={txb("x.familyProfile.coverage.customKind")}
                 value={customKind}
                 onChange={(e) =>
                   setCustomKind(e.target.value as "neighborhood" | "center")
                 }
               >
-                <option value="neighborhood">حي — داخل المدينة</option>
-                <option value="center">مركز — خارج المدينة</option>
+                <option value="neighborhood">
+                  {txb("x.familyProfile.coverage.kindNeighborhood")}
+                </option>
+                <option value="center">
+                  {txb("x.familyProfile.coverage.kindCenter")}
+                </option>
               </select>
             </label>
             <label className={s.field}>
-              {customKind === "center" ? "اسم المركز" : "اسم الحي"}
+              {customKind === "center"
+                ? txb("x.familyProfile.coverage.centerName")
+                : txb("x.familyProfile.coverage.neighborhoodName")}
               <input
                 value={customKind === "center" ? centerName : neighborhoodName}
                 onChange={(e) =>
@@ -272,8 +291,8 @@ function Picker({
                 autoComplete="off"
                 placeholder={
                   customKind === "center"
-                    ? "اسم المركز الذي تخدمه"
-                    : "اسم الحي الذي تخدمه"
+                    ? txb("x.familyProfile.coverage.centerPlaceholder")
+                    : txb("x.familyProfile.coverage.neighborhoodPlaceholder")
                 }
               />
             </label>
@@ -298,7 +317,9 @@ function Picker({
               setNeighborhoodName("");
             }}
           >
-            {customKind === "center" ? "أضف المركز" : "أضف الحي"}
+            {customKind === "center"
+              ? txb("x.familyProfile.coverage.addCenter")
+              : txb("x.familyProfile.coverage.addNeighborhood")}
           </button>
         </fieldset>
       )}
@@ -322,6 +343,7 @@ export function CoverageAreasEditor({
   customAreas: CustomCoverageArea[];
   setCustomAreas: React.Dispatch<React.SetStateAction<CustomCoverageArea[]>>;
 }) {
+  const { txb } = useTx();
   return (
     <>
       <Picker
@@ -368,7 +390,7 @@ export function CoverageAreasEditor({
               .join(" / ")}
           </legend>
           <label className={s.field}>
-            رسوم التوصيل (ريال، اختيارية)
+            {txb("x.familyProfile.common.deliveryFeeOptional")}
             <input
               type="number"
               min="0"
@@ -399,7 +421,9 @@ export function CoverageAreasEditor({
               setCustomAreas((old) => old.filter((_, i) => i !== index))
             }
           >
-            إزالة {area.neighborhood || area.center}
+            {txb("x.familyProfile.coverage.remove", {
+              name: area.neighborhood || area.center || "",
+            })}
           </button>
         </fieldset>
       ))}
@@ -409,7 +433,7 @@ export function CoverageAreasEditor({
             {nodes.find((n) => n.id === a.nodeId)?.label ?? a.nodeId}
           </legend>
           <label className={s.field}>
-            رسوم التوصيل (ريال، اختيارية)
+            {txb("x.familyProfile.common.deliveryFeeOptional")}
             <input
               type="number"
               min="0"
@@ -440,7 +464,9 @@ export function CoverageAreasEditor({
               setAreas((old) => old.filter((x) => x.nodeId !== a.nodeId))
             }
           >
-            إزالة {nodes.find((n) => n.id === a.nodeId)?.name}
+            {txb("x.familyProfile.coverage.remove", {
+              name: nodes.find((n) => n.id === a.nodeId)?.name ?? "",
+            })}
           </button>
         </fieldset>
       ))}
@@ -449,6 +475,7 @@ export function CoverageAreasEditor({
 }
 export function CoverageForm() {
   const session = useSession();
+  const { tx, txb } = useTx();
   const [nodes, setNodes] = useState<CoverageNode[]>([]),
     [areas, setAreas] = useState<CoverageArea[]>([]),
     [customAreas, setCustomAreas] = useState<CustomCoverageArea[]>([]),
@@ -478,7 +505,7 @@ export function CoverageForm() {
   }, [session.user]);
   return (
     <AccountShell>
-      <h1>نطاق التغطية</h1>
+      <h1>{txb("x.familyProfile.coverage.title")}</h1>
       <Guard {...session} />
       <Message error={error} success={success} />
       {session.user && loaded && (
@@ -504,7 +531,7 @@ export function CoverageForm() {
                   ),
                 }),
               });
-              setSuccess("تم حفظ نطاقات التغطية");
+              setSuccess(txb("x.familyProfile.coverage.saved"));
             } catch (e) {
               setError((e as Error).message);
             } finally {
@@ -512,11 +539,7 @@ export function CoverageForm() {
             }
           }}
         >
-          <p>
-            اختر المنطقة ثم المدينة، وأضف الأحياء والمراكز التي تخدمها. يمكنك
-            إضافة أكثر من نطاق. رسوم التوصيل اختيارية والاتفاق النهائي مع الأسرة
-            المنتجة خارج الموقع.
-          </p>
+          <p>{tx("x.familyProfile.coverage.intro")}</p>
           <CoverageAreasEditor
             nodes={nodes}
             areas={areas}
@@ -526,12 +549,15 @@ export function CoverageForm() {
           />
           {!!legacy.length && (
             <p>
-              تغطية التوصيل السابقة محفوظة وتدار من ملف الأسرة المنتجة:{" "}
-              {legacy.map((a) => a.label).join("، ")}
+              {tx("x.familyProfile.coverage.legacy", {
+                areas: legacy.map((a) => a.label).join("، "),
+              })}
             </p>
           )}
           <button className={s.button} disabled={busy}>
-            {busy ? "جارٍ الحفظ…" : "حفظ التغطية"}
+            {busy
+              ? txb("x.familyProfile.common.saving")
+              : txb("x.familyProfile.coverage.save")}
           </button>
         </form>
       )}

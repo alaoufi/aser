@@ -1,3 +1,4 @@
+import { T } from "@/components/site-texts";
 import { DeleteAccount } from "@/components/forms/delete-account";
 
 export const metadata = {
@@ -9,28 +10,31 @@ export const metadata = {
 export default function DeleteAccountPage() {
   return (
     <article className="wrap prose page-space">
-      <h1>حذف الحساب</h1>
+      <h1>
+        <T k="x.pages.accountDelete.title" />
+      </h1>
       <p>
-        يمكنك حذف حسابك في أي وقت من هنا، دون التواصل مع أحد. الحذف نهائي ولا
-        يمكن التراجع عنه.
+        <T k="x.pages.accountDelete.intro" />
       </p>
-      <h2>ما الذي يُحذف</h2>
+      <h2>
+        <T k="x.pages.accountDelete.deletedTitle" />
+      </h2>
       <ul>
         <li>
-          حسابك: رقم جوالك واسم المستخدم وكلمة المرور، فلا يمكن الدخول به.
+          <T k="x.pages.accountDelete.deletedAccount" />
         </li>
         <li>
-          طلباتك وتقييماتك واهتماماتك بالعروض وأجهزة الإشعارات وجلسات الدخول.
+          <T k="x.pages.accountDelete.deletedActivity" />
         </li>
         <li>
-          للأسرة المنتجة: ملفها ومنتجاتها وعروضها وطلباتها وتقييماتها وصورها
-          ومكتبة الصور ومناطق التوصيل وأيام الطبخ والمستندات الخاصة.
+          <T k="x.pages.accountDelete.deletedFamily" />
         </li>
       </ul>
-      <h2>ما الذي يبقى</h2>
+      <h2>
+        <T k="x.pages.accountDelete.keptTitle" />
+      </h2>
       <p>
-        المحادثات فقط تبقى كما هي، ليرجع إليها الطرفان والإدارة في حال النزاع،
-        ويظهر اسمك فيها موسومًا «حساب محذوف».
+        <T k="x.pages.accountDelete.keptText" />
       </p>
       <DeleteAccount />
     </article>

@@ -18,6 +18,7 @@ import { FulfillmentCard } from "./fulfillment";
 import { ContactVisibilityCard } from "./contact-visibility";
 import { BrandCard } from "./brand-card";
 import { useTx } from "@/components/site-texts";
+import type { SiteTextKey } from "@/lib/site-texts";
 import { FamilyTableCard } from "./family-table-card";
 import { DeleteAccountSection } from "./delete-account";
 import { CertificateCard } from "./certificate-card";
@@ -70,12 +71,18 @@ type Profile = AdvancedProfile & {
   docs_hidden_at?: string | null;
 };
 // المرفق اختياري: التسجيل يُقبل دونه، والإدارة تفعّل الحساب وتطلب النواقص في ملاحظتها.
-const documentTypes = [
-  ["producer_certificate", "شهادة أسرة منتجة"],
-  ["national_id", "صورة الهوية الوطنية"],
-  ["freelance", "وثيقة عمل حر"],
-  ["commercial_registration", "سجل تجاري"],
-  ["other_document", "شهادة أو مستند آخر"],
+const documentTypes: [string, SiteTextKey][] = [
+  [
+    "producer_certificate",
+    "x.familyProfile.profile.docType.producerCertificate",
+  ],
+  ["national_id", "x.familyProfile.profile.docType.nationalId"],
+  ["freelance", "x.familyProfile.profile.docType.freelance"],
+  [
+    "commercial_registration",
+    "x.familyProfile.profile.docType.commercialRegistration",
+  ],
+  ["other_document", "x.familyProfile.profile.docType.otherDocument"],
 ];
 const pickType = (type?: string) =>
   documentTypes.some(([id]) => id === type) ? type! : "producer_certificate";
@@ -176,13 +183,13 @@ export function ProfileForm({
       !Array.from(categoryChecks).some((c) => c.checked)
     )
       found.push({
-        label: "أقسام منتجاتك",
-        reason: "اختر قسمًا واحدًا على الأقل",
+        label: txb("x.familyProfile.profile.issue.categoriesLabel"),
+        reason: txb("x.familyProfile.profile.issue.categoriesReason"),
         target: categoryChecks[0].id || undefined,
       });
     if (nameTaken)
       found.push({
-        label: "الاسم التجاري المعلن",
+        label: txb("x.familyProfile.profile.tradeName"),
         reason: nameTaken,
         target: "family-trade-name",
       });
@@ -192,13 +199,13 @@ export function ProfileForm({
     let optional: Record<string, unknown> = {};
     const categoryIds = f.getAll("categoryIds").map(String);
     if (!profile && !categoryIds.length) {
-      setError("اختر قسمًا واحدًا على الأقل لمنتجاتك.");
+      setError(txb("x.familyProfile.profile.error.pickCategory"));
       return;
     }
     try {
       if (extrasOpen) {
         optional = {
-          ...advancedPayload(f),
+          ...advancedPayload(f, txb),
           description: f.get("description"),
           neighborhood: f.get("neighborhood"),
           whatsapp: f.get("whatsapp"),
@@ -238,7 +245,7 @@ export function ProfileForm({
           file.size > 10 * 1024 * 1024 ||
           !["application/pdf", "image/jpeg", "image/png"].includes(file.type)
         )
-          throw Error("المرفق PDF أو JPEG أو PNG وبحد أقصى 10 ميجابايت.");
+          throw Error(txb("x.familyProfile.profile.error.fileType"));
         if (
           uploaded.current?.file === file &&
           uploaded.current.type === documentType
@@ -316,11 +323,11 @@ export function ProfileForm({
         (registration || !profile || profile.status === "pending") && later
           ? tx("pledge.success")
           : registration || !profile
-            ? "تم تسجيل أسرتك بنجاح ✓ طلبك الآن تحت المراجعة، وستظهر حالة الحساب أعلى الصفحة. يمكنك إضافة منتجاتك خلال المراجعة."
+            ? txb("x.familyProfile.profile.success.registered")
             : saved.status === "approved"
               ? // قرار المالك 2026-11-24: التعديل العادي لا يعيد الأسرة المعتمدة للمراجعة.
-                "تم حفظ البيانات، وأسرتك ما زالت ظاهرة."
-              : "تم حفظ البيانات وإرسالها للمراجعة.",
+                txb("x.familyProfile.profile.success.savedVisible")
+              : txb("x.familyProfile.profile.success.savedReview"),
       );
       await load().catch(() => {});
       window.dispatchEvent(new Event(FAMILY_STATUS_CHANGED));
@@ -330,7 +337,8 @@ export function ProfileForm({
       setBusy(false);
     }
   }
-  if (!session.ready) return <p role="status">جارٍ تحميل الحساب…</p>;
+  if (!session.ready)
+    return <p role="status">{txb("x.familyProfile.profile.loadingAccount")}</p>;
   if (!user)
     return registration ? (
       <LoginForm register onVerified={setVerified} />
@@ -349,7 +357,7 @@ export function ProfileForm({
       {profile && part === "all" && <FamilyTableCard />}
       {profile && part !== "data" && (
         <Link className={s.button} href="/dashboard/coverage">
-          تحديد نطاق التغطية: المدن والمراكز والأحياء
+          {txb("x.familyProfile.profile.coverageLink")}
         </Link>
       )}
       {profile && part !== "data" && (
@@ -364,12 +372,10 @@ export function ProfileForm({
         <>
           <h1>
             {registration
-              ? "تسجيل أسرة في أكلات جدتنا"
-              : "بيانات الأسرة المنتجة"}
+              ? txb("x.familyProfile.profile.titleRegister")
+              : txb("x.familyProfile.profile.titleData")}
           </h1>
-          <p className={s.muted}>
-            البيانات الأساسية فقط؛ يمكنك إضافة التفاصيل الأخرى لاحقًا.
-          </p>
+          <p className={s.muted}>{tx("x.familyProfile.profile.intro")}</p>
           {profile?.docs_hidden_at && (
             <p className={s.notice} role="alert">
               {tx("docs.family.hidden")}
@@ -387,7 +393,7 @@ export function ProfileForm({
           )}
           <Message error={error} success={success} />
           {!loaded ? (
-            <p role="status">جارٍ تحميل البيانات…</p>
+            <p role="status">{txb("x.familyProfile.profile.loadingData")}</p>
           ) : (
             <form
               key={profile?.id || "new"}
@@ -398,7 +404,7 @@ export function ProfileForm({
               <div className={s.grid}>
                 <div className={s.field}>
                   <label htmlFor="family-trade-name">
-                    الاسم التجاري المعلن
+                    {txb("x.familyProfile.profile.tradeName")}
                   </label>
                   <input
                     id="family-trade-name"
@@ -427,7 +433,7 @@ export function ProfileForm({
                     }}
                   />
                   <small id="trade-name-hint">
-                    يظهر في الموقع وللعملاء، ولا يتكرر لأسرتين.
+                    {tx("x.familyProfile.profile.tradeNameHint")}
                   </small>
                   <small
                     id="trade-name-taken"
@@ -438,7 +444,9 @@ export function ProfileForm({
                   </small>
                 </div>
                 <div className={s.field}>
-                  <label htmlFor="family-real-name">الاسم الحقيقي</label>
+                  <label htmlFor="family-real-name">
+                    {txb("x.familyProfile.profile.realName")}
+                  </label>
                   <input
                     id="family-real-name"
                     name="name"
@@ -448,10 +456,12 @@ export function ProfileForm({
                     defaultValue={profile?.name || user.name}
                     aria-describedby="name-hint"
                   />
-                  <small id="name-hint">للإدارة فقط، ولا يظهر للعملاء.</small>
+                  <small id="name-hint">
+                    {tx("x.familyProfile.profile.realNameHint")}
+                  </small>
                 </div>
                 <label className={s.field}>
-                  رقم الهوية
+                  {txb("x.familyProfile.profile.nationalId")}
                   <input
                     name="nationalId"
                     inputMode="numeric"
@@ -465,7 +475,7 @@ export function ProfileForm({
                   />
                 </label>
                 <label className={s.field}>
-                  رقم الجوال
+                  {txb("x.familyProfile.profile.phone")}
                   <input
                     name="phone"
                     type="tel"
@@ -474,7 +484,9 @@ export function ProfileForm({
                     readOnly
                     aria-describedby="verified-phone"
                   />
-                  <small id="verified-phone">تم التحقق من هذا الجوال.</small>
+                  <small id="verified-phone">
+                    {tx("x.familyProfile.profile.phoneVerified")}
+                  </small>
                 </label>
               </div>
               <fieldset>
@@ -513,7 +525,7 @@ export function ProfileForm({
                 {attaching && (
                   <div className={s.grid}>
                     <label className={s.field}>
-                      نوع المرفق
+                      {txb("x.familyProfile.profile.docTypeLabel")}
                       <select
                         value={documentType}
                         onChange={(e) => {
@@ -522,15 +534,15 @@ export function ProfileForm({
                           uploaded.current = null;
                         }}
                       >
-                        {documentTypes.map(([id, label]) => (
+                        {documentTypes.map(([id, labelKey]) => (
                           <option key={id} value={id}>
-                            {label}
+                            {txb(labelKey)}
                           </option>
                         ))}
                       </select>
                     </label>
                     <label className={s.field}>
-                      الملف
+                      {txb("x.familyProfile.profile.fileLabel")}
                       <input
                         name="file"
                         type="file"
@@ -540,9 +552,7 @@ export function ProfileForm({
                         data-label={tx("docs.fileLabel")}
                         data-reason={tx("docs.fileRequired")}
                       />
-                      <small>
-                        صورة أو PDF، حتى 10 ميجابايت. تراه الإدارة فقط.
-                      </small>
+                      <small>{tx("x.familyProfile.profile.fileHint")}</small>
                     </label>
                     {/* «انتهاء الرخصة» إلزامي مع المستند (قرار المالك 2026-11-29). */}
                     <div className={s.field}>
@@ -565,11 +575,13 @@ export function ProfileForm({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  عرض المرفق المحفوظ
+                  {txb("x.familyProfile.profile.viewDocument")}
                 </a>
               )}
               <fieldset>
-                <legend>موقع العمل</legend>
+                <legend>
+                  {txb("x.familyProfile.profile.workLocationLegend")}
+                </legend>
                 <div className={s.grid}>
                   <LocationFields
                     cities={cities}
@@ -607,7 +619,7 @@ export function ProfileForm({
                 )}
                 <LocationInput
                   name="workLocation"
-                  label="عنوان أو رابط موقع العمل"
+                  label={txb("x.familyProfile.profile.workLocationLabel")}
                   hint={
                     needsLocation
                       ? txb("loc.hintWork")
@@ -617,13 +629,14 @@ export function ProfileForm({
                   required={needsLocation}
                 />
                 <p className={s.muted}>
-                  رقم الهوية والموقع الدقيق خاصان بالأسرة المنتجة والإدارة. يظهر
-                  للزوار اسم المدينة فقط.
+                  {tx("x.familyProfile.profile.privacyNote")}
                 </p>
               </fieldset>
               {!profile && (
                 <fieldset>
-                  <legend>أقسام منتجاتك (اختر قسمًا واحدًا على الأقل)</legend>
+                  <legend>
+                    {txb("x.familyProfile.profile.categoriesLegend")}
+                  </legend>
                   <div className={s.checks}>
                     {categories.map((c) => (
                       <label key={c.id}>
@@ -637,9 +650,7 @@ export function ProfileForm({
                       </label>
                     ))}
                   </div>
-                  <small>
-                    يمكنك تعديلها لاحقًا من لوحة الأسرة دون إعادة مراجعة.
-                  </small>
+                  <small>{tx("x.familyProfile.profile.categoriesHint")}</small>
                 </fieldset>
               )}
               {askCoverage && (
@@ -667,12 +678,14 @@ export function ProfileForm({
                 open={extrasOpen}
                 onToggle={(e) => setExtrasOpen(e.currentTarget.open)}
               >
-                <summary>تفاصيل إضافية (اختيارية)</summary>
+                <summary>
+                  {txb("x.familyProfile.profile.extrasSummary")}
+                </summary>
                 {extrasOpen && (
                   <div className={s.form} style={{ marginTop: 16 }}>
                     <div className={s.grid}>
                       <label className={s.field}>
-                        رقم المستند (إن وجد)
+                        {txb("x.familyProfile.profile.documentNumber")}
                         <input
                           name="documentNumber"
                           maxLength={100}
@@ -680,7 +693,7 @@ export function ProfileForm({
                         />
                       </label>
                       <label className={s.field}>
-                        واتساب (اختياري)
+                        {txb("x.familyProfile.profile.whatsapp")}
                         <input
                           name="whatsapp"
                           type="tel"
@@ -689,7 +702,7 @@ export function ProfileForm({
                         />
                       </label>
                       <label className={s.field}>
-                        الحي (اختياري)
+                        {txb("x.familyProfile.profile.neighborhood")}
                         <input
                           name="neighborhood"
                           maxLength={120}
@@ -698,7 +711,7 @@ export function ProfileForm({
                       </label>
                     </div>
                     <label className={s.field}>
-                      نبذة عن الأسرة المنتجة
+                      {txb("x.familyProfile.profile.description")}
                       <textarea
                         name="description"
                         maxLength={2000}
@@ -712,10 +725,10 @@ export function ProfileForm({
               <FormIssues issues={issues} />
               <button className={s.button} disabled={busy}>
                 {busy
-                  ? "جارٍ الحفظ…"
+                  ? txb("x.familyProfile.common.saving")
                   : profile?.status === "approved"
-                    ? "حفظ"
-                    : "حفظ وإرسال للمراجعة"}
+                    ? txb("x.familyProfile.profile.save")
+                    : txb("x.familyProfile.profile.saveAndReview")}
               </button>
             </form>
           )}
@@ -734,6 +747,7 @@ function FamilyCategories({
   selected: string[];
   onSaved: (ids: string[]) => void;
 }) {
+  const { tx, txb } = useTx();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [success, setSuccess] = useState("");
@@ -748,7 +762,7 @@ function FamilyCategories({
     setError("");
     setSuccess("");
     if (!ids.length) {
-      setError("اختر قسمًا واحدًا على الأقل.");
+      setError(txb("x.familyProfile.categories.error.pickOne"));
       return;
     }
     setBusy(true);
@@ -769,13 +783,13 @@ function FamilyCategories({
         const e = err as Error & { data?: { confirm?: boolean } };
         if (!e.data?.confirm) throw err;
         if (!window.confirm(e.message)) {
-          setError("لم تُحفظ الأقسام؛ منتجاتك كما هي.");
+          setError(txb("x.familyProfile.categories.error.cancelled"));
           return;
         }
         d = await put(true);
       }
       onSaved(d.categoryIds);
-      setSuccess("تم حفظ أقسام منتجاتك.");
+      setSuccess(txb("x.familyProfile.categories.saved"));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -783,13 +797,13 @@ function FamilyCategories({
     }
   }
   return (
-    <section aria-label="أقسام منتجاتي" id="family-categories">
+    <section
+      aria-label={txb("x.familyProfile.categories.title")}
+      id="family-categories"
+    >
       <form className={`${s.form} ${s.card}`} onSubmit={save}>
-        <h2>أقسام منتجاتي</h2>
-        <p className={s.muted}>
-          تختار منها عند إضافة منتج. لا يظهر القسم للزوار إلا إذا كان عليه منتج
-          منشور.
-        </p>
+        <h2>{txb("x.familyProfile.categories.title")}</h2>
+        <p className={s.muted}>{tx("x.familyProfile.categories.hint")}</p>
         <div className={s.checks}>
           {categories.map((c) => (
             <label key={c.id}>
@@ -805,7 +819,9 @@ function FamilyCategories({
           ))}
         </div>
         <button className={s.button} disabled={busy}>
-          {busy ? "جارٍ الحفظ…" : "حفظ أقسامي"}
+          {busy
+            ? txb("x.familyProfile.common.saving")
+            : txb("x.familyProfile.categories.save")}
         </button>
         {/* الرسالة بجانب زر الحفظ حتى تُرى بعد الضغط مباشرة. */}
         <div ref={feedback}>
@@ -844,7 +860,9 @@ function FamilyShareTop({ name }: { name: string }) {
   if (!share) return null;
   return (
     <div className={s.familyShareTop}>
-      <Link href={`/producers/${share.slug}`}>صفحة أسرتي ومنتجاتها ←</Link>
+      <Link href={`/producers/${share.slug}`}>
+        {txb("x.familyProfile.dashboard.myPageLink")}
+      </Link>
       <ShareButton
         title={name}
         url={share.url}
@@ -888,17 +906,20 @@ export function Dashboard() {
                   await api("/api/logout", { method: "POST" });
                   window.location.assign("/");
                 } catch {
-                  window.alert("تعذر تسجيل الخروج. حاول مجددًا.");
+                  window.alert(txb("x.familyProfile.dashboard.logoutError"));
                 }
               }}
             >
-              تسجيل الخروج
+              {txb("x.familyProfile.dashboard.logout")}
             </button>
           </div>
           {isFamilyAccount(session.user) && (
             <p className={s.muted}>
-              أقسام أسرتك في التبويبات أعلاه. ومندوبو التوصيل المعتمدون في
-              مدينتك في <Link href="/couriers">صفحة المندوبين</Link>.
+              {txb("x.familyProfile.dashboard.couriersBefore")}{" "}
+              <Link href="/couriers">
+                {txb("x.familyProfile.dashboard.couriersLink")}
+              </Link>
+              {txb("x.familyProfile.dashboard.couriersAfter")}
             </p>
           )}
           {isFamilyAccount(session.user) && (

@@ -50,6 +50,7 @@ import { VerifiedStoreGate } from "@/components/public/verified-store-gate";
 import { dishPath, findDish } from "@/lib/dishes";
 import { TemplateSwitcher } from "@/components/public/template-switcher";
 import { SiteTextsProvider, T } from "@/components/site-texts";
+import { textOf } from "@/app/text-of";
 import {
   AppearancePicker,
   PALETTE_SCRIPT,
@@ -179,6 +180,7 @@ export default async function RootLayout({
       publicVisitSnapshot(),
       settingValues(),
     ]);
+  const txb = textOf(texts);
   // نصوص «ألوان الموقع» لمنتقي الرأس وقائمة الجوال معًا.
   const paletteTexts = {
     button: texts["palette.button"] || "ألوان الموقع",
@@ -276,7 +278,7 @@ export default async function RootLayout({
               <Link
                 href="/"
                 className="brand"
-                aria-label="أكلات جدتنا — الرئيسية"
+                aria-label={txb("x.pages.layout.brandHomeAria")}
               >
                 <Image
                   className="brand-logo"
@@ -288,13 +290,16 @@ export default async function RootLayout({
                   loading="eager"
                 />
                 <span>
-                  أكلات جدتنا
+                  {txb("x.pages.layout.brandName")}
                   {texts["brand.tagline"] && (
                     <small>{texts["brand.tagline"]}</small>
                   )}
                 </span>
               </Link>
-              <nav className="desktop-nav" aria-label="التنقل الرئيسي">
+              <nav
+                className="desktop-nav"
+                aria-label={txb("x.pages.layout.mainNavAria")}
+              >
                 <Link href="/">
                   <T k="p.layout.t2" />
                 </Link>
@@ -488,7 +493,10 @@ export default async function RootLayout({
                   </Link>
                 </div>
               </div>
-              <nav className="footer-searches" aria-label="عمليات بحث شائعة">
+              <nav
+                className="footer-searches"
+                aria-label={txb("x.pages.layout.popularSearchesAria")}
+              >
                 <h3>
                   <T k="p.layout.t19" />
                 </h3>
@@ -518,10 +526,11 @@ export default async function RootLayout({
               <VisitTracker />
               <div className="footer-bottom">
                 <span>
-                  © {new Date().getFullYear()} أكلات جدتنا
+                  © {new Date().getFullYear()} {txb("x.pages.layout.brandName")}
                   {settings["footer.version"] && (
                     <small className="site-version">
-                      الإصدار <bdi dir="ltr">{SITE_VERSION}</bdi>
+                      <T k="x.pages.layout.version" />{" "}
+                      <bdi dir="ltr">{SITE_VERSION}</bdi>
                     </small>
                   )}
                   {texts["footer.affiliation"] && (
