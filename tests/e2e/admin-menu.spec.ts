@@ -61,7 +61,7 @@ test("the dashboard summary is grouped, and the sidebar lists the sections allow
   await openMenu();
   const menu = page.getByRole("complementary", { name: "أقسام الإدارة" });
   await expect(menu.locator("[role=group]")).toHaveCount(8);
-  await expect(menu.getByRole("navigation").getByRole("link")).toHaveCount(35);
+  await expect(menu.getByRole("navigation").getByRole("link")).toHaveCount(36);
   // رقم في الملخص يفتح قسمه بمساره.
   if (mobile) await page.keyboard.press("Escape");
   await families.getByRole("button", { name: /تنتظر الاعتماد/ }).click();
