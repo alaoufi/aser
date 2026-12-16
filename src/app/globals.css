@@ -5353,6 +5353,18 @@ section.home-producers {
   border-radius: 999px;
   background: #f3ead9;
   color: var(--ink, #2e1d12);
-  font-size: 0.98rem;
+  font-size: 0.95rem;
   font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.view-count-pending {
+  visibility: hidden;
+}
+.card-views.view-count {
+  display: inline-flex;
+  margin: 4px 0 0;
+  padding: 1px 8px;
+  font-size: 0.82rem;
 }

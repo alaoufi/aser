@@ -105,7 +105,8 @@ export function ViewCount({
       .then((d) => d && setStats(d))
       .catch(() => {});
   }, [kind, id]);
-  if (!stats?.visible) return null;
+  if (stats === null) return pendingCount;
+  if (!stats.visible) return null;
   return (
     <p className="view-count">
       <span aria-hidden="true">👁</span>{" "}
@@ -155,9 +156,17 @@ export function FamilyViews({
   );
 }
 
+/** مكان العداد محجوز قبل وصول الأعداد، فلا تنزاح الصفحة حين يظهر (2026-12-17). */
+const pendingCount = (
+  <p className="view-count view-count-pending" aria-hidden="true">
+    👁
+  </p>
+);
+
 export function FamilyViewsSummary() {
   const stats = useContext(FamilyViewsContext);
-  if (!stats?.visible) return null;
+  if (stats === null) return pendingCount;
+  if (!stats.visible) return null;
   return (
     <p className="view-count">
       <span aria-hidden="true">👁</span>{" "}
