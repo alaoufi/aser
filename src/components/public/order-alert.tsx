@@ -109,7 +109,8 @@ export function OrderAlert() {
           <li key={a.id}>
             <strong>{a.productName}</strong>
             <span>
-              {a.name} — {a.quantity} {a.unit}، {meals[a.meal] ?? a.meal}، من{" "}
+              {a.name} — {a.quantity} {a.unit}،{" "}
+              {a.meal ? `${meals[a.meal] ?? a.meal}، ` : ""}من{" "}
               <bdi>{a.startDate}</bdi>
             </span>
           </li>

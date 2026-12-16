@@ -153,6 +153,7 @@ export function OrderRequestForm({
       askArea: coverage.askArea,
       area: coverage.area,
       deliveryAreas,
+      name: session.user?.name,
     });
     setReview(next);
   }
@@ -311,18 +312,6 @@ export function OrderRequestForm({
               </button>
             </div>
             <div className="order-rows">
-              <label className={s.field}>
-                الاسم
-                <input
-                  key={session.user?.id ?? "guest-name"}
-                  name="name"
-                  autoComplete="name"
-                  required
-                  minLength={2}
-                  maxLength={120}
-                  defaultValue={session.user?.name}
-                />
-              </label>
               {session.user && (
                 <label className={s.field}>
                   الجوال
@@ -350,25 +339,30 @@ export function OrderRequestForm({
                   defaultValue={initialDraft?.quantity ?? 1}
                 />
               </label>
-              <label className={s.field}>
-                الوجبة
-                <select
-                  name="meal"
-                  required
-                  key={selectedOffer?.id ?? "no-offer"}
-                  disabled={Boolean(selectedOffer)}
-                  defaultValue={selectedOffer?.meal ?? initialDraft?.meal ?? ""}
-                >
-                  <option value="" disabled>
-                    اختر الوجبة
-                  </option>
-                  {Object.entries(meals).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
+              {/* الوجبة في الاشتراك (إلزامية)، وفي العرض بوجبته الثابتة (طلب المالك 2026-12-16). */}
+              {(kind === "subscription" || selectedOffer) && (
+                <label className={s.field}>
+                  الوجبة
+                  <select
+                    name="meal"
+                    required
+                    key={selectedOffer?.id ?? "no-offer"}
+                    disabled={Boolean(selectedOffer)}
+                    defaultValue={
+                      selectedOffer?.meal ?? initialDraft?.meal ?? ""
+                    }
+                  >
+                    <option value="" disabled>
+                      اختر الوجبة
                     </option>
-                  ))}
-                </select>
-              </label>
+                    {Object.entries(meals).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <PeriodFields
                 minStart={minStart}
                 defaultDays={initialDraft?.days}

@@ -1097,7 +1097,7 @@ export function OrdersAdmin() {
               </a>
             </p>
             <p>
-              {o.quantity} · {meals[o.meal] ?? o.meal} · من{" "}
+              {o.quantity} · {o.meal ? `${meals[o.meal] ?? o.meal} · ` : ""}من{" "}
               <bdi>{o.startDate}</bdi> · أُرسل{" "}
               <bdi>
                 {new Date(o.createdAt).toLocaleString("ar-SA-u-nu-latn")}

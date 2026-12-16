@@ -238,8 +238,9 @@ export function Orders({ producer = false }: { producer?: boolean }) {
                   {order.snapshot.producerName} — {statuses[order.status]}
                 </p>
                 <p>
-                  {meals[order.meal]}، {order.quantity} {order.snapshot.unit}{" "}
-                  لكل يوم، {order.days} أيام
+                  {order.meal ? `${meals[order.meal]}، ` : ""}
+                  {order.quantity} {order.snapshot.unit} لكل يوم، {order.days}{" "}
+                  أيام
                 </p>
                 <p>
                   <bdi>{order.startDate}</bdi> إلى <bdi>{order.endDate}</bdi>
@@ -370,10 +371,12 @@ function ProducerOrder({
             {order.quantity} {order.snapshot.unit} لكل يوم، {order.days} أيام
           </dd>
         </div>
-        <div>
-          <dt>الوجبة</dt>
-          <dd>{meals[order.meal]}</dd>
-        </div>
+        {order.meal && (
+          <div>
+            <dt>الوجبة</dt>
+            <dd>{meals[order.meal]}</dd>
+          </div>
+        )}
         <div>
           <dt>المدة</dt>
           <dd>

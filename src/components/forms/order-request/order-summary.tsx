@@ -44,10 +44,12 @@ export function OrderSummary({
           {x.quantity} {unit ?? ""}
         </dd>
       </div>
-      <div>
-        <dt>الوجبة</dt>
-        <dd>{meals[x.meal] ?? x.meal}</dd>
-      </div>
+      {x.meal && (
+        <div>
+          <dt>الوجبة</dt>
+          <dd>{meals[x.meal] ?? x.meal}</dd>
+        </div>
+      )}
       <div>
         <dt>من تاريخ</dt>
         <dd>

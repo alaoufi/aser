@@ -134,15 +134,6 @@ test.describe("delivery coverage on the product page", () => {
     await facts.screenshot({ path: info.outputPath("coverage-facts.png") });
 
     const form = page.getByRole("region", { name: "طلب المنتج" });
-    await form.getByLabel("الاسم", { exact: true }).fill("طالب اختبار");
-    await pickDate(
-      form,
-      "تاريخ الطلب",
-      new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10),
-    );
-    await form
-      .getByRole("combobox", { name: "الوجبة", exact: true })
-      .selectOption("lunch");
     const area = form.getByRole("combobox", { name: "منطقتك" });
     await expect(area).toBeVisible();
     await area.selectOption("other");

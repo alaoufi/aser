@@ -4874,7 +4874,7 @@ section.home-producers {
 /* نموذج طلب المنتج مضغوط (طلب المالك 2026-12-15): زرّا «طلب» و«اشتراك»، وكل عنوان وحقله في سطر
    واحد بارتفاع أقل ومسافات أقرب. */
 .order-compact {
-  gap: 10px;
+  gap: 8px;
 }
 .order-kind {
   display: grid;
@@ -4886,7 +4886,7 @@ section.home-producers {
   background: var(--paper);
 }
 .order-kind button {
-  min-height: 42px;
+  min-height: 38px;
   border: 0;
   border-radius: 9px;
   background: transparent;
@@ -4902,7 +4902,7 @@ section.home-producers {
 }
 .order-rows {
   display: grid;
-  gap: 8px;
+  gap: 6px;
 }
 .order-rows > label {
   grid-template-columns: 5.4rem minmax(0, 1fr);
@@ -4914,9 +4914,11 @@ section.home-producers {
 .order-rows > label input,
 .order-rows > label select,
 .order-rows fieldset select {
-  min-height: 40px;
-  padding: 6px 10px;
+  min-height: 36px;
+  height: 38px;
+  padding: 4px 10px;
   font-size: 15px;
+  line-height: 1.2;
 }
 .order-rows > fieldset > legend {
   margin-bottom: 4px;
@@ -4926,12 +4928,13 @@ section.home-producers {
   gap: 6px;
 }
 .order-rows > fieldset select {
-  min-height: 40px;
+  min-height: 36px;
   padding-inline: 8px 4px;
   font-size: 14px;
 }
 .order-compact > label textarea {
-  min-height: 64px;
+  min-height: 56px;
+  padding: 6px 10px;
 }
 @media (max-width: 360px) {
   .order-rows > label {
@@ -4954,6 +4957,6 @@ section.home-producers {
   gap: 0 14px;
 }
 .order-compact > fieldset:not(.order-location) label {
-  min-height: 40px;
+  min-height: 34px;
   font-size: 14.5px;
 }

@@ -89,11 +89,11 @@ test.describe("requests on a real isolated catalog product", () => {
   }
   async function fillGuest(page: Page) {
     const form = page.getByRole("region", { name: "طلب المنتج" });
-    await form.getByLabel("الاسم", { exact: true }).fill("طالب اختبار");
+    // لا خانة اسم ولا تاريخ في «طلب» (طلب المالك 2026-12-16): الاسم من الحساب، والتاريخ آلي.
+    await expect(form.getByLabel("الاسم", { exact: true })).toHaveCount(0);
     await expect(form.getByLabel("الجوال", { exact: true })).toHaveValue(
       "+966500000001",
     );
-    await pickDate(form, "تاريخ الطلب", dateAfter(2));
     return form;
   }
   test("a visitor writes the order first, then registers in place and sends it without losing it", async ({
@@ -139,21 +139,14 @@ test.describe("requests on a real isolated catalog product", () => {
     await page.goto(`/products/${productId}`);
     const form = page.getByRole("region", { name: "طلب المنتج" });
     // الزائر يرى نموذج الطلب كاملًا (بلا خانة الجوال؛ يكتبه في التسجيل).
-    await form.getByLabel("الاسم", { exact: true }).fill("زائر سجّل");
     await expect(form.getByLabel("الجوال", { exact: true })).toHaveCount(0);
-    await pickDate(form, "تاريخ الطلب", dateAfter(2));
-    await form
-      .getByRole("combobox", { name: "الوجبة", exact: true })
-      .selectOption("lunch");
     await form
       .getByRole("button", { name: "مراجعة الطلب قبل الإرسال" })
       .click();
-    // التسجيل الميسّر داخل الطلب، والاسم من الطلب.
+    // التسجيل الميسّر داخل الطلب: الاسم يُكتب فيه (لا خانة اسم في الطلب).
     const signup = form.getByTestId("order-signup");
     await expect(signup).toContainText("سجّل لإكمال طلبك");
-    await expect(signup.getByLabel("الاسم", { exact: true })).toHaveValue(
-      "زائر سجّل",
-    );
+    await signup.getByLabel("الاسم", { exact: true }).fill("زائر سجّل");
     await signup.getByLabel("رقم الجوال", { exact: true }).fill("0500000009");
     await signup.screenshot({ path: info.outputPath("order-signup.png") });
     await signup.getByLabel("كلمة المرور", { exact: true }).fill("ab#1");
@@ -173,7 +166,10 @@ test.describe("requests on a real isolated catalog product", () => {
     await expect(form.getByRole("status")).toContainText(
       "تم إرسال طلبك للأسرة المنتجة",
     );
-    expect(sent.at(-1)).toMatchObject({ name: "زائر سجّل", meal: "lunch" });
+    // الاسم من الحساب على الخادم، و«طلب» بلا وجبة ليوم واحد.
+    expect(sent.at(-1)).toMatchObject({ days: 1 });
+    expect(sent.at(-1)).not.toHaveProperty("meal");
+    expect(sent.at(-1)).not.toHaveProperty("name");
   });
   test("«order» shows only the order fields for one day, «subscription» shows the period options", async ({
     page,
@@ -199,11 +195,16 @@ test.describe("requests on a real isolated catalog product", () => {
       form.getByRole("combobox", { name: "طريقة تحديد المدة" }),
     ).toHaveCount(0);
     await expect(form.getByLabel("الكمية", { exact: true })).toBeVisible();
+    // لا تاريخ ولا وجبة في «طلب».
+    await expect(
+      form.getByRole("group", { name: "تاريخ البداية" }),
+    ).toHaveCount(0);
+    await expect(form.getByRole("combobox", { name: "الوجبة" })).toHaveCount(0);
     // العنوان والحقل في سطر واحد: ارتفاع الصف بارتفاع الحقل.
-    const field = form.getByLabel("الاسم", { exact: true });
+    const field = form.getByLabel("الكمية", { exact: true });
     const row = form
       .locator("label")
-      .filter({ hasText: /^\s*الاسم\s*$/ })
+      .filter({ hasText: /^\s*الكمية\s*$/ })
       .first();
     const [r, f] = [await row.boundingBox(), await field.boundingBox()];
     expect(r!.height).toBeLessThan(f!.height + 8);
@@ -216,18 +217,13 @@ test.describe("requests on a real isolated catalog product", () => {
     ).toBeVisible();
     await kinds.getByRole("button", { name: "🧺 طلب" }).click();
     await form
-      .getByRole("combobox", { name: "الوجبة", exact: true })
-      .selectOption("lunch");
-    await form
       .getByRole("button", { name: "مراجعة الطلب قبل الإرسال" })
       .click();
     await form.getByRole("button", { name: "تأكيد وإرسال الطلب" }).click();
     await expect.poll(() => sent.length).toBe(1);
-    expect(sent[0]).toMatchObject({
-      days: 1,
-      meal: "lunch",
-      startDate: dateAfter(2),
-    });
+    expect(sent[0]).toMatchObject({ days: 1 });
+    expect(sent[0].startDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(sent[0]).not.toHaveProperty("meal");
   });
   test("member week, month and inclusive end-date submit clear non-payment requests", async ({
     page,
@@ -244,11 +240,12 @@ test.describe("requests on a real isolated catalog product", () => {
     for (const mode of ["week", "month", "endDate"]) {
       await page.goto(`/products/${productId}`);
       const form = await fillGuest(page);
+      // «اشتراك»: تاريخ البداية والوجبة والمدة (طلب المالك 2026-12-16).
+      await form.getByRole("button", { name: "📅 اشتراك" }).click();
+      await pickDate(form, "تاريخ البداية", dateAfter(2));
       await form
         .getByRole("combobox", { name: "الوجبة", exact: true })
         .selectOption("lunch");
-      // «اشتراك» يُظهر خيارات المدة، والتاريخ المختار يبقى (طلب المالك 2026-12-15).
-      await form.getByRole("button", { name: "📅 اشتراك" }).click();
       await form
         .getByRole("combobox", { name: "طريقة تحديد المدة", exact: true })
         .selectOption(mode);
@@ -321,9 +318,6 @@ test.describe("requests on a real isolated catalog product", () => {
       );
       await page.goto(`/products/${productId}`);
       const form = await fillGuest(page);
-      await form
-        .getByRole("combobox", { name: "الوجبة", exact: true })
-        .selectOption("lunch");
       // الطريقتان متاحتان: لا اختيار مسبق، ويُطلب الاختيار.
       const pickup = form.getByRole("radio", { name: /تسليم مباشر/ });
       const delivery = form.getByRole("radio", { name: /توصيل/ });

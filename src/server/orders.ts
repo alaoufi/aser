@@ -26,10 +26,12 @@ const schema = z
     productId: z.uuid(),
     offerId: z.uuid().optional(),
     requestKey: z.uuid(),
-    name: z.string().trim().min(2).max(120),
+    // الاسم من الحساب إن لم يُرسل (طلب المالك 2026-12-16: لا خانة اسم في النموذج).
+    name: z.string().trim().min(2).max(120).optional(),
     phone: z.string().max(30).optional(),
     quantity: z.number().int().min(1).max(1000),
-    meal: z.enum(["breakfast", "lunch", "dinner", "occasion"]),
+    // اختيارية في «طلب» ليوم واحد، ومطلوبة في الاشتراك من النموذج (طلب المالك 2026-12-16).
+    meal: z.enum(["breakfast", "lunch", "dinner", "occasion"]).optional(),
     startDate: date,
     days: z.number().int().min(1).max(366).optional(),
     endDate: date.optional(),
@@ -175,7 +177,12 @@ export async function submitOrder(user: SessionUser | null, input: unknown) {
   // الطلب للمسجّلين فقط بجوال متحقق منه؛ والجوال يؤخذ من الحساب لا من النموذج.
   if (!user)
     throw new HttpError(401, "سجّل برقم جوالك وتحقق منه أولًا لإرسال الطلب");
-  const value = { ...parseOrderRequest(input), phone: user.phone };
+  const parsed = parseOrderRequest(input);
+  const value = {
+    ...parsed,
+    name: parsed.name ?? user.name,
+    phone: user.phone,
+  };
   const fingerprint = createHash("sha256")
     .update(JSON.stringify({ ...value, userId: user?.id ?? null }))
     .digest("hex");
@@ -238,6 +245,7 @@ export async function submitOrder(user: SessionUser | null, input: unknown) {
     assertCookingStart(cooking.closed, value.startDate, cooking.day);
     let offer:
       { label: string; price: number | null; meal: string } | undefined;
+    let meal: string | undefined = value.meal;
     if (value.offerId) {
       const { assertOfferAccess } = await import("./offers");
       offer = await assertOfferAccess(
@@ -247,8 +255,13 @@ export async function submitOrder(user: SessionUser | null, input: unknown) {
         value.productId,
         client,
       );
-      assertOfferMeal(value.meal, offer.meal);
+      // العرض بوجبة محددة: وجبته هي وجبة الطلب.
+      meal ??= offer.meal;
+      assertOfferMeal(meal, offer.meal);
     }
+    // الوجبة إلزامية في الاشتراك (أكثر من يوم)، واختيارية في «طلب» ليوم واحد (قرار المالك 2026-12-16).
+    if (!meal && (value.endDate !== undefined || (value.days ?? 1) > 1))
+      throw new HttpError(400, "اختر الوجبة للاشتراك");
     const id = randomUUID();
     await client.query(
       `INSERT INTO jdatna.order_requests(id,request_key,request_hash,user_id,producer_id,product_id,offer_id,snapshot,customer_name,phone,quantity,meal,start_date,end_date,notes) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
@@ -267,7 +280,7 @@ export async function submitOrder(user: SessionUser | null, input: unknown) {
         value.name,
         value.phone,
         value.quantity,
-        value.meal,
+        meal ?? null,
         value.startDate,
         value.endDate,
         value.notes,
