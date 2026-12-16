@@ -2,6 +2,7 @@
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState } from "react";
 import type { LatLng } from "@/lib/geo";
+import { siteTextDefaults } from "@/lib/site-texts";
 
 export type MapShape = { points: LatLng[]; color: string; label?: string };
 /** الرياض افتراضيًا حتى يحدد المستخدم موقعه. */
@@ -161,16 +162,18 @@ export function MapView({
 }
 
 /** موقع الجهاز الحالي (بإذن المستخدم). */
-export function currentLocation(): Promise<LatLng> {
+export function currentLocation(
+  messages: { unsupported?: string; denied?: string } = {},
+): Promise<LatLng> {
+  const {
+    unsupported = siteTextDefaults["x.widgets.map.unsupported"],
+    denied = siteTextDefaults["x.widgets.map.denied"],
+  } = messages;
   return new Promise((resolve, reject) => {
-    if (!navigator.geolocation)
-      return reject(new Error("المتصفح لا يدعم تحديد الموقع"));
+    if (!navigator.geolocation) return reject(new Error(unsupported));
     navigator.geolocation.getCurrentPosition(
       (p) => resolve([p.coords.latitude, p.coords.longitude]),
-      () =>
-        reject(
-          new Error("تعذر الوصول لموقعك؛ اضغط على الخريطة لتحديده يدويًا"),
-        ),
+      () => reject(new Error(denied)),
       { enableHighAccuracy: true, timeout: 10000 },
     );
   });

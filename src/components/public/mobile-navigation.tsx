@@ -1,5 +1,5 @@
 "use client";
-import { T } from "@/components/site-texts";
+import { T, useTx } from "@/components/site-texts";
 import { useUnread } from "./message-alert";
 import Link from "next/link";
 import { AccountGreeting, AccountLink, FamilyMenuLinks } from "./account-link";
@@ -14,6 +14,7 @@ export function MobileNavigation({
   /** أول القائمة (قرار المالك 2026-11-27): الألوان والقوالب، ومشاركة التطبيق. */
   tools?: React.ReactNode;
 }) {
+  const { txb } = useTx();
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const outside = (event: PointerEvent) => {
@@ -39,7 +40,7 @@ export function MobileNavigation({
   }, []);
   return (
     <details className="mobile-nav" ref={ref}>
-      <summary aria-label="قائمة التنقل">
+      <summary aria-label={txb("x.widgets.mobileNav.summaryAria")}>
         <svg
           className="menu-open-icon"
           viewBox="0 0 24 24"
@@ -67,7 +68,7 @@ export function MobileNavigation({
       </summary>
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: delegated close after a link activates; links handle keyboard themselves */}
       <nav
-        aria-label="التنقل للجوال"
+        aria-label={txb("x.widgets.mobileNav.navAria")}
         onClick={(event) => {
           if (
             event.target instanceof Element &&
@@ -130,10 +131,13 @@ export function MobileNavigation({
 /** «المحادثات» في قائمة الجوال، مع عدد الرسائل الجديدة (طلب المالك 2026-12-09). */
 function MessagesMenuLink() {
   const count = useUnread();
+  const { txb } = useTx();
   return (
     <Link
       href="/messages"
-      aria-label={count ? `المحادثات، ${count} رسالة جديدة` : undefined}
+      aria-label={
+        count ? txb("x.widgets.common.chatsUnreadAria", { count }) : undefined
+      }
     >
       <T k="c.mobileNav.t7" />
       {count > 0 && (

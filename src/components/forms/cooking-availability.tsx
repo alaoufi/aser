@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useTx } from "@/components/site-texts";
 import { api, Message, s } from "./shared";
 type State = { day: string; notCookingToday: boolean };
 export function CookingAvailability() {
+  const { tx, txb } = useTx();
   const [state, setState] = useState<State | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -31,23 +33,22 @@ export function CookingAvailability() {
   return (
     <section
       className={s.card}
-      aria-label="حالة الطبخ اليوم"
+      aria-label={txb("x.familyProducts.cooking.title")}
       style={{ minWidth: 0, overflowWrap: "anywhere" }}
     >
-      <h2>حالة الطبخ اليوم</h2>
+      <h2>{txb("x.familyProducts.cooking.title")}</h2>
       <Message error={error} />
       {state ? (
         <>
           <p>
-            بتوقيت الرياض · <bdi>{state.day}</bdi>
+            {tx("x.familyProducts.cooking.timezone")} <bdi>{state.day}</bdi>
           </p>
           <p role="status">
-            {state.notCookingToday ? "لا يوجد طبخ اليوم" : "الطبخ متاح اليوم"}
+            {state.notCookingToday
+              ? tx("x.familyProducts.cooking.statusOff")
+              : tx("x.familyProducts.cooking.statusOn")}
           </p>
-          <p>
-            هذا الاختيار لليوم فقط ويعود تلقائيًا في اليوم التالي. تبقى منتجاتك
-            وحالة اعتماد أسرتك كما هي، ويمكن استقبال طلبات تبدأ من الغد.
-          </p>
+          <p>{tx("x.familyProducts.cooking.note")}</p>
           <button
             type="button"
             className={s.button}
@@ -55,14 +56,14 @@ export function CookingAvailability() {
             onClick={toggle}
           >
             {busy
-              ? "جارٍ الحفظ…"
+              ? txb("x.familyProducts.common.saving")
               : state.notCookingToday
-                ? "إتاحة الطبخ اليوم"
-                : "لا يوجد طبخ اليوم"}
+                ? txb("x.familyProducts.cooking.enableButton")
+                : txb("x.familyProducts.cooking.disableButton")}
           </button>
         </>
       ) : (
-        !error && <p role="status">جارٍ تحميل الحالة…</p>
+        !error && <p role="status">{tx("x.familyProducts.cooking.loading")}</p>
       )}
     </section>
   );

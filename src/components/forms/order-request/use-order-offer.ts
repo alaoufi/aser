@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useTx } from "@/components/site-texts";
 import { api } from "../shared";
 
 export type SelectedOffer = {
@@ -19,6 +20,10 @@ export function useOrderOffer(
   const [selectedOffer, setSelectedOffer] = useState<SelectedOffer | null>(
     null,
   );
+  const { txb } = useTx();
+  // نص الخطأ من «نصوص الموقع»: في مرجع حتى لا يعيد تغيّره التحقق من العرض.
+  const unavailable = useRef("");
+  unavailable.current = txb("x.orders.form.offerUnavailable");
   const [offerReady, setOfferReady] = useState(!offerId),
     [offerError, setOfferError] = useState("");
   useEffect(() => {
@@ -36,7 +41,7 @@ export function useOrderOffer(
       .then(({ offer }) => {
         if (!active) return;
         if (offer.id !== offerId || offer.productId !== productId)
-          throw new Error("العرض غير متاح لهذا المنتج");
+          throw new Error(unavailable.current);
         setSelectedOffer(offer);
       })
       .catch((e) => {

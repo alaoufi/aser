@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { T } from "@/components/site-texts";
 import { getSiteTexts } from "@/server/settings";
 
 export const metadata = {
@@ -12,10 +13,14 @@ export default async function SupportPage() {
   const t = await getSiteTexts();
   return (
     <article className="wrap prose page-space">
-      <h1>الدعم والتواصل</h1>
+      <h1>
+        <T k="x.pages.support.title" />
+      </h1>
       {t["support.contact"] ? (
         <p>
-          <strong>للتواصل مع إدارة المنصة:</strong>{" "}
+          <strong>
+            <T k="x.pages.support.contactLabel" />
+          </strong>{" "}
           <bdi>{t["support.contact"]}</bdi>
         </p>
       ) : null}
@@ -25,28 +30,44 @@ export default async function SupportPage() {
           {t["support.title"] || "رسائلي للإدارة"}
         </Link>
       </p>
-      <h2>بخصوص طلب أو منتج</h2>
+      <h2>
+        <T k="x.pages.support.orderTitle" />
+      </h2>
       <p>
-        الاتفاق على التفاصيل والسعر والاستلام يتم مع الأسرة المنتجة مباشرة. افتح
-        «المحادثات» من أعلى الموقع، أو اضغط «مراسلة» من طلبك في{" "}
-        <Link href="/orders">طلباتي</Link>.
+        <T k="x.pages.support.orderText" />{" "}
+        <Link href="/orders">
+          <T k="x.pages.support.ordersLink" />
+        </Link>
+        .
       </p>
-      <h2>الإبلاغ عن محتوى أو مستخدم</h2>
+      <h2>
+        <T k="x.pages.support.reportTitle" />
+      </h2>
       <ul>
         <li>
-          من صفحة المنتج أو الأسرة المنتجة: زر «إبلاغ» يصل للإدارة لمراجعته.
+          <T k="x.pages.support.reportFromPage" />
         </li>
         <li>
-          من المحادثة: زر الخيارات ⋮ ثم «إبلاغ عن المحادثة»، ويمكنك «حظر
-          المحادثة» فلا يستطيع أي طرف الإرسال فيها.
+          <T k="x.pages.support.reportFromChat" />
         </li>
       </ul>
-      <h2>حسابك وبياناتك</h2>
+      <h2>
+        <T k="x.pages.support.accountTitle" />
+      </h2>
       <p>
-        يمكنك حذف حسابك وبياناتك الشخصية بنفسك في أي وقت من{" "}
-        <Link href="/account/delete">حذف الحساب</Link>. واطلع على{" "}
-        <Link href="/privacy">سياسة الخصوصية</Link> و
-        <Link href="/terms">شروط الاستخدام</Link>.
+        <T k="x.pages.support.accountText" />{" "}
+        <Link href="/account/delete">
+          <T k="x.pages.support.deleteLink" />
+        </Link>
+        <T k="x.pages.support.accountSee" />{" "}
+        <Link href="/privacy">
+          <T k="x.pages.support.privacyLink" />
+        </Link>{" "}
+        <T k="x.pages.support.and" />
+        <Link href="/terms">
+          <T k="x.pages.support.termsLink" />
+        </Link>
+        .
       </p>
     </article>
   );

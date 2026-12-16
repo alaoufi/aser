@@ -1,11 +1,12 @@
 "use client";
-import { T } from "@/components/site-texts";
+import { T, useTx } from "@/components/site-texts";
 import { useState } from "react";
 import { api, useSession } from "@/components/forms/session";
 
 /** نموذج الاقتراح: للزائر والعضو. الاسم ووسيلة التواصل اختياريان للزائر. */
 export function SuggestionForm() {
   const { user } = useSession();
+  const { txb } = useTx();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
@@ -39,7 +40,7 @@ export function SuggestionForm() {
   return (
     <form className="suggestion-form" onSubmit={submit}>
       <label>
-        اقتراحك
+        {txb("x.widgets.suggest.bodyLabel")}
         <textarea
           name="body"
           required
@@ -52,17 +53,19 @@ export function SuggestionForm() {
       {!user && (
         <>
           <label>
-            اسمك (اختياري)
+            {txb("x.widgets.suggest.nameLabel")}
             <input name="name" maxLength={120} autoComplete="name" />
           </label>
           <label>
-            جوالك أو بريدك للرد (اختياري)
+            {txb("x.widgets.suggest.contactLabel")}
             <input name="contact" maxLength={120} dir="ltr" />
           </label>
         </>
       )}
       <button className="button" disabled={busy}>
-        {busy ? "جارٍ الإرسال…" : "إرسال الاقتراح"}
+        {busy
+          ? txb("x.widgets.common.sending")
+          : txb("x.widgets.suggest.submit")}
       </button>
       <div aria-live="polite">
         {sent && (

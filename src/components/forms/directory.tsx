@@ -13,6 +13,8 @@ import {
   useSession,
 } from "./shared";
 import { ChatButton } from "./chat";
+import { T, useTx } from "@/components/site-texts";
+import type { SiteTextKey } from "@/lib/site-texts";
 
 /**
  * «دليلي»: دفتر جهات خاص بصاحبه (قرار المالك 2026-11-22). العميل يحفظ الأسر والمندوبين،
@@ -39,14 +41,15 @@ type ContactsApi = {
   ) => Promise<{ name?: string[]; tel?: string[] }[]>;
 };
 
-const KINDS: { kind: Entry["kind"]; label: string }[] = [
-  { kind: "family", label: "الأسر المنتجة" },
-  { kind: "customer", label: "عملائي" },
-  { kind: "courier", label: "المندوبون" },
-  { kind: "contact", label: "جهاتي" },
+const KINDS: { kind: Entry["kind"]; labelKey: SiteTextKey }[] = [
+  { kind: "family", labelKey: "x.courier.directory.kind.family" },
+  { kind: "customer", labelKey: "x.courier.directory.kind.customer" },
+  { kind: "courier", labelKey: "x.courier.directory.kind.courier" },
+  { kind: "contact", labelKey: "x.courier.directory.kind.contact" },
 ];
 
 export function Directory() {
+  const { tx, txb } = useTx();
   const session = useSession();
   const [entries, setEntries] = useState<Entry[] | null>(null);
   const [error, setError] = useState("");
@@ -100,7 +103,7 @@ export function Directory() {
       // ما زاد على 50 في المرة، أو على سعة الدليل (500)، يُذكر عدده.
       const over = all.length - list.length + (r.full ?? 0);
       setSuccess(
-        `أُضيفت ${r.added} جهة${r.skipped ? `، وتُركت ${r.skipped} (مكررة أو رقمها غير صحيح)` : ""}${over ? `، ولم تُضف ${over} (الحد 50 في المرة و500 في الدليل)` : ""}.`,
+        `${txb("x.courier.directory.import.added", { added: r.added })}${r.skipped ? txb("x.courier.directory.import.skipped", { skipped: r.skipped }) : ""}${over ? txb("x.courier.directory.import.over", { over }) : ""}.`,
       );
     }, "");
   }
@@ -112,11 +115,13 @@ export function Directory() {
       <Guard {...session} />
       {session.user && (
         <section aria-labelledby="directory-title" className="directory">
-          <h1 id="directory-title">دليلي</h1>
+          <h1 id="directory-title">
+            <T k="x.courier.directory.title" />
+          </h1>
           <p className={s.muted}>
             {family
-              ? "احفظ عملاءك ومندوبيك والأسر التي تتعامل معها، وتواصل معهم بضغطة. الدليل لك وحدك."
-              : "احفظ الأسر والمندوبين الذين تتعامل معهم، وتواصل معهم بضغطة. الدليل لك وحدك."}
+              ? tx("x.courier.directory.introFamily")
+              : tx("x.courier.directory.introCustomer")}
           </p>
           <Message error={error} success={success} />
           <div className="directory-actions">
@@ -125,7 +130,7 @@ export function Directory() {
               className={s.button}
               onClick={() => setAdding((a) => !a)}
             >
-              ＋ إضافة يدوية
+              {txb("x.courier.directory.addManual")}
             </button>
             {picker && (
               <button
@@ -133,7 +138,7 @@ export function Directory() {
                 className={s.buttonSecondary}
                 onClick={fromPhone}
               >
-                من جهات الجوال
+                {txb("x.courier.directory.fromPhone")}
               </button>
             )}
           </div>
@@ -144,20 +149,21 @@ export function Directory() {
                 run(async () => {
                   await api("/api/directory", {
                     method: "POST",
-                    saved: "تمت إضافة الجهة إلى دليلي",
+                    saved: txb("x.courier.directory.toastAdded"),
                     body: JSON.stringify({ contact: v }),
                   });
                   setAdding(false);
-                }, "تمت إضافة الجهة إلى دليلي ✓")
+                }, txb("x.courier.directory.added"))
               }
             />
           )}
           {!entries ? (
-            <p role="status">جارٍ التحميل…</p>
+            <p role="status">
+              <T k="x.courier.loading" />
+            </p>
           ) : !entries.length ? (
             <p className={s.notice}>
-              دليلك فارغ. احفظ أسرة من صفحتها بزر «أضف إلى دليلي»، أو أضف جهة
-              يدويًا.
+              <T k="x.courier.directory.empty" />
             </p>
           ) : (
             shown.map((k) => {
@@ -166,11 +172,11 @@ export function Directory() {
               return (
                 <section
                   key={k.kind}
-                  aria-label={k.label}
+                  aria-label={txb(k.labelKey)}
                   className="directory-group"
                 >
                   <h2>
-                    {k.label} <small>({list.length})</small>
+                    {txb(k.labelKey)} <small>({list.length})</small>
                   </h2>
                   <ul className="directory-list">
                     {list.map((e) => {
@@ -198,7 +204,7 @@ export function Directory() {
                                 className={s.buttonSecondary}
                                 href={telHref(phone) ?? undefined}
                               >
-                                اتصال
+                                {txb("x.courier.call")}
                               </a>
                             )}
                             {wa && whatsappHref(wa) && (
@@ -208,7 +214,7 @@ export function Directory() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                               >
-                                واتساب
+                                {txb("x.courier.whatsapp")}
                               </a>
                             )}
                             {e.kind === "family" && e.slug && (
@@ -216,7 +222,7 @@ export function Directory() {
                             )}
                             {!phone && !wa && e.kind !== "family" && (
                               <small className={s.muted}>
-                                لا رقم ظاهر؛ أضف جوالًا أو واتساب.
+                                <T k="x.courier.directory.noNumber" />
                               </small>
                             )}
                           </div>
@@ -228,24 +234,32 @@ export function Directory() {
                                 setEditing(editing === e.id ? null : e.id)
                               }
                             >
-                              {editing === e.id ? "إغلاق" : "تعديل"}
+                              {editing === e.id
+                                ? txb("x.courier.directory.closeEdit")
+                                : txb("x.courier.directory.edit")}
                             </button>
                             <button
                               type="button"
                               className="text-link"
                               onClick={() =>
-                                window.confirm(`حذف «${e.name}» من دليلك؟`) &&
+                                window.confirm(
+                                  txb("x.courier.directory.deleteConfirm", {
+                                    name: e.name,
+                                  }),
+                                ) &&
                                 run(
                                   () =>
                                     api(`/api/directory/${e.id}`, {
                                       method: "DELETE",
-                                      saved: "تم الحذف من دليلي",
+                                      saved: txb(
+                                        "x.courier.directory.toastDeleted",
+                                      ),
                                     }),
-                                  "تم الحذف من دليلي ✓",
+                                  txb("x.courier.directory.deleted"),
                                 )
                               }
                             >
-                              حذف
+                              {txb("x.courier.directory.delete")}
                             </button>
                           </div>
                           {editing === e.id && (
@@ -256,11 +270,13 @@ export function Directory() {
                                 run(async () => {
                                   await api(`/api/directory/${e.id}`, {
                                     method: "PATCH",
-                                    saved: "تم حفظ التعديلات",
+                                    saved: txb(
+                                      "x.courier.directory.toastSaved",
+                                    ),
                                     body: JSON.stringify(v),
                                   });
                                   setEditing(null);
-                                }, "تم حفظ التعديلات ✓")
+                                }, txb("x.courier.directory.saved"))
                               }
                             />
                           )}
@@ -292,6 +308,7 @@ function ContactForm({
   }) => Promise<unknown> | void;
   onCancel: () => void;
 }) {
+  const { txb } = useTx();
   const manual = !entry || entry.kind === "contact";
   // الزر معطّل أثناء الحفظ: ضغطتان سريعتان لا تضيفان الجهة مرتين.
   const [busy, setBusy] = useState(false);
@@ -317,7 +334,7 @@ function ContactForm({
     >
       {manual && (
         <label className={s.field}>
-          <span>الاسم</span>
+          <span>{txb("x.courier.directory.form.name")}</span>
           <input
             name="name"
             required
@@ -327,7 +344,7 @@ function ContactForm({
         </label>
       )}
       <label className={s.field}>
-        <span>الجوال</span>
+        <span>{txb("x.courier.directory.form.phone")}</span>
         <input
           name="phone"
           inputMode="tel"
@@ -338,7 +355,7 @@ function ContactForm({
         />
       </label>
       <label className={s.field}>
-        <span>واتساب</span>
+        <span>{txb("x.courier.whatsapp")}</span>
         <input
           name="whatsapp"
           inputMode="tel"
@@ -349,15 +366,17 @@ function ContactForm({
         />
       </label>
       <label className={s.field}>
-        <span>ملاحظة (لك وحدك)</span>
+        <span>{txb("x.courier.directory.form.note")}</span>
         <input name="note" maxLength={300} defaultValue={entry?.note ?? ""} />
       </label>
       <div className={s.actions}>
         <button type="submit" className={s.button} disabled={busy}>
-          {entry ? "حفظ التعديلات" : "إضافة"}
+          {entry
+            ? txb("x.courier.directory.form.save")
+            : txb("x.courier.directory.form.add")}
         </button>
         <button type="button" className={s.buttonSecondary} onClick={onCancel}>
-          إلغاء
+          {txb("x.courier.directory.form.cancel")}
         </button>
       </div>
     </form>
@@ -370,6 +389,7 @@ export function DirectoryButton({
 }: {
   target: { producer: string } | { courier: string } | { customer: string };
 }) {
+  const { txb } = useTx();
   const { user } = useSession();
   const [saved, setSaved] = useState<boolean | null>(null);
   const [error, setError] = useState("");
@@ -386,7 +406,7 @@ export function DirectoryButton({
   if (saved)
     return (
       <Link href="/directory" className="button secondary directory-saved">
-        ✓ في دليلي
+        {txb("x.courier.directory.button.saved")}
       </Link>
     );
   return (
@@ -399,7 +419,7 @@ export function DirectoryButton({
           try {
             await api("/api/directory", {
               method: "POST",
-              saved: "تمت الإضافة إلى دليلي",
+              saved: txb("x.courier.directory.button.toastAdded"),
               body: JSON.stringify(target),
             });
             setSaved(true);
@@ -408,7 +428,7 @@ export function DirectoryButton({
           }
         }}
       >
-        ＋ أضف إلى دليلي
+        {txb("x.courier.directory.button.add")}
       </button>
       {error && (
         <small role="alert" className="directory-error">

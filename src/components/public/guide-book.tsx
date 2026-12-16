@@ -1,5 +1,5 @@
 "use client";
-import { T, useSiteTextsContext } from "@/components/site-texts";
+import { T, useSiteTextsContext, useTx } from "@/components/site-texts";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GuideArt } from "./guide-art";
@@ -46,14 +46,6 @@ export type GuideCopy = {
   backLead: string;
   backLink?: { href: string; label: string };
 };
-const USER_GUIDE: GuideCopy = {
-  label: "دليل المستخدم",
-  title: "دليل المستخدم",
-  lead: "كل ما تحتاجه لتطلب وتطبخ وتشترك، خطوة بخطوة",
-  backTitle: "شكرًا لك",
-  backLead: "أكل بيت من أسر بلدك، بيد جدتنا وطعمها.",
-  backLink: { href: "/", label: "إلى الصفحة الرئيسية" },
-};
 
 /**
  * دليل المستخدم على هيئة كتاب ثلاثي الأبعاد يُقلَّب من اليمين إلى اليسار كالكتاب العربي:
@@ -63,7 +55,7 @@ const USER_GUIDE: GuideCopy = {
 export function GuideBook({
   version,
   chapters = GUIDE_CHAPTERS,
-  copy = USER_GUIDE,
+  copy: copyProp,
   hash = true,
   textPrefix = "guide",
 }: {
@@ -78,6 +70,16 @@ export function GuideBook({
 }) {
   // نصوص الفصول من «نصوص الموقع» إن عُدّلت.
   const texts = useSiteTextsContext();
+  const { tx, txb } = useTx();
+  // الافتراضي: نصوص غلافي دليل المستخدم من «نصوص الموقع».
+  const copy: GuideCopy = copyProp ?? {
+    label: txb("x.widgets.guideBook.name"),
+    title: tx("x.widgets.guideBook.title"),
+    lead: tx("x.widgets.guideBook.lead"),
+    backTitle: tx("x.widgets.guideBook.backTitle"),
+    backLead: tx("x.widgets.guideBook.backLead"),
+    backLink: { href: "/", label: txb("x.widgets.guideBook.backLink") },
+  };
   const pages = useMemo(
     () => buildPages(localizeChapters(chapters, texts, textPrefix)),
     [chapters, texts, textPrefix],
@@ -146,12 +148,19 @@ export function GuideBook({
 
   const label =
     flipped === 0
-      ? "الغلاف"
+      ? txb("x.widgets.guideBook.posCover")
       : flipped >= last
-        ? "الغلاف الخلفي"
+        ? txb("x.widgets.guideBook.posBack")
         : narrow
-          ? `صفحة ${page} من ${pages.length - 2}`
-          : `الصفحتان ${visible[0]} و${Math.min(visible[1], pages.length - 2)} من ${pages.length - 2}`;
+          ? txb("x.widgets.guideBook.posPage", {
+              page,
+              total: pages.length - 2,
+            })
+          : txb("x.widgets.guideBook.posPages", {
+              first: visible[0],
+              second: Math.min(visible[1], pages.length - 2),
+              total: pages.length - 2,
+            });
   useEffect(() => {
     if (live.current) live.current.textContent = label;
   }, [label]);
@@ -181,7 +190,9 @@ export function GuideBook({
           aria-pressed={flat}
           onClick={() => setFlat((v) => !v)}
         >
-          {flat ? "عرض الكتاب ثلاثي الأبعاد" : "عرض الدليل نصًّا متصلًا"}
+          {flat
+            ? txb("x.widgets.guideBook.modeBook")
+            : txb("x.widgets.guideBook.modeFlat")}
         </button>
         {flat && (
           <button
@@ -215,7 +226,7 @@ export function GuideBook({
       ) : (
         <section
           className={b.stage}
-          aria-roledescription="كتاب"
+          aria-roledescription={txb("x.widgets.guideBook.roleDescription")}
           aria-label={copy.label}
           onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
           onTouchEnd={(e) => {
@@ -260,7 +271,10 @@ export function GuideBook({
               );
             })}
           </div>
-          <nav className={b.controls} aria-label="تقليب الصفحات">
+          <nav
+            className={b.controls}
+            aria-label={txb("x.widgets.guideBook.controlsAria")}
+          >
             <button
               type="button"
               onClick={() => step(-1)}
@@ -321,7 +335,9 @@ function PageFace({
         />
         <p className={b.coverTitle}>{copy.title}</p>
         <p className={b.coverLead}>{copy.lead}</p>
-        <p className={b.coverVersion}>الإصدار {version}</p>
+        <p className={b.coverVersion}>
+          <T k="x.widgets.guideBook.version" vars={{ version }} />
+        </p>
         {!flat && (
           <button type="button" className={b.openButton} onClick={() => go(1)}>
             <T k="c.guide.t6" />
@@ -401,7 +417,9 @@ function PageFace({
       data-chapter={c.id}
     >
       <header className={`${b.band} ${b[c.tone]}`}>
-        <span className={b.chapterNo}>الفصل {page.number}</span>
+        <span className={b.chapterNo}>
+          <T k="x.widgets.guideBook.chapterNo" vars={{ n: page.number }} />
+        </span>
         <span className={b.audience}>{c.audience}</span>
       </header>
       <h2 id={`guide-${c.id}`} className={b.chapterTitle}>

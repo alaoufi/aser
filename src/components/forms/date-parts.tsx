@@ -1,21 +1,22 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useTx } from "@/components/site-texts";
+import type { SiteTextKey } from "@/lib/site-texts";
 import s from "./account.module.css";
 
-const MONTHS = [
-  "يناير",
-  "فبراير",
-  "مارس",
-  "أبريل",
-  "مايو",
-  "يونيو",
-  "يوليو",
-  "أغسطس",
-  "سبتمبر",
-  "أكتوبر",
-  "نوفمبر",
-  "ديسمبر",
+const MONTHS: SiteTextKey[] = [
+  "x.subs.date.month1",
+  "x.subs.date.month2",
+  "x.subs.date.month3",
+  "x.subs.date.month4",
+  "x.subs.date.month5",
+  "x.subs.date.month6",
+  "x.subs.date.month7",
+  "x.subs.date.month8",
+  "x.subs.date.month9",
+  "x.subs.date.month10",
+  "x.subs.date.month11",
+  "x.subs.date.month12",
 ];
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -59,7 +60,7 @@ export function DateParts({
   /** أقل تاريخ مقبول YYYY-MM-DD: ما قبله يمنع الإرسال برسالة (تاريخ بداية الطلب، 2026-12-13). */
   min?: string;
 }) {
-  const { tx } = useTx();
+  const { tx, txb } = useTx();
   const [initY, initM, initD] = (defaultValue ?? "").slice(0, 10).split("-");
   const [day, setDay] = useState(initD ? String(Number(initD)) : "");
   const [month, setMonth] = useState(initM ? String(Number(initM)) : "");
@@ -111,7 +112,7 @@ export function DateParts({
           <option value="">{tx("date.month")}</option>
           {MONTHS.map((m, i) => (
             <option key={m} value={i + 1}>
-              {i + 1} - {m}
+              {i + 1} - {txb(m)}
             </option>
           ))}
         </select>

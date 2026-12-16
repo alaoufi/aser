@@ -1,5 +1,5 @@
 "use client";
-import { T } from "@/components/site-texts";
+import { T, useTx } from "@/components/site-texts";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/components/forms/session";
@@ -22,6 +22,7 @@ const SEEN = "jdatna:family-welcome";
  */
 export function FamilyWelcome({ texts }: { texts: WelcomeTexts }) {
   const { user } = useSession();
+  const { txb } = useTx();
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -59,7 +60,7 @@ export function FamilyWelcome({ texts }: { texts: WelcomeTexts }) {
         <button
           type="button"
           className="family-welcome-close"
-          aria-label="إغلاق الترحيب"
+          aria-label={txb("x.widgets.welcome.closeAria")}
           onClick={close}
         >
           ×
@@ -71,7 +72,10 @@ export function FamilyWelcome({ texts }: { texts: WelcomeTexts }) {
           {texts["welcome.title"] || "مرحبا بك جيت ومعك الخير"}
         </h2>
         {texts["welcome.subtitle"] && <p>{texts["welcome.subtitle"]}</p>}
-        <nav aria-label="اختصارات الأسرة" className="family-welcome-links">
+        <nav
+          aria-label={txb("x.widgets.welcome.linksAria")}
+          className="family-welcome-links"
+        >
           <Link href="/dashboard/products" onClick={close}>
             <strong>{texts["welcome.products"] || "إضافة منتجاتك"}</strong>
             <small>

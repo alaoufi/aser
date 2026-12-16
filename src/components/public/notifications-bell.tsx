@@ -15,12 +15,12 @@ type Item = {
   read: boolean;
 };
 
-const ago = (iso: string) => {
+const ago = (iso: string, txb: ReturnType<typeof useTx>["txb"]) => {
   const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
-  if (m < 1) return "الآن";
-  if (m < 60) return `قبل ${m} د`;
+  if (m < 1) return txb("x.widgets.notif.now");
+  if (m < 60) return txb("x.widgets.notif.minutesAgo", { n: m });
   const h = Math.round(m / 60);
-  if (h < 24) return `قبل ${h} س`;
+  if (h < 24) return txb("x.widgets.notif.hoursAgo", { n: h });
   return new Date(iso).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", {
     day: "numeric",
     month: "short",
@@ -189,7 +189,7 @@ export function NotificationsBell() {
                 >
                   <strong>{n.title}</strong>
                   {n.body && <span>{n.body}</span>}
-                  <small>{ago(n.createdAt)}</small>
+                  <small>{ago(n.createdAt, txb)}</small>
                 </Link>
               </li>
             ))}

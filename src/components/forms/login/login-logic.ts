@@ -59,14 +59,20 @@ export function accountPage(user: { role: string }, next?: string) {
   return next === home ? next : home;
 }
 
-export function loginTitle(mode: LoginMode, verified: boolean) {
-  return verified
-    ? "إعداد بيانات الدخول"
-    : mode === "password"
-      ? "الدخول إلى أكلات جدتنا"
-      : mode === "signup"
-        ? "حساب جديد في أكلات جدتنا"
-        : "نسيت كلمة المرور";
+/** عناوين نموذج الدخول الأصلية؛ المكوّن يمرّر المعدَّل من «نصوص الموقع». */
+export const LOGIN_TITLES = {
+  verified: "إعداد بيانات الدخول",
+  password: "الدخول إلى أكلات جدتنا",
+  signup: "حساب جديد في أكلات جدتنا",
+  recover: "نسيت كلمة المرور",
+};
+
+export function loginTitle(
+  mode: LoginMode,
+  verified: boolean,
+  titles: typeof LOGIN_TITLES = LOGIN_TITLES,
+) {
+  return verified ? titles.verified : titles[mode];
 }
 
 /** رقم الدعوة من ملف تعريف الارتباط (رابط jdtna.sa/r/رقم العضو). */

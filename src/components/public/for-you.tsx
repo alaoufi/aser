@@ -1,5 +1,5 @@
 "use client";
-import { T } from "@/components/site-texts";
+import { T, useTx } from "@/components/site-texts";
 import { useEffect, useState } from "react";
 import type { Product } from "@/lib/types";
 import { useSession } from "@/components/forms/session";
@@ -22,6 +22,7 @@ export function ForYou({
   exclude?: string[];
 }) {
   const { user } = useSession();
+  const { tx } = useTx();
   const [items, setItems] = useState<Suggestion[] | null>(null);
   const [personal, setPersonal] = useState(false);
   useEffect(() => {
@@ -52,8 +53,8 @@ export function ForYou({
         </h2>
         <p className="for-you-note">
           {personal
-            ? "حسب طلباتك وتقييماتك وما تصفحته"
-            : "الأكثر طلبًا قريبًا منك، ويتعلم ذوقك مع طلباتك"}
+            ? tx("x.widgets.forYou.notePersonal")
+            : tx("x.widgets.forYou.noteGeneral")}
         </p>
       </div>
       <div className="product-grid">

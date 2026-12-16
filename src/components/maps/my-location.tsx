@@ -166,7 +166,10 @@ export function LocationPicker({
           type="button"
           className="button secondary"
           onClick={() =>
-            currentLocation()
+            currentLocation({
+              unsupported: txb("x.widgets.map.unsupported"),
+              denied: txb("x.widgets.map.denied"),
+            })
               .then((p) => {
                 setPoint(p);
                 setFocus(p);

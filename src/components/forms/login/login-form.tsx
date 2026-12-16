@@ -181,11 +181,10 @@ export function LoginForm({
   // خطوات النموذج: كل واحدة تقرأ حقولها وتنتقل للتالية.
   type Login = { user: SessionUser; next: string };
   async function saveCredentials(f: FormData) {
-    if (!canSetCredentials)
-      throw new Error("أعد التحقق من الجوال لتعيين كلمة المرور");
+    if (!canSetCredentials) throw new Error(txb("x.account.login.reverify"));
     const password = String(f.get("password") ?? "");
     if (password !== f.get("confirmPassword"))
-      throw new Error("كلمتا المرور غير متطابقتين");
+      throw new Error(txb("x.account.login.mismatch"));
     const payload: { password: string; username?: string | null } = {
       password,
     };
@@ -228,7 +227,7 @@ export function LoginForm({
       const password = String(f.get("password") ?? "");
       if (password.length < 4) throw new Error(tx("signup.passwordShort"));
       if (password !== f.get("confirmPassword"))
-        throw new Error("كلمتا المرور غير متطابقتين");
+        throw new Error(txb("x.account.login.mismatch"));
       setSignupPassword(password);
     }
     let id: string;
@@ -264,9 +263,7 @@ export function LoginForm({
       },
     );
     if (!d.canSetCredentials)
-      throw new Error(
-        "تعذر اعتماد إذن إعداد كلمة المرور؛ أعد التحقق من الجوال",
-      );
+      throw new Error(txb("x.account.login.noCredentialGrant"));
     if (signup && signupPassword) {
       // كلمة المرور كُتبت في الخطوة الأولى: تُحفظ مباشرة بعد التحقق من الجوال.
       const saved = await api<Login>("/api/auth/credentials", {
@@ -321,14 +318,16 @@ export function LoginForm({
         onVerified={onVerified}
       />
     );
-  if (!session.ready) return <p role="status">جارٍ التحقق من الحساب…</p>;
+  if (!session.ready) return <p role="status">{txb("x.account.checking")}</p>;
   if (session.user && !verified)
     return (
       <section className={s.card}>
-        <h1>أهلًا {session.user.name}</h1>
-        <p>أنت مسجل الدخول بالفعل.</p>
+        <h1>
+          {txb("x.account.login.already.title", { name: session.user.name })}
+        </h1>
+        <p>{tx("x.account.login.already.body")}</p>
         <Link className={s.button} href={homeFor(session.user.role)}>
-          متابعة إلى حسابي
+          {txb("x.account.login.already.go")}
         </Link>
       </section>
     );
@@ -337,14 +336,21 @@ export function LoginForm({
       className={s.card}
       style={{ minWidth: 0, overflowWrap: "anywhere" }}
     >
-      <h1>{loginTitle(mode, Boolean(verified))}</h1>
+      <h1>
+        {loginTitle(mode, Boolean(verified), {
+          verified: txb("x.account.login.title.verified"),
+          password: txb("x.account.login.title.password"),
+          signup: txb("x.account.login.title.signup"),
+          recover: txb("x.account.login.title.recover"),
+        })}
+      </h1>
       <p className={s.muted}>
         {verified
-          ? "تحققنا من جوالك لإعداد كلمة المرور. احفظ كلمة مرور خلال عشر دقائق لإكمال الدخول. اسم المستخدم اختياري."
+          ? tx("x.account.login.intro.verified")
           : mode === "password"
-            ? "ادخل باسم المستخدم أو جوالك المتحقق منه وكلمة المرور. نفتح حسابك بحسب صلاحياته المعتمدة."
+            ? tx("x.account.login.intro.password")
             : mode === "recover"
-              ? "نرسل رمزًا إلى الجوال المسجل لاستعادة كلمة المرور. إذا لم تعيّن كلمة مرور لحسابك سابقًا، يمكنك إعدادها بهذه الخطوة مرة واحدة."
+              ? tx("x.account.login.intro.recover")
               : tx("signup.intro")}
       </p>
       {register && <p className={s.notice}>{tx("signup.familyNote")}</p>}
@@ -363,8 +369,7 @@ export function LoginForm({
       )}
       {mode !== "password" && !verified && session.ready && !session.open && (
         <p role="status" className={s.notice}>
-          التسجيل والتحقق برقم الجوال غير متاحين حاليًا حتى اكتمال جاهزية
-          الخدمات. الدخول بكلمة المرور متاح للحسابات التي أعدتها مسبقًا.
+          {tx("x.account.login.closed")}
         </p>
       )}
       <form
@@ -418,7 +423,7 @@ export function LoginForm({
           disabled={busy}
           onClick={() => switchMode("recover")}
         >
-          إعادة التحقق من الجوال
+          {txb("x.account.login.reverifyButton")}
         </button>
       )}
     </section>

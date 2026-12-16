@@ -1,5 +1,5 @@
 "use client";
-import { T } from "@/components/site-texts";
+import { T, useTx } from "@/components/site-texts";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/components/forms/session";
@@ -22,6 +22,7 @@ export function MinePrompt({
   words: MemberScope["words"];
 }) {
   const router = useRouter();
+  const { txb } = useTx();
   const [picked, setPicked] = useState<string[]>(choices.chosen ?? []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -92,7 +93,7 @@ export function MinePrompt({
         onClick={save}
         disabled={busy || !picked.length}
       >
-        {busy ? "جارٍ الحفظ…" : words.save}
+        {busy ? txb("x.widgets.minePrompt.saving") : words.save}
       </button>
       {error && (
         <p role="alert" className="mine-error">

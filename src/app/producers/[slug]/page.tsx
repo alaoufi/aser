@@ -1,6 +1,7 @@
 import { siteDate } from "@/lib/site-dates";
 import { cache } from "react";
 import { T } from "@/components/site-texts";
+import { textOf } from "@/app/text-of";
 import { LicenseBadge } from "@/components/public/license-badge";
 import { productStatusLabels } from "@/lib/site-texts";
 import { AdSlot } from "@/components/public/ad-slot";
@@ -44,14 +45,16 @@ export const dynamic = "force-dynamic";
 /** استعلام واحد للبيانات الوصفية والصفحة في الطلب نفسه. */
 const getProducerOnce = cache(getProducer);
 /** «عدد المنتجات المعروضة» بصيغة العدد العربية. */
-function productsLabel(n: number) {
-  if (!n) return "لا منتجات معروضة بعد";
+function productsLabel(n: number, txb: ReturnType<typeof textOf>) {
+  if (!n) return txb("x.pages.family.productsNone");
   const count = n.toLocaleString("en-US");
-  if (n === 1) return "منتج واحد معروض";
-  if (n === 2) return "منتجان معروضان";
-  if (n % 100 >= 3 && n % 100 <= 10) return `${count} منتجات معروضة`;
-  if (n >= 100 && n % 100 <= 2) return `${count} منتج معروض`;
-  return `${count} منتجًا معروضًا`;
+  if (n === 1) return txb("x.pages.family.productsOne");
+  if (n === 2) return txb("x.pages.family.productsTwo");
+  if (n % 100 >= 3 && n % 100 <= 10)
+    return txb("x.pages.family.productsFew", { count });
+  if (n >= 100 && n % 100 <= 2)
+    return txb("x.pages.family.productsHundreds", { count });
+  return txb("x.pages.family.productsMany", { count });
 }
 export async function generateMetadata({
   params,
@@ -96,6 +99,7 @@ export default async function ProducerDetail({
     getFamilyTable(p.id),
     p.delivery ? getPublicCoverage(p.id) : [],
   ]);
+  const txb = textOf(texts);
   // مائدة الأسرة: المتوفر أولًا ثم الطلب المسبق ثم غير المتوفر.
   const order = { available: 0, preorder: 1, unavailable: 2 } as const;
   const onTable = [...products].sort(
@@ -207,7 +211,7 @@ export default async function ProducerDetail({
               <LicenseBadge license={p.license} />
             </h1>
             <p className="view-count">
-              <span aria-hidden="true">🍲</span> {productsLabel(shown)}
+              <span aria-hidden="true">🍲</span> {productsLabel(shown, txb)}
             </p>
             <FamilyViewsSummary />
             {p.notCookingToday && (
@@ -271,8 +275,8 @@ export default async function ProducerDetail({
               </div>
             ) : (
               <EmptyState
-                title="لم تُنشر منتجات بعد"
-                text="تابع هذه الصفحة للتعرف على منتجات الأسرة المنتجة عند نشرها."
+                title={txb("x.pages.family.emptyTitle")}
+                text={txb("x.pages.family.emptyText")}
               />
             )}
           </section>
@@ -294,7 +298,7 @@ export default async function ProducerDetail({
               <DirectoryButton target={{ producer: p.slug }} />
               {phone && (
                 <a href={`tel:+${phone}`} className="button">
-                  اتصل بالأسرة المنتجة
+                  <T k="x.pages.contact.call" />
                 </a>
               )}
               {whatsapp && (
@@ -304,7 +308,7 @@ export default async function ProducerDetail({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  تواصل عبر واتساب ↗
+                  <T k="x.pages.contact.whatsapp" />
                 </a>
               )}
             </div>
@@ -314,17 +318,25 @@ export default async function ProducerDetail({
             </h3>
             {/* لا تُعرض «التوصيل غير متاح» (قرار المالك 2026-11-27): كانت تظهر لكل أسرة لم تختر بعد،
                 فيظهر التوصيل حين تختاره الأسرة من «هوية الأسرة ← الموقع ← طرق التسليم». */}
-            {p.delivery && <p>التوصيل متاح بالتنسيق مع الأسرة المنتجة.</p>}
-            {p.pickup && <p>الاستلام متاح بالتنسيق المباشر.</p>}
+            {p.delivery && (
+              <p>
+                <T k="x.pages.family.deliveryAvailable" />
+              </p>
+            )}
+            {p.pickup && (
+              <p>
+                <T k="x.pages.family.pickupAvailable" />
+              </p>
+            )}
             {p.delivery && Boolean(coverage.length) && (
               <ul>
                 {coverage.map((area) => (
                   <li key={area.nodeId}>
                     {area.label} —{" "}
                     {area.fee === null
-                      ? "رسوم التوصيل بالاتفاق"
+                      ? txb("x.pages.family.feeByAgreement")
                       : area.fee === 0
-                        ? "توصيل مجاني"
+                        ? txb("x.pages.family.feeFree")
                         : priceLabel(area.fee)}
                   </li>
                 ))}
@@ -332,7 +344,10 @@ export default async function ProducerDetail({
             )}
             {p.delivery && <LocationCheck producerSlug={p.slug} />}
             {p.publicLocation ? (
-              <LocationLink label="موقع الأسرة" location={p.publicLocation} />
+              <LocationLink
+                label={txb("x.pages.family.locationLabel")}
+                location={p.publicLocation}
+              />
             ) : (
               <p className="muted">
                 <T k="p.family.t7" />

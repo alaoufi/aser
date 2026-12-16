@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { getCities } from "@/server/catalog";
+import { getSiteTexts } from "@/server/settings";
 import {
   subscriptionFamilies,
   planLabels,
@@ -37,9 +38,10 @@ export default async function Subscriptions({
   const params = await searchParams;
   const saved = (await cookies()).get(REGION_COOKIE)?.value ?? "";
   const region = typeof params.region === "string" ? params.region : saved;
-  const [cities, families] = await Promise.all([
+  const [cities, families, texts] = await Promise.all([
     getCities(),
     subscriptionFamilies({ region }),
+    getSiteTexts(),
   ]);
   const regions = regionsOf(cities);
   return (
@@ -65,11 +67,19 @@ export default async function Subscriptions({
       </div>
       {families.length === 0 ? (
         <EmptyState
-          title="لا توجد أسر تقبل الاشتراكات في منطقتك الآن"
-          text="جرّب منطقة أخرى، أو عد قريبًا."
+          title={
+            texts["x.subs.page.emptyTitle"] ||
+            "لا توجد أسر تقبل الاشتراكات في منطقتك الآن"
+          }
+          text={
+            texts["x.subs.page.emptyText"] || "جرّب منطقة أخرى، أو عد قريبًا."
+          }
         />
       ) : (
-        <ul className="subscription-list" aria-label="أسر تقبل الاشتراكات">
+        <ul
+          className="subscription-list"
+          aria-label={texts["x.subs.page.listAria"] || "أسر تقبل الاشتراكات"}
+        >
           {families.map((f) => (
             <li key={f.id} className="subscription-card">
               <h2>
@@ -86,7 +96,10 @@ export default async function Subscriptions({
               </p>
               <p>
                 {f.meals.map((m) => mealLabels[m]).join(" · ")}
-                {f.delivery ? " · مع التوصيل" : " · استلام"}
+                {" · "}
+                {f.delivery
+                  ? texts["x.subs.common.withDelivery"] || "مع التوصيل"
+                  : texts["x.subs.common.pickup"] || "استلام"}
               </p>
               {f.notes && <p className="muted">{f.notes}</p>}
               {f.menu.length > 0 && (

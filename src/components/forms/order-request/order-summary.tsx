@@ -2,7 +2,7 @@
 import { SITE_URL } from "@/lib/seo";
 import { useTx } from "@/components/site-texts";
 import { s } from "../shared";
-import { meals, methods, orderTitle, type Summary } from "./order-logic";
+import { mealKeys, methodKeys, orderTitle, type Summary } from "./order-logic";
 import type { SelectedOffer } from "./use-order-offer";
 
 /** ملخص الطلب كما في المراجعة والإيصال. */
@@ -23,22 +23,28 @@ export function OrderSummary({
   price?: number | null;
   shipping?: { label: string; fee: number | null };
 }) {
+  const { tx, txb } = useTx();
   const unitPrice = offer ? offer.price : price;
   return (
     <dl className={s.orderFacts}>
       <div>
-        <dt>الطلب</dt>
-        <dd>{orderTitle(productName, producerName)}</dd>
+        <dt>{tx("x.orders.summary.order")}</dt>
+        <dd>
+          {orderTitle(productName, producerName, {
+            plain: txb("x.orders.title.plain"),
+            withFamily: txb("x.orders.title.withFamily"),
+          })}
+        </dd>
       </div>
       {offer && (
         <div>
-          <dt>العرض</dt>
+          <dt>{tx("x.orders.summary.offer")}</dt>
           <dd>{offer.title}</dd>
         </div>
       )}
       {x.items?.length ? (
         <div>
-          <dt>المنتجات</dt>
+          <dt>{tx("x.orders.summary.products")}</dt>
           <dd>
             {x.items.map((i) => (
               <span key={i.name} className="order-summary-item">
@@ -46,7 +52,7 @@ export function OrderSummary({
                 {i.price != null && (
                   <b className="order-item-price">
                     {" "}
-                    — {i.price * i.quantity} ر.س
+                    — {txb("x.orders.sar", { amount: i.price * i.quantity })}
                   </b>
                 )}
               </span>
@@ -56,18 +62,27 @@ export function OrderSummary({
       ) : null}
       {x.items && x.items.length > 1 ? (
         <div className="order-summary-total">
-          <dt>الإجمالي</dt>
+          <dt>{tx("x.orders.summary.total")}</dt>
           <dd>
             <strong>
-              {x.items.reduce((n, i) => n + (i.price ?? 0) * i.quantity, 0)} ر.س
-              {x.items.some((i) => i.price == null) && " + ما سعره بالاتفاق"}
+              {txb(
+                x.items.some((i) => i.price == null)
+                  ? "x.orders.totalWithAgreed"
+                  : "x.orders.sar",
+                {
+                  amount: x.items.reduce(
+                    (n, i) => n + (i.price ?? 0) * i.quantity,
+                    0,
+                  ),
+                },
+              )}
             </strong>
           </dd>
         </div>
       ) : null}
       {x.items?.length ? null : (
         <div>
-          <dt>الكمية لكل يوم</dt>
+          <dt>{tx("x.orders.summary.qtyPerDay")}</dt>
           <dd>
             {x.quantity} {unit ?? ""}
           </dd>
@@ -75,61 +90,63 @@ export function OrderSummary({
       )}
       {x.meal && (
         <div>
-          <dt>الوجبة</dt>
-          <dd>{meals[x.meal] ?? x.meal}</dd>
+          <dt>{tx("x.orders.summary.meal")}</dt>
+          <dd>{mealKeys[x.meal] ? txb(mealKeys[x.meal]) : x.meal}</dd>
         </div>
       )}
       <div>
-        <dt>من تاريخ</dt>
+        <dt>{tx("x.orders.summary.from")}</dt>
         <dd>
           <bdi>{x.startDate}</bdi>
         </dd>
       </div>
       <div>
-        <dt>المدة</dt>
+        <dt>{tx("x.orders.summary.period")}</dt>
         <dd>{x.period}</dd>
       </div>
       <div>
-        <dt>السعر</dt>
+        <dt>{tx("x.orders.summary.price")}</dt>
         <dd>
           {unitPrice == null
-            ? "بالاتفاق مع الأسرة المنتجة"
-            : `${unitPrice} ر.س للوحدة، قبل الاتفاق`}
+            ? txb("x.orders.summary.priceAgreed")
+            : txb("x.orders.unitPrice", { price: unitPrice })}
         </dd>
       </div>
       {shipping && (
         <div>
-          <dt>الشحن</dt>
+          <dt>{tx("x.orders.summary.shipping")}</dt>
           <dd>
             {shipping.label}:{" "}
             {shipping.fee === null
-              ? "رسوم الشحن بالاتفاق"
-              : `${shipping.fee} ر.س تضاف على السعر`}
+              ? txb("x.orders.summary.shippingAgreed")
+              : txb("x.orders.summary.shippingFee", { fee: shipping.fee })}
           </dd>
         </div>
       )}
       {x.fulfillment && (
         <div>
-          <dt>طريقة الاستلام</dt>
+          <dt>{tx("x.orders.summary.method")}</dt>
           <dd>
-            {methods[x.fulfillment]}
+            {methodKeys[x.fulfillment] && txb(methodKeys[x.fulfillment])}
             {x.fulfillment === "pickup"
-              ? " — يظهر لك موقع الأسرة بعد قبول طلبك"
+              ? ` ${txb("x.orders.summary.pickupNote")}`
               : x.deliveryLocation
-                ? ` — إلى: ${x.deliveryArea ? `${x.deliveryArea} — ` : ""}${x.deliveryLocation}`
+                ? ` ${txb("x.orders.summary.deliveryTo", {
+                    place: `${x.deliveryArea ? `${x.deliveryArea} — ` : ""}${x.deliveryLocation}`,
+                  })}`
                 : ""}
           </dd>
         </div>
       )}
       <div>
-        <dt>باسم</dt>
+        <dt>{tx("x.orders.summary.name")}</dt>
         <dd>
           {x.name} — <bdi dir="ltr">{x.phone}</bdi>
         </dd>
       </div>
       {x.notes && (
         <div>
-          <dt>ملاحظاتك</dt>
+          <dt>{tx("x.orders.summary.notes")}</dt>
           <dd>{x.notes}</dd>
         </div>
       )}
@@ -154,7 +171,7 @@ export function FamilyContact({
     <div className={s.actions}>
       {phone && (
         <a className={s.contact} href={`tel:+${phone}`}>
-          اتصال بالأسرة المنتجة
+          {txb("x.orders.contact.call")}
         </a>
       )}
       {whatsapp && (
@@ -166,7 +183,7 @@ export function FamilyContact({
           target="_blank"
           rel="noopener noreferrer"
         >
-          واتساب الأسرة المنتجة
+          {txb("x.orders.contact.whatsapp")}
         </a>
       )}
     </div>

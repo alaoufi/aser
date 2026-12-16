@@ -9,13 +9,14 @@ import { TypedConfirm } from "./typed-confirm";
 import { useTx } from "@/components/site-texts";
 import { AccountShell, Guard, Message, api, s, useSession } from "./shared";
 import type { SessionUser } from "@/lib/types";
+import type { SiteTextKey } from "@/lib/site-texts";
 
-const TABS = [
-  { id: "profile", label: "البيانات الشخصية" },
-  { id: "invite", label: "ادعُ صديقًا" },
-  { id: "password", label: "كلمة المرور" },
-  { id: "look", label: "المظهر" },
-  { id: "delete", label: "حذف الحساب" },
+const TABS: { id: string; labelKey: SiteTextKey }[] = [
+  { id: "profile", labelKey: "x.account.me.tab.profile" },
+  { id: "invite", labelKey: "x.account.me.tab.invite" },
+  { id: "password", labelKey: "x.account.me.tab.password" },
+  { id: "look", labelKey: "x.account.me.tab.look" },
+  { id: "delete", labelKey: "x.account.me.tab.delete" },
 ];
 
 /**
@@ -120,6 +121,7 @@ function BecomeCustomer() {
 /** «معلوماتي»: بيانات الحساب الشخصي (طالب خدمة أو أسرة)، منفصلة عن حساب الإدارة. */
 export function MyAccount() {
   const session = useSession();
+  const { tx, txb } = useTx();
   const [tab, setTab] = useState("profile");
   // رابط مباشر لتبويب: /me#look
   useEffect(() => {
@@ -165,20 +167,21 @@ export function MyAccount() {
   }
   return (
     <AccountShell>
-      <h1>معلوماتي</h1>
+      <h1>{txb("x.account.me.title")}</h1>
       <Guard {...session} />
       {me && (
         <>
           <p className={s.muted}>
-            حسابك الشخصي: طلباتك ومحادثاتك وبياناتك
-            {me.role === "producer" ? " ولوحة أسرتك" : ""}.
-            {me.adminAccess &&
-              " إدارة المنصة في «لوحة الإدارة» منفصلة عنه بجلستها."}
+            {txb("x.account.me.intro")}
+            {me.role === "producer"
+              ? ` ${txb("x.account.me.introFamily")}`
+              : ""}
+            .{me.adminAccess && ` ${txb("x.account.me.introAdmin")}`}
           </p>
           <Message error={error} success={success} />
           <FolderTabs
-            label="أقسام معلوماتي"
-            tabs={TABS}
+            label={txb("x.account.me.tabsAria")}
+            tabs={TABS.map((t) => ({ id: t.id, label: txb(t.labelKey) }))}
             active={tab}
             onSelect={(id) => {
               setError("");
@@ -190,16 +193,19 @@ export function MyAccount() {
             {tab === "profile" && (
               <form
                 className={`${s.form} ${s.card}`}
-                aria-label="البيانات الشخصية"
+                aria-label={txb("x.account.me.profile.title")}
                 onSubmit={async (e) => {
                   e.preventDefault();
                   const f = new FormData(e.currentTarget);
-                  await save({ name: f.get("name") }, "تم حفظ الاسم ✓");
+                  await save(
+                    { name: f.get("name") },
+                    txb("x.account.me.profile.saved"),
+                  );
                 }}
               >
-                <h2>البيانات الشخصية</h2>
+                <h2>{txb("x.account.me.profile.title")}</h2>
                 <label className={s.field}>
-                  الاسم
+                  {txb("x.account.me.profile.name")}
                   <input
                     name="name"
                     required
@@ -210,17 +216,17 @@ export function MyAccount() {
                   />
                 </label>
                 <label className={s.field}>
-                  رقم الجوال
+                  {txb("x.account.me.profile.phone")}
                   <input value={me.phone} dir="ltr" readOnly />
                 </label>
                 {me.username && (
                   <label className={s.field}>
-                    اسم المستخدم
+                    {txb("x.account.me.profile.username")}
                     <input value={me.username} dir="ltr" readOnly />
                   </label>
                 )}
                 <button className={s.button} disabled={busy}>
-                  حفظ الاسم
+                  {txb("x.account.me.profile.save")}
                 </button>
               </form>
             )}
@@ -236,13 +242,13 @@ export function MyAccount() {
             {tab === "password" && (
               <form
                 className={`${s.form} ${s.card}`}
-                aria-label="تغيير كلمة المرور"
+                aria-label={txb("x.account.me.password.title")}
                 onSubmit={async (e) => {
                   e.preventDefault();
                   const form = e.currentTarget;
                   const f = new FormData(form);
                   if (f.get("newPassword") !== f.get("confirm")) {
-                    setError("كلمتا المرور الجديدتان غير متطابقتين.");
+                    setError(txb("x.account.me.password.mismatch"));
                     return;
                   }
                   if (
@@ -251,48 +257,50 @@ export function MyAccount() {
                         currentPassword: f.get("currentPassword"),
                         newPassword: f.get("newPassword"),
                       },
-                      "تم تغيير كلمة المرور ✓ وخرجت أجهزتك الأخرى.",
+                      txb("x.account.me.password.changed"),
                     )
                   )
                     form.reset();
                 }}
               >
-                <h2>تغيير كلمة المرور</h2>
+                <h2>{txb("x.account.me.password.title")}</h2>
                 <PasswordField
-                  label="كلمة المرور الحالية"
+                  label={txb("x.account.me.password.current")}
                   name="currentPassword"
                   autoComplete="current-password"
                   required
                 />
                 <PasswordField
-                  label="كلمة المرور الجديدة"
+                  label={txb("x.account.me.password.new")}
                   name="newPassword"
                   autoComplete="new-password"
                   required
                   minLength={4}
                 />
                 <PasswordField
-                  label="تأكيد كلمة المرور الجديدة"
+                  label={txb("x.account.me.password.confirm")}
                   name="confirm"
                   autoComplete="new-password"
                   required
                   minLength={4}
                 />
                 <button className={s.button} disabled={busy}>
-                  تغيير كلمة المرور
+                  {txb("x.account.me.password.submit")}
                 </button>
               </form>
             )}
             {tab === "look" && <Appearance />}
             {tab === "delete" && (
-              <section className={s.form} aria-label="حذف الحساب">
-                <h2>حذف الحساب</h2>
-                <p>
-                  يحذف حسابك وبياناتك الشخصية نهائيًا بعد تأكيدات واضحة، ويمكنك
-                  التراجع قبل آخرها.
-                </p>
+              <section
+                className={s.form}
+                aria-label={txb("x.account.me.delete.title")}
+              >
+                <h2>{txb("x.account.me.delete.title")}</h2>
+                <p>{tx("x.account.me.delete.body")}</p>
                 <div className={s.actions}>
-                  <Link href="/account/delete">حذف حسابي</Link>
+                  <Link href="/account/delete">
+                    {txb("x.account.me.delete.link")}
+                  </Link>
                 </div>
               </section>
             )}
@@ -306,6 +314,7 @@ export function MyAccount() {
 /** «المظهر»: شكل الموقع لهذا الجهاز، يسري فورًا على كل الصفحات. */
 function Appearance() {
   const router = useRouter();
+  const { tx, txb } = useTx();
   const [current, setCurrent] = useState<string>("");
   useEffect(
     () => setCurrent(document.documentElement.dataset.template ?? "classic"),
@@ -317,17 +326,19 @@ function Appearance() {
     router.refresh();
   };
   return (
-    <section className={s.form} aria-label="المظهر">
-      <h2>المظهر</h2>
-      <p className={s.muted}>
-        اختر شكل الموقع على هذا الجهاز؛ يُحفظ اختيارك ويسري على كل الصفحات.
-      </p>
+    <section className={s.form} aria-label={txb("x.account.me.look.title")}>
+      <h2>{txb("x.account.me.look.title")}</h2>
+      <p className={s.muted}>{tx("x.account.me.look.body")}</p>
       <fieldset className={s.lookChoices}>
-        <legend className="sr-only">شكل الموقع</legend>
+        <legend className="sr-only">{txb("x.account.me.look.legend")}</legend>
         {(
           [
-            ["classic", "الكلاسيكي", "ألوان الورق والزيتون، هادئ وواضح."],
-            ["najdi", "الباب النجدي", "زخارف الباب النجدي ونقوشه التراثية."],
+            [
+              "classic",
+              "x.account.me.look.classic",
+              "x.account.me.look.classicHint",
+            ],
+            ["najdi", "x.account.me.look.najdi", "x.account.me.look.najdiHint"],
           ] as const
         ).map(([id, label, hint]) => (
           <button
@@ -338,9 +349,13 @@ function Appearance() {
             onClick={() => pick(id)}
           >
             <span className={s.lookSwatch} aria-hidden="true" />
-            <strong>{label}</strong>
-            <small>{hint}</small>
-            {current === id && <span className={s.lookOn}>المختار ✓</span>}
+            <strong>{txb(label)}</strong>
+            <small>{tx(hint)}</small>
+            {current === id && (
+              <span className={s.lookOn}>
+                {txb("x.account.me.look.chosen")}
+              </span>
+            )}
           </button>
         ))}
       </fieldset>
@@ -378,7 +393,7 @@ function InviteFriend() {
       <p className={s.muted}>{tx("invite.body")}</p>
       <Message error={error} success={msg} />
       {!d ? (
-        !error && <p role="status">جارٍ التحميل…</p>
+        !error && <p role="status">{txb("x.account.me.invite.loading")}</p>
       ) : (
         <>
           <p className="invite-number">
@@ -406,7 +421,7 @@ function InviteFriend() {
                 if (navigator.share) {
                   try {
                     await navigator.share({
-                      title: "أكلات جدتنا",
+                      title: txb("x.account.me.invite.shareTitle"),
                       text,
                       url: d.link,
                     });

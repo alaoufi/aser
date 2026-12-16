@@ -24,6 +24,7 @@ export function PeriodFields({
   /** «طلب» ليوم واحد: بلا تاريخ ولا مدة؛ يُؤخذ أول يوم متاح آليًا (طلب المالك 2026-12-16). */
   single?: boolean;
 }) {
+  const { txb } = useTx();
   return (
     <>
       {/* يوم وشهر وسنة بقوائم (2026-12-13): خانة التاريخ الأصلية تقلب «يوم/شهر/سنة» في جوالات أندرويد.
@@ -37,7 +38,7 @@ export function PeriodFields({
       ) : (
         <DateParts
           name="startDate"
-          label="تاريخ البداية"
+          label={txb("x.orders.fields.startDate")}
           required
           min={minStart}
           fromYear={Number(minStart.slice(0, 4))}
@@ -67,27 +68,28 @@ function PeriodChoice({
   mode: PeriodMode;
   onMode: (mode: PeriodMode) => void;
 }) {
+  const { tx, txb } = useTx();
   return (
     <>
       <label className={s.field}>
-        المدة
+        {txb("x.orders.fields.period")}
         <select
-          aria-label="طريقة تحديد المدة"
+          aria-label={txb("x.orders.fields.periodModeLabel")}
           value={mode}
           onChange={(e) => onMode(e.target.value)}
         >
           <option value="" disabled>
-            اختر المدة
+            {txb("x.orders.fields.periodPick")}
           </option>
-          <option value="days">عدد الأيام</option>
-          <option value="endDate">حتى تاريخ معين (شامل)</option>
-          <option value="week">أسبوع (7 أيام)</option>
-          <option value="month">شهر (30 يومًا)</option>
+          <option value="days">{txb("x.orders.fields.days")}</option>
+          <option value="endDate">{txb("x.orders.fields.modeEndDate")}</option>
+          <option value="week">{txb("x.orders.period.week")}</option>
+          <option value="month">{txb("x.orders.period.month")}</option>
         </select>
       </label>
       {mode === "days" && (
         <label className={s.field}>
-          عدد الأيام
+          {txb("x.orders.fields.days")}
           <input
             name="days"
             type="number"
@@ -102,7 +104,7 @@ function PeriodChoice({
       {mode === "endDate" && (
         <DateParts
           name="endDate"
-          label="تاريخ النهاية (شامل)"
+          label={txb("x.orders.fields.endDate")}
           required
           min={minStart}
           fromYear={Number(minStart.slice(0, 4))}
@@ -135,12 +137,12 @@ export function FulfillmentFields({
   deliveryAreas: { id: string; label: string }[];
   defaultLocation?: string | null;
 }) {
-  const { tx } = useTx();
+  const { tx, txb } = useTx();
   return (
     <>
       {offered.length > 0 && (
         <fieldset>
-          <legend>طريقة الاستلام</legend>
+          <legend>{txb("x.orders.fields.method")}</legend>
           <div className={s.checks}>
             {offered.map((m) => (
               <label key={m}>
@@ -153,15 +155,13 @@ export function FulfillmentFields({
                   required
                 />
                 {m === "pickup"
-                  ? "تسليم مباشر (أستلم من موقع الأسرة)"
-                  : "توصيل (لموقعي)"}
+                  ? txb("x.orders.fields.pickupOption")
+                  : txb("x.orders.fields.deliveryOption")}
               </label>
             ))}
           </div>
           {method === "pickup" && (
-            <p className={s.muted}>
-              يظهر لك موقع التسليم في «طلباتي» بعد قبول الأسرة طلبك.
-            </p>
+            <p className={s.muted}>{tx("x.orders.fields.pickupHint")}</p>
           )}
         </fieldset>
       )}
@@ -197,8 +197,8 @@ export function FulfillmentFields({
       {method === "delivery" && !(member && onLocation) && (
         <LocationInput
           name="deliveryLocation"
-          label="موقع التوصيل"
-          hint="اكتب عنوانك أو الصق رابط موقعك من الخرائط، أو اضغط «استخدم موقعي الحالي». يصل للأسرة مع الطلب."
+          label={txb("x.orders.fields.deliveryLocation")}
+          hint={txb("x.orders.fields.deliveryHint")}
           defaultValue={defaultLocation}
           required
           autoLocate={coverage.autoLocate}

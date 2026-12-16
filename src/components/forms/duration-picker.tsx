@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useId, useState } from "react";
+import { useTx } from "@/components/site-texts";
+import type { SiteTextKey } from "@/lib/site-texts";
 import { s } from "./shared";
 
 /**
@@ -22,7 +24,7 @@ export function DurationPicker({
   value,
   onChange,
   name,
-  label = "مدة الصلاحية",
+  label: labelProp,
   allowForever = true,
 }: {
   /** بداية العرض ISO؛ null = يبدأ الآن. */
@@ -35,6 +37,8 @@ export function DurationPicker({
   allowForever?: boolean;
 }) {
   const id = useId();
+  const { tx, txb } = useTx();
+  const label = labelProp ?? txb("x.subs.duration.label");
   // «الآن» يُثبَّت عند فتح النموذج: حسابه في كل رسم كان يغيّر النهاية كل مرة فيعيد الرسم بلا توقف
   // حين تكون البداية فارغة (حلقة تجمّد الصفحة على الجوالات البطيئة، مراجعة 2026-11-24).
   const [opened] = useState(() => Date.now());
@@ -78,11 +82,11 @@ export function DurationPicker({
       <div className="duration-modes" role="radiogroup" aria-label={label}>
         {(
           [
-            ...(allowForever ? [["forever", "دائم"]] : []),
-            ["hours", "بالساعات"],
-            ["until", "حتى تاريخ"],
-          ] as [Mode, string][]
-        ).map(([m, text]) => (
+            ...(allowForever ? [["forever", "x.subs.duration.forever"]] : []),
+            ["hours", "x.subs.duration.hours"],
+            ["until", "x.subs.duration.until"],
+          ] as [Mode, SiteTextKey][]
+        ).map(([m, textKey]) => (
           <label key={m} className="duration-mode">
             <input
               type="radio"
@@ -90,13 +94,13 @@ export function DurationPicker({
               checked={mode === m}
               onChange={() => setMode(m)}
             />
-            {text}
+            {txb(textKey)}
           </label>
         ))}
       </div>
       {mode === "hours" && (
         <label className="duration-hours">
-          عدد الساعات
+          {tx("x.subs.duration.hoursLabel")}
           <input
             type="number"
             inputMode="numeric"
@@ -113,7 +117,7 @@ export function DurationPicker({
       )}
       {mode === "until" && (
         <label className="duration-hours">
-          ينتهي في
+          {tx("x.subs.duration.endsAt")}
           <input
             type="datetime-local"
             required
@@ -128,8 +132,13 @@ export function DurationPicker({
       )}
       <small className={s.muted} aria-live="polite">
         {computed
-          ? `ينتهي ${new Date(computed).toLocaleString("ar-SA-u-ca-gregory-nu-latn", { dateStyle: "medium", timeStyle: "short" })}، ثم يختفي وتبقى إحصائياته.`
-          : "دائم: يبقى ظاهرًا حتى توقفه."}
+          ? tx("x.subs.duration.endsSummary", {
+              date: new Date(computed).toLocaleString(
+                "ar-SA-u-ca-gregory-nu-latn",
+                { dateStyle: "medium", timeStyle: "short" },
+              ),
+            })
+          : tx("x.subs.duration.foreverSummary")}
       </small>
       {name && <input type="hidden" name={name} value={computed ?? ""} />}
     </fieldset>

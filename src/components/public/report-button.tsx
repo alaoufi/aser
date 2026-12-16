@@ -1,5 +1,5 @@
 "use client";
-import { T } from "@/components/site-texts";
+import { T, useTx } from "@/components/site-texts";
 import { useId, useState } from "react";
 import Link from "next/link";
 type ReportTarget =
@@ -7,6 +7,7 @@ type ReportTarget =
   | { producerId: string; productId?: never };
 export function ReportButton(target: ReportTarget) {
   const id = useId();
+  const { tx, txb } = useTx();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [pending, setPending] = useState(false);
@@ -18,7 +19,7 @@ export function ReportButton(target: ReportTarget) {
     if (pending || sent) return;
     const cleaned = reason.trim();
     if (cleaned.length < 10 || cleaned.length > 2000) {
-      setMessage("اكتب سببًا واضحًا بين 10 و2000 حرف.");
+      setMessage(txb("x.widgets.report.errReason"));
       return;
     }
     setPending(true);
@@ -34,26 +35,26 @@ export function ReportButton(target: ReportTarget) {
       const data = await response.json().catch(() => null);
       if (response.status === 401) {
         setLogin(true);
-        setMessage("يلزم تسجيل الدخول لإرسال البلاغ.");
+        setMessage(txb("x.widgets.report.errLogin"));
         return;
       }
       if (!response.ok) {
         setMessage(
           typeof data?.error === "string"
             ? data.error
-            : "تعذّر إرسال البلاغ. حاول مرة أخرى لاحقًا.",
+            : txb("x.widgets.report.errSend"),
         );
         return;
       }
       if (!data || typeof data.id !== "string" || !data.id.trim()) {
-        setMessage("لم نتمكن من تأكيد استلام البلاغ. حاول مرة أخرى لاحقًا.");
+        setMessage(txb("x.widgets.report.errConfirm"));
         return;
       }
       setSent(true);
       setReason("");
-      setMessage("تم استلام البلاغ للمراجعة الإدارية. شكرًا لمساعدتك.");
+      setMessage(txb("x.widgets.report.success"));
     } catch {
-      setMessage("تعذّر الاتصال. تحقق من الشبكة وحاول مرة أخرى.");
+      setMessage(txb("x.widgets.report.errNetwork"));
     } finally {
       setPending(false);
     }
@@ -67,7 +68,9 @@ export function ReportButton(target: ReportTarget) {
         aria-controls={id}
         onClick={() => setOpen(!open)}
       >
-        الإبلاغ عن {target.productId ? "المنتج" : "الأسرة المنتجة"}
+        {target.productId
+          ? txb("x.widgets.report.toggleProduct")
+          : txb("x.widgets.report.toggleFamily")}
       </button>
       {open && (
         <div id={id} className="report-panel">
@@ -79,7 +82,9 @@ export function ReportButton(target: ReportTarget) {
           </p>
           {!sent && (
             <form onSubmit={submit}>
-              <label htmlFor={`${id}-reason`}>سبب البلاغ</label>
+              <label htmlFor={`${id}-reason`}>
+                {txb("x.widgets.report.reasonLabel")}
+              </label>
               <textarea
                 id={`${id}-reason`}
                 name="reason"
@@ -91,17 +96,17 @@ export function ReportButton(target: ReportTarget) {
                 onChange={(e) => setReason(e.target.value)}
                 disabled={pending}
                 aria-describedby={`${id}-hint`}
-                placeholder="اكتب تفاصيل تساعد الإدارة على المراجعة"
+                placeholder={txb("x.widgets.report.placeholder")}
               />
-              <small id={`${id}-hint`}>
-                من 10 إلى 2000 حرف. يُرسل البلاغ إلى إدارة المنصة.
-              </small>
+              <small id={`${id}-hint`}>{tx("x.widgets.report.hint")}</small>
               <button
                 className="button secondary"
                 type="submit"
                 disabled={pending}
               >
-                {pending ? "جارٍ الإرسال…" : "إرسال البلاغ"}
+                {pending
+                  ? txb("x.widgets.common.sending")
+                  : txb("x.widgets.report.submit")}
               </button>
             </form>
           )}

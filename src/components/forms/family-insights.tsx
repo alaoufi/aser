@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, s } from "./shared";
+import { useTx } from "@/components/site-texts";
 
 type Insights = {
   regionName: string | null;
@@ -14,6 +15,7 @@ type Insights = {
  * يقدّمها، وما يطلبه عملاؤها من أسر أخرى. أرقام مجمّعة فقط (لا يظهر أقل من 3).
  */
 export function FamilyInsightsCard() {
+  const { tx, txb } = useTx();
   const [data, setData] = useState<Insights | null>(null);
   useEffect(() => {
     let active = true;
@@ -32,22 +34,26 @@ export function FamilyInsightsCard() {
   return (
     <section className={s.card} aria-labelledby="family-insights-title">
       <h2 id="family-insights-title">
-        طلب منطقتك{data.regionName ? ` (${data.regionName})` : ""}
+        {data.regionName
+          ? txb("x.familyProfile.insights.titleRegion", {
+              region: data.regionName,
+            })
+          : txb("x.familyProfile.insights.title")}
       </h2>
       {empty ? (
-        <p className={s.muted}>
-          لا توجد طلبات كافية في منطقتك آخر 30 يومًا لعرض اتجاهات. تظهر هنا كلما
-          زادت الطلبات.
-        </p>
+        <p className={s.muted}>{tx("x.familyProfile.insights.empty")}</p>
       ) : (
         <>
           {data.popular.length > 0 && (
             <>
-              <h3>الأكثر طلبًا آخر 30 يومًا</h3>
+              <h3>{txb("x.familyProfile.insights.popularTitle")}</h3>
               <ul>
                 {data.popular.map((p) => (
                   <li key={p.category}>
-                    <strong>{p.category}</strong>: {p.orders} طلب
+                    <strong>{p.category}</strong>:{" "}
+                    {txb("x.familyProfile.insights.orders", {
+                      orders: p.orders,
+                    })}
                   </li>
                 ))}
               </ul>
@@ -55,18 +61,26 @@ export function FamilyInsightsCard() {
           )}
           {data.opportunities.length > 0 && (
             <>
-              <h3>فرص لأسرتك</h3>
+              <h3>{txb("x.familyProfile.insights.oppTitle")}</h3>
               <p className={s.muted}>
-                أقسام عليها طلب في منطقتك وقليل من الأسر تقدّمها، ولا تقدّمها
-                أسرتك بعد.
+                {tx("x.familyProfile.insights.oppHint")}
               </p>
               <ul>
                 {data.opportunities.map((o) => (
                   <li key={o.category}>
-                    <strong>{o.category}</strong>: {o.orders} طلب،{" "}
+                    <strong>{o.category}</strong>:{" "}
+                    {txb("x.familyProfile.insights.oppOrders", {
+                      orders: o.orders,
+                    })}{" "}
                     {o.families
-                      ? `تقدّمه ${o.families} ${o.families === 1 ? "أسرة" : "أسر"}`
-                      : "لا تقدّمه أسرة في منطقتك"}
+                      ? o.families === 1
+                        ? txb("x.familyProfile.insights.oppFamiliesOne", {
+                            count: o.families,
+                          })
+                        : txb("x.familyProfile.insights.oppFamiliesMany", {
+                            count: o.families,
+                          })
+                      : txb("x.familyProfile.insights.oppNone")}
                   </li>
                 ))}
               </ul>
@@ -74,11 +88,14 @@ export function FamilyInsightsCard() {
           )}
           {data.alsoBought.length > 0 && (
             <>
-              <h3>عملاؤك يطلبون أيضًا</h3>
+              <h3>{txb("x.familyProfile.insights.alsoTitle")}</h3>
               <ul>
                 {data.alsoBought.map((a) => (
                   <li key={a.category}>
-                    <strong>{a.category}</strong>: {a.customers} من عملائك
+                    <strong>{a.category}</strong>:{" "}
+                    {txb("x.familyProfile.insights.alsoCount", {
+                      count: a.customers,
+                    })}
                   </li>
                 ))}
               </ul>

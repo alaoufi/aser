@@ -89,7 +89,7 @@ export function Products() {
       })),
     {
       id: "",
-      label: "بدون قسم",
+      label: txb("x.familyProducts.common.noCategory"),
       items: products.filter(
         (p) =>
           !p.categoryIds?.some((id) => categories.some((c) => c.id === id)),
@@ -100,7 +100,7 @@ export function Products() {
     if (
       action === "delete" &&
       !window.confirm(
-        `حذف «${p.name}» نهائيًا؟ يختفي من صفحتك ومن الموقع، وتبقى طلباته السابقة في السجل.`,
+        txb("x.familyProducts.products.confirmDelete", { name: p.name }),
       )
     )
       return;
@@ -115,10 +115,10 @@ export function Products() {
       await load();
       setSuccess(
         action === "delete"
-          ? `حُذف «${p.name}».`
+          ? txb("x.familyProducts.products.deleted", { name: p.name })
           : action === "hide"
-            ? `أُخفي «${p.name}» عن الزوار.`
-            : `ظهر «${p.name}» للزوار.`,
+            ? txb("x.familyProducts.products.hidden", { name: p.name })
+            : txb("x.familyProducts.products.shown", { name: p.name }),
       );
     } catch (e) {
       setError((e as Error).message);
@@ -152,7 +152,7 @@ export function Products() {
     const f = new FormData(e.currentTarget);
     const categoryIds = f.getAll("categoryIds").map(String);
     if (!categoryIds.length) {
-      setError("اختر تصنيفًا للمنتج.");
+      setError(txb("x.familyProducts.products.errorCategory"));
       return;
     }
     const price = !show("price")
@@ -161,7 +161,7 @@ export function Products() {
         ? null
         : Number(f.get("price"));
     if (price !== null && (!Number.isFinite(price) || price < 0)) {
-      setError("أدخل سعرًا صحيحًا.");
+      setError(txb("x.familyProducts.products.errorPrice"));
       return;
     }
     const payload: Record<string, unknown> = {
@@ -190,7 +190,9 @@ export function Products() {
     setBusy(true);
     try {
       // المصطلح واحد (قرار المالك 2026-11-23): «إضافة المنتج» ← «تمت إضافة المنتج»، و«حفظ التعديلات» ← «تم حفظ التعديلات».
-      const done = editing ? "تم حفظ تعديلات المنتج" : "تمت إضافة المنتج";
+      const done = editing
+        ? txb("x.familyProducts.products.savedEdit")
+        : txb("x.familyProducts.products.savedNew");
       await api("/api/producer/products", {
         method: editing ? "PATCH" : "POST",
         body: JSON.stringify(payload),
@@ -207,26 +209,28 @@ export function Products() {
   }
   return (
     <AccountShell>
-      <h1>منتجات صنعتها بحب</h1>
+      <h1>{txb("x.familyProducts.products.title")}</h1>
       <Guard {...session} />
       {session.ready && session.user && session.user.role === "customer" && (
         <p className={s.notice}>
-          إدارة المنتجات متاحة لحساب الأسرة المنتجة بعد مراجعة أهليتها.{" "}
-          <a href="/register">أكمل تسجيل أسرتك</a>.
+          {tx("x.familyProducts.products.customerNotice")}{" "}
+          <a href="/register">
+            {txb("x.familyProducts.products.customerNoticeLink")}
+          </a>
+          .
         </p>
       )}
       {session.user && session.user.role !== "customer" && (
         <>
-          <p className={s.muted}>
-            أضف منتجاتك ومعلوماتها بوضوح، وساعد الزوار على اختيار ما يناسبهم.
-          </p>
+          <p className={s.muted}>{tx("x.familyProducts.products.intro")}</p>
           <Message error={error} success={success} />
           <button
             type="button"
             className={s.addProduct}
             onClick={() => edit(null)}
           >
-            <span aria-hidden="true">＋</span> إضافة منتج
+            <span aria-hidden="true">＋</span>{" "}
+            {txb("x.familyProducts.products.addButton")}
           </button>
           {editing !== undefined && (
             <form
@@ -236,7 +240,11 @@ export function Products() {
               onKeyDown={enterNext}
               data-product-form
             >
-              <h2>{editing ? "تعديل المنتج" : "منتج جديد"}</h2>
+              <h2>
+                {editing
+                  ? txb("x.familyProducts.products.formEditTitle")
+                  : txb("x.familyProducts.products.formNewTitle")}
+              </h2>
               {show("library") && (
                 <LibraryPicker
                   value={libraryPhoto}
@@ -269,7 +277,7 @@ export function Products() {
               {/* الأساسي أولًا بترتيب ما تفكر فيه الأسرة: الاسم، القسم، السعر، ثم التفاصيل والتوصيل (طلب المالك 2026-11-24). */}
               <div className={s.grid}>
                 <label className={s.field}>
-                  اسم المنتج
+                  {txb("x.familyProducts.products.fieldName")}
                   <input
                     name="name"
                     required
@@ -279,10 +287,12 @@ export function Products() {
                 </label>
               </div>
               <fieldset>
-                <legend>القسم (من أقسامك)</legend>
+                <legend>
+                  {txb("x.familyProducts.products.categoryLegend")}
+                </legend>
                 {mine.length === 0 && (
                   <p className={s.notice}>
-                    اختر أقسام منتجاتك أولًا من صفحة بيانات الأسرة.
+                    {tx("x.familyProducts.products.noCategoriesNotice")}
                   </p>
                 )}
                 <div className={s.checks}>
@@ -304,7 +314,7 @@ export function Products() {
               <div className={s.grid}>
                 {show("price") && (
                   <label className={s.field}>
-                    السعر بالريال
+                    {txb("x.familyProducts.products.fieldPrice")}
                     <input
                       name="price"
                       type="number"
@@ -318,7 +328,7 @@ export function Products() {
                 )}
                 {show("unit") ? (
                   <label className={s.field}>
-                    وحدة البيع
+                    {txb("x.familyProducts.products.fieldUnit")}
                     <input
                       name="unit"
                       required
@@ -336,13 +346,13 @@ export function Products() {
                   checked={contactPrice}
                   onChange={(e) => setContactPrice(e.target.checked)}
                 />
-                السعر عند التواصل
+                {txb("x.familyProducts.products.contactPrice")}
               </label>
               {/* حالتا «جاهز / حسب الطلب» أُلغيتا من النموذج (طلب المالك 2026-11-24): المنتج المنشور متوفر، والإخفاء بزر «إخفاء». */}
               <Keep name="status" value="available" />
               {show("description") ? (
                 <label className={s.field}>
-                  تفاصيل المنتج
+                  {txb("x.familyProducts.products.fieldDescription")}
                   <textarea
                     name="description"
                     required
@@ -356,7 +366,7 @@ export function Products() {
               {/* يُعرض في كل إضافة: افتراضي الأسرة، أو قيمة المنتج عند التعديل. */}
               {show("deliveryScope") ? (
                 <DeliveryScopeFields
-                  legend="نطاق توصيل هذا المنتج"
+                  legend={txb("x.familyProducts.products.deliveryLegend")}
                   defaultScope={
                     editing?.deliveryScope ?? familyScope.deliveryScope
                   }
@@ -405,15 +415,19 @@ export function Products() {
                     editing.story),
                 )}
               >
-                <summary>تفاصيل إضافية (اختياري)</summary>
+                <summary>
+                  {txb("x.familyProducts.products.moreSummary")}
+                </summary>
                 <div className={s.form}>
                   {show("allergens") ? (
                     <label className={s.field}>
-                      مسببات الحساسية · افصل بفاصلة عربية (،)
+                      {txb("x.familyProducts.products.fieldAllergens")}
                       <input
                         name="allergens"
                         defaultValue={editing?.allergens.join("، ")}
-                        placeholder="الحليب، المكسرات، القمح"
+                        placeholder={txb(
+                          "x.familyProducts.products.allergensPlaceholder",
+                        )}
                       />
                     </label>
                   ) : (
@@ -425,17 +439,26 @@ export function Products() {
                   <div className={s.grid}>
                     {(
                       [
-                        ["ingredients", "المكونات"],
-                        ["storage", "شروط الحفظ والتبريد"],
-                        ["shelfLife", "مدة الصلاحية"],
-                        ["preparationTime", "وقت التجهيز"],
+                        [
+                          "ingredients",
+                          "x.familyProducts.products.fieldIngredients",
+                        ],
+                        ["storage", "x.familyProducts.products.fieldStorage"],
+                        [
+                          "shelfLife",
+                          "x.familyProducts.products.fieldShelfLife",
+                        ],
+                        [
+                          "preparationTime",
+                          "x.familyProducts.products.fieldPreparationTime",
+                        ],
                       ] as const
-                    ).map(([key, label]) =>
+                    ).map(([key, labelKey]) =>
                       !show(key) ? (
                         <Keep key={key} name={key} value={editing?.[key]} />
                       ) : (
                         <label className={s.field} key={key}>
-                          {label}
+                          {txb(labelKey)}
                           <input
                             name={key}
                             defaultValue={editing?.[key] || ""}
@@ -447,7 +470,7 @@ export function Products() {
                   </div>
                   {show("story") ? (
                     <label className={s.field}>
-                      قصة الأكلة (اختياري)
+                      {txb("x.familyProducts.products.fieldStory")}
                       <textarea
                         name="story"
                         defaultValue={editing?.story || ""}
@@ -460,19 +483,19 @@ export function Products() {
                 </div>
               </details>
               <p className={s.muted}>
-                {editing ? "احفظ التعديلات" : "أضف المنتج أولًا"}، ثم أضف صورته
-                من بطاقته أدناه. تأكد من الإفصاح عن معلومات السلامة والحساسية
-                اللازمة لمنتجك.
+                {editing
+                  ? tx("x.familyProducts.products.hintEdit")
+                  : tx("x.familyProducts.products.hintNew")}
               </p>
               <div className={s.actions}>
                 <button className={s.button} disabled={busy}>
                   {busy
                     ? editing
-                      ? "جارٍ الحفظ…"
-                      : "جارٍ الإضافة…"
+                      ? txb("x.familyProducts.common.saving")
+                      : txb("x.familyProducts.common.adding")
                     : editing
-                      ? "حفظ التعديلات"
-                      : "إضافة المنتج"}
+                      ? txb("x.familyProducts.common.saveChanges")
+                      : txb("x.familyProducts.products.submitNew")}
                 </button>
                 <button
                   className={s.button}
@@ -480,14 +503,18 @@ export function Products() {
                   disabled={busy}
                   onClick={() => setEditing(undefined)}
                 >
-                  إلغاء
+                  {txb("x.familyProducts.common.cancel")}
                 </button>
               </div>
             </form>
           )}
           {editing && (
             <div className={s.card}>
-              <h3>صورة «{editing.name}»</h3>
+              <h3>
+                {txb("x.familyProducts.products.photoTitle", {
+                  name: editing.name,
+                })}
+              </h3>
               <ProductPhoto
                 id={editing.id}
                 imageUrl={editing.imageUrl}
@@ -496,11 +523,9 @@ export function Products() {
             </div>
           )}
           {!loaded ? (
-            <p role="status">جارٍ تحميل المنتجات…</p>
+            <p role="status">{tx("x.familyProducts.products.loading")}</p>
           ) : !products.length ? (
-            <p className={s.notice}>
-              لم تضف منتجات بعد. ابدأ بأول أكلة من صنع أسرتك.
-            </p>
+            <p className={s.notice}>{tx("x.familyProducts.products.empty")}</p>
           ) : (
             <div className={s.productGroups}>
               <p className={s.shareAll}>
@@ -510,12 +535,12 @@ export function Products() {
                   text={txb("share.familyOwnText", {
                     name: products[0].producerName,
                   })}
-                  label="مشاركة كل منتجات الأسرة"
-                  buttonText="مشاركة كل منتجاتي ↗"
+                  label={txb("x.familyProducts.products.shareAllLabel")}
+                  buttonText={txb("x.familyProducts.products.shareAllButton")}
                   className={s.button}
                 />{" "}
                 <span className={s.muted}>
-                  رابط مختصر لصفحة أسرتك بكل منتجاتها، لواتساب وتيك توك.
+                  {tx("x.familyProducts.products.shareAllHint")}
                 </span>
               </p>
               {groups.map((g, i) => (
@@ -526,7 +551,11 @@ export function Products() {
                 >
                   <summary>
                     <span>{g.label}</span>
-                    <small>{g.items.length} منتج</small>
+                    <small>
+                      {tx("x.familyProducts.products.groupCount", {
+                        count: g.items.length,
+                      })}
+                    </small>
                   </summary>
                   <ul className={s.productRows}>
                     {g.items.map((p) => (
@@ -536,15 +565,15 @@ export function Products() {
                           <small>
                             {statusLabels[p.status]} ·{" "}
                             {p.price === null
-                              ? "السعر عند التواصل"
-                              : `${p.price} ر.س / ${p.unit}`}
+                              ? txb("x.familyProducts.products.contactPrice")
+                              : `${p.price} ${txb("x.familyProducts.sar")} / ${p.unit}`}
                             {p.visible === false && (
                               <em className={s.hiddenTag}>
                                 {p.hiddenBy === "admin"
-                                  ? " · أخفته الإدارة"
+                                  ? ` · ${txb("x.familyProducts.products.hiddenByAdmin")}`
                                   : p.hiddenBy === "docs"
                                     ? tx("docs.family.hiddenTag")
-                                    : " · مخفي عن الزوار"}
+                                    : ` · ${txb("x.familyProducts.products.hiddenFromVisitors")}`}
                               </em>
                             )}
                           </small>
@@ -553,9 +582,12 @@ export function Products() {
                           <button
                             type="button"
                             onClick={() => edit(p)}
-                            aria-label={`تعديل ${p.name}`}
+                            aria-label={txb(
+                              "x.familyProducts.common.editNamed",
+                              { name: p.name },
+                            )}
                           >
-                            تعديل
+                            {txb("x.familyProducts.common.edit")}
                           </button>
                           {p.hiddenBy !== "admin" && p.hiddenBy !== "docs" && (
                             <button
@@ -564,9 +596,19 @@ export function Products() {
                               onClick={() =>
                                 manage(p, p.visible === false ? "show" : "hide")
                               }
-                              aria-label={`${p.visible === false ? "إظهار" : "إخفاء"} ${p.name}`}
+                              aria-label={
+                                p.visible === false
+                                  ? txb("x.familyProducts.products.showNamed", {
+                                      name: p.name,
+                                    })
+                                  : txb("x.familyProducts.products.hideNamed", {
+                                      name: p.name,
+                                    })
+                              }
                             >
-                              {p.visible === false ? "إظهار" : "إخفاء"}
+                              {p.visible === false
+                                ? txb("x.familyProducts.products.show")
+                                : txb("x.familyProducts.products.hide")}
                             </button>
                           )}
                           {p.visible !== false && (
@@ -577,9 +619,14 @@ export function Products() {
                                 name: p.name,
                                 family: p.producerName,
                                 price:
-                                  p.price !== null ? ` — ${p.price} ر.س` : "",
+                                  p.price !== null
+                                    ? ` — ${p.price} ${txb("x.familyProducts.sar")}`
+                                    : "",
                               })}
-                              label={`مشاركة ${p.name}`}
+                              label={txb(
+                                "x.familyProducts.products.shareNamed",
+                                { name: p.name },
+                              )}
                             />
                           )}
                           <button
@@ -587,9 +634,12 @@ export function Products() {
                             className={s.deleteAction}
                             disabled={busy}
                             onClick={() => manage(p, "delete")}
-                            aria-label={`حذف ${p.name}`}
+                            aria-label={txb(
+                              "x.familyProducts.common.deleteNamed",
+                              { name: p.name },
+                            )}
                           >
-                            حذف
+                            {txb("x.familyProducts.products.delete")}
                           </button>
                         </div>
                       </li>

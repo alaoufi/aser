@@ -1,21 +1,23 @@
 "use client";
 import { useState } from "react";
 import { s } from "./shared";
+import { useTx } from "@/components/site-texts";
 
 /** نطاق التوصيل: داخل نطاق التغطية، أو جميع مناطق المملكة بالشحن (يضاف على السعر). */
 export function DeliveryScopeFields({
   defaultScope = "coverage",
   defaultFee = null,
-  legend = "نطاق التوصيل",
+  legend,
 }: {
   defaultScope?: "coverage" | "kingdom";
   defaultFee?: number | null;
   legend?: string;
 }) {
+  const { txb } = useTx();
   const [scope, setScope] = useState(defaultScope);
   return (
     <fieldset>
-      <legend>{legend}</legend>
+      <legend>{legend ?? txb("x.familyProfile.scope.legend")}</legend>
       <div className={s.checks}>
         <label>
           <input
@@ -25,7 +27,7 @@ export function DeliveryScopeFields({
             checked={scope === "coverage"}
             onChange={() => setScope("coverage")}
           />
-          داخل نطاق التغطية
+          {txb("x.familyProfile.scope.coverage")}
         </label>
         <label>
           <input
@@ -35,12 +37,12 @@ export function DeliveryScopeFields({
             checked={scope === "kingdom"}
             onChange={() => setScope("kingdom")}
           />
-          جميع مناطق المملكة (بالشحن)
+          {txb("x.familyProfile.scope.kingdom")}
         </label>
       </div>
       {scope === "kingdom" && (
         <label className={s.field}>
-          رسوم الشحن (ريال، تضاف على السعر)
+          {txb("x.familyProfile.scope.shippingFee")}
           <input
             name="shippingFee"
             type="number"
@@ -48,7 +50,7 @@ export function DeliveryScopeFields({
             step="0.01"
             inputMode="decimal"
             defaultValue={defaultFee ?? ""}
-            placeholder="اتركها فارغة إذا كانت بالاتفاق"
+            placeholder={txb("x.familyProfile.scope.shippingFeePlaceholder")}
           />
         </label>
       )}

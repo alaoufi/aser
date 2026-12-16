@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { api } from "./session";
+import { useTx } from "@/components/site-texts";
 
 /**
  * زر مشاركة في لوحة الأسرة: يجلب الرابط المختصر، ثم يفتح قائمة المشاركة في الجوال
@@ -12,7 +13,7 @@ export function ShareAction({
   text,
   label,
   className,
-  buttonText = "مشاركة",
+  buttonText,
 }: {
   buttonText?: string;
   /** product=المعرف أو family=رابط الأسرة */
@@ -22,6 +23,7 @@ export function ShareAction({
   label: string;
   className?: string;
 }) {
+  const { txb } = useTx();
   const [link, setLink] = useState("");
   const [message, setMessage] = useState("");
   async function share() {
@@ -40,9 +42,11 @@ export function ShareAction({
         }
       }
       await navigator.clipboard.writeText(url);
-      setMessage("تم نسخ الرابط ✓");
+      setMessage(txb("x.account.share.copied"));
     } catch (error) {
-      setMessage((error as Error).message || "اضغط مطولًا على الرابط لنسخه");
+      setMessage(
+        (error as Error).message || txb("x.account.share.copyFallback"),
+      );
     }
   }
   return (
@@ -53,7 +57,7 @@ export function ShareAction({
         onClick={share}
         aria-label={label}
       >
-        {buttonText}
+        {buttonText ?? txb("x.account.share.button")}
       </button>
       {(link || message) && (
         <small role="status" aria-live="polite">
@@ -71,7 +75,7 @@ export function ShareAction({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                واتساب
+                {txb("x.account.share.whatsapp")}
               </a>
             </>
           )}

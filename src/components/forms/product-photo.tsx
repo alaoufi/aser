@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useTx } from "@/components/site-texts";
 import { api, Message, s } from "./shared";
 export function ProductPhoto({
   id,
@@ -10,6 +11,7 @@ export function ProductPhoto({
   imageUrl: string | null;
   onUploaded: () => Promise<void>;
 }) {
+  const { txb } = useTx();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -20,14 +22,14 @@ export function ProductPhoto({
     const f = new FormData(e.currentTarget);
     const file = f.get("file");
     if (!(file instanceof File) || !file.size) {
-      setError("اختر صورة المنتج.");
+      setError(txb("x.familyProducts.photo.errorNoFile"));
       return;
     }
     if (
       file.size > 5 * 1024 * 1024 ||
       !["image/jpeg", "image/png"].includes(file.type)
     ) {
-      setError("اختر صورة JPEG أو PNG لا تتجاوز 5 ميجابايت.");
+      setError(txb("x.familyProducts.photo.errorType"));
       return;
     }
     setBusy(true);
@@ -37,7 +39,7 @@ export function ProductPhoto({
         { method: "POST", body: f },
       );
       await onUploaded();
-      setSuccess("تم حفظ صورة المنتج.");
+      setSuccess(txb("x.familyProducts.photo.saved"));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -49,7 +51,7 @@ export function ProductPhoto({
       {imageUrl && (
         <img
           src={imageUrl}
-          alt="صورة المنتج المحفوظة"
+          alt={txb("x.familyProducts.photo.savedAlt")}
           width={240}
           height={180}
           loading="lazy"
@@ -59,7 +61,7 @@ export function ProductPhoto({
       <Message error={error} success={success} />
       <form className={s.form} onSubmit={upload}>
         <label className={s.field}>
-          صورة المنتج · JPEG أو PNG حتى 5 ميجابايت
+          {txb("x.familyProducts.photo.fieldFile")}
           <input
             name="file"
             type="file"
@@ -70,10 +72,10 @@ export function ProductPhoto({
         </label>
         <button className={s.button} disabled={busy}>
           {busy
-            ? "جارٍ رفع الصورة…"
+            ? txb("x.familyProducts.photo.uploading")
             : imageUrl
-              ? "استبدال الصورة"
-              : "رفع الصورة"}
+              ? txb("x.familyProducts.photo.replace")
+              : txb("x.familyProducts.photo.upload")}
         </button>
       </form>
     </div>

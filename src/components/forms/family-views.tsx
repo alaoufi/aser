@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AccountShell, Guard, Message, api, s, useSession } from "./shared";
 import v from "./family-views.module.css";
+import { useTx } from "@/components/site-texts";
 
 type Data = {
   slug: string;
@@ -18,6 +19,7 @@ const num = (n: number) => n.toLocaleString("en-US");
  * زائر واحد لكل صفحة في اليوم، ولا تُحسب زيارة الأسرة لصفحاتها ولا محركات البحث.
  */
 function FamilyViews() {
+  const { tx, txb } = useTx();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -29,33 +31,50 @@ function FamilyViews() {
   return (
     <>
       <Message error={error} />
-      {!data && !error && <p role="status">جارٍ تحميل المشاهدات…</p>}
+      {!data && !error && (
+        <p role="status">{txb("x.familyProfile.views.loading")}</p>
+      )}
       {data && (
         <>
-          <ul className={v.cards} aria-label="ملخص المشاهدات">
+          <ul
+            className={v.cards}
+            aria-label={txb("x.familyProfile.views.summaryLabel")}
+          >
             <li>
               <strong>{num(data.pageViews)}</strong>
-              <span>مشاهدات صفحة الأسرة</span>
+              <span>{tx("x.familyProfile.views.pageViews")}</span>
             </li>
             <li>
               <strong>{num(data.productsViews)}</strong>
-              <span>إجمالي مشاهدات المنتجات</span>
+              <span>{tx("x.familyProfile.views.productsViews")}</span>
             </li>
             <li>
               <strong>{num(data.pageViews + data.productsViews)}</strong>
-              <span>الإجمالي (الصفحة والمنتجات)</span>
+              <span>{tx("x.familyProfile.views.total")}</span>
             </li>
           </ul>
-          <h2>مشاهدات كل منتج</h2>
+          <h2>{txb("x.familyProfile.views.perProduct")}</h2>
           {data.products.length ? (
-            <ol className={v.list} aria-label="مشاهدات المنتجات">
+            <ol
+              className={v.list}
+              aria-label={txb("x.familyProfile.views.listLabel")}
+            >
               {data.products.map((p) => (
                 <li key={p.id}>
                   <span>
                     <Link href={`/products/${p.id}`}>{p.name}</Link>
-                    {!p.visible && <small className={v.hidden}> (مخفي)</small>}
+                    {!p.visible && (
+                      <small className={v.hidden}>
+                        {" "}
+                        {txb("x.familyProfile.views.hidden")}
+                      </small>
+                    )}
                   </span>
-                  <b>{num(p.views)} مشاهدة</b>
+                  <b>
+                    {txb("x.familyProfile.views.count", {
+                      count: num(p.views),
+                    })}
+                  </b>
                   <i
                     style={{ width: `${(p.views / top) * 100}%` }}
                     aria-hidden="true"
@@ -65,17 +84,20 @@ function FamilyViews() {
             </ol>
           ) : (
             <p className={s.muted}>
-              لا منتجات بعد.{" "}
-              <Link href="/dashboard/products">أضف منتجًا ←</Link>
+              {tx("x.familyProfile.views.empty")}{" "}
+              <Link href="/dashboard/products">
+                {txb("x.familyProfile.views.addProduct")}
+              </Link>
             </p>
           )}
           <p className={s.muted}>
-            تُحسب مشاهدة واحدة لكل زائر لكل صفحة في اليوم، ولا تُحسب زيارتك
-            لصفحاتك ولا محركات البحث. أرقامك هنا تظهر لك دائمًا.{" "}
+            {tx("x.familyProfile.views.note")}{" "}
             {data.public
-              ? "والأعداد ظاهرة للزوار أيضًا في صفحتك."
-              : "وهي مخفية عن الزوار الآن بقرار الإدارة."}{" "}
-            <Link href={`/producers/${data.slug}`}>صفحة أسرتي ←</Link>
+              ? tx("x.familyProfile.views.public")
+              : tx("x.familyProfile.views.private")}{" "}
+            <Link href={`/producers/${data.slug}`}>
+              {txb("x.familyProfile.views.myPage")}
+            </Link>
           </p>
         </>
       )}
@@ -85,9 +107,10 @@ function FamilyViews() {
 
 export function FamilyViewsPage() {
   const session = useSession();
+  const { txb } = useTx();
   return (
     <AccountShell>
-      <h1>المشاهدات</h1>
+      <h1>{txb("x.familyProfile.views.title")}</h1>
       <Guard {...session} />
       {session.user && <FamilyViews />}
     </AccountShell>

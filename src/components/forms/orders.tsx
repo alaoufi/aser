@@ -2,7 +2,7 @@
 import { SITE_URL } from "@/lib/seo";
 import { useEffect, useState } from "react";
 import { ORDERS_CHANGED } from "@/components/public/order-alert";
-import { meals, methods } from "./order-request/order-logic";
+import { mealKeys, methodKeys } from "./order-request/order-logic";
 import {
   type Draft,
   OrderRequestForm,
@@ -14,64 +14,84 @@ import { DirectoryButton } from "./directory";
 import { DeleteAccountSection } from "./delete-account";
 import { AccountShell, Guard, Message, api, s, useSession } from "./shared";
 import { useTx } from "@/components/site-texts";
-const statuses: Record<string, string> = {
-  pending: "بانتظار اتفاق الأسرة المنتجة",
-  accepted: "قبلته الأسرة المنتجة",
-  preparing: "قيد التجهيز لدى الأسرة المنتجة",
-  ready: "جاهز للتسليم",
-  declined: "اعتذرت الأسرة المنتجة",
-  completed: "مكتمل",
-  cancelled: "ملغى",
+import type { SiteTextKey } from "@/lib/site-texts";
+type Txb = ReturnType<typeof useTx>["txb"];
+/** نص مفتاح من خريطة مفاتيح «نصوص الموقع»، وبلا نص إن لم يكن له مفتاح. */
+const pick = (txb: Txb, map: Record<string, SiteTextKey>, id: string) =>
+  map[id] ? txb(map[id]) : undefined;
+const statuses: Record<string, SiteTextKey> = {
+  pending: "x.orders.status.pending",
+  accepted: "x.orders.status.accepted",
+  preparing: "x.orders.status.preparing",
+  ready: "x.orders.status.ready",
+  declined: "x.orders.status.declined",
+  completed: "x.orders.status.completed",
+  cancelled: "x.orders.status.cancelled",
 };
 // مراحل تنفيذ الطلب كما تراها الأسرة المنتجة، وأزرار الانتقال من كل مرحلة.
 const stages = [
-  ["pending", "جديد"],
-  ["accepted", "مقبول"],
-  ["preparing", "قيد التجهيز"],
-  ["ready", "جاهز"],
-  ["completed", "تم التسليم"],
+  ["pending", "x.orders.stage.pending"],
+  ["accepted", "x.orders.stage.accepted"],
+  ["preparing", "x.orders.stage.preparing"],
+  ["ready", "x.orders.stage.ready"],
+  ["completed", "x.orders.stage.completed"],
 ] as const;
-const producerStatus: Record<string, string> = {
-  pending: "طلب جديد بانتظار ردك",
-  accepted: "مقبول — ابدأ التجهيز في موعده",
-  preparing: "قيد التجهيز",
-  ready: "جاهز للتسليم",
-  completed: "تم التسليم",
-  declined: "اعتذرتَ عن الطلب",
-  cancelled: "ملغى",
+const producerStatus: Record<string, SiteTextKey> = {
+  pending: "x.orders.producerStatus.pending",
+  accepted: "x.orders.producerStatus.accepted",
+  preparing: "x.orders.producerStatus.preparing",
+  ready: "x.orders.producerStatus.ready",
+  completed: "x.orders.producerStatus.completed",
+  declined: "x.orders.producerStatus.declined",
+  cancelled: "x.orders.producerStatus.cancelled",
 };
 type Action = {
   to: string;
-  label: string;
+  label: SiteTextKey;
   primary?: boolean;
-  confirm?: string;
+  confirm?: SiteTextKey;
+};
+const cancelAction: Action = {
+  to: "cancelled",
+  label: "x.orders.action.cancel",
+  confirm: "x.orders.action.cancelConfirm",
 };
 const actions: Record<string, Action[]> = {
   pending: [
-    { to: "accepted", label: "قبول الطلب", primary: true },
+    { to: "accepted", label: "x.orders.action.accept", primary: true },
     {
       to: "declined",
-      label: "اعتذار",
-      confirm: "الاعتذار عن هذا الطلب نهائي. متأكد؟",
+      label: "x.orders.action.decline",
+      confirm: "x.orders.action.declineConfirm",
     },
   ],
   accepted: [
-    { to: "preparing", label: "بدء التجهيز", primary: true },
-    { to: "cancelled", label: "إلغاء", confirm: "إلغاء الطلب نهائي. متأكد؟" },
+    {
+      to: "preparing",
+      label: "x.orders.action.startPreparing",
+      primary: true,
+    },
+    cancelAction,
   ],
   preparing: [
-    { to: "ready", label: "الطلب جاهز", primary: true },
-    { to: "cancelled", label: "إلغاء", confirm: "إلغاء الطلب نهائي. متأكد؟" },
+    { to: "ready", label: "x.orders.action.ready", primary: true },
+    cancelAction,
   ],
   ready: [
-    { to: "completed", label: "تم التسليم", primary: true },
-    { to: "cancelled", label: "إلغاء", confirm: "إلغاء الطلب نهائي. متأكد؟" },
+    { to: "completed", label: "x.orders.action.delivered", primary: true },
+    cancelAction,
   ],
 };
-const groups = [
-  { title: "طلبات جديدة", match: ["pending"] },
-  { title: "قيد التنفيذ", match: ["accepted", "preparing", "ready"] },
-  { title: "منتهية", match: ["completed", "declined", "cancelled"] },
+const groups: { title: SiteTextKey; match: string[] }[] = [
+  { title: "x.orders.group.new", match: ["pending"] },
+  {
+    title: "x.orders.group.active",
+    match: ["accepted", "preparing", "ready"],
+  },
+  {
+    title: "x.orders.group.done",
+    match: ["completed", "declined", "cancelled"],
+  },
 ];
 function whatsapp(phone: string, message: string) {
   const digits = phone.replace(/\D/g, "");
@@ -118,6 +138,7 @@ type Order = {
 };
 export function Orders({ producer = false }: { producer?: boolean }) {
   const session = useSession();
+  const { tx, txb } = useTx();
   const [orders, setOrders] = useState<Order[]>([]),
     [error, setError] = useState(""),
     [loaded, setLoaded] = useState(false),
@@ -171,16 +192,17 @@ export function Orders({ producer = false }: { producer?: boolean }) {
   }
   return (
     <AccountShell>
-      <h1>{producer ? "طلبات الأسرة المنتجة" : "طلباتي"}</h1>
+      <h1>
+        {producer
+          ? tx("x.orders.list.titleProducer")
+          : tx("x.orders.list.titleCustomer")}
+      </h1>
       <Guard {...session} />
       <Message error={error} />
       {session.user && (
         <>
-          <p className={s.muted}>
-            آخر 200 طلب. الاتفاق والسداد خارج الموقع. قبول الأسرة المنتجة لا
-            يعني دفع المبلغ.
-          </p>
-          {loaded && !orders.length && <p>لا توجد طلبات حتى الآن.</p>}
+          <p className={s.muted}>{tx("x.orders.list.intro")}</p>
+          {loaded && !orders.length && <p>{tx("x.orders.list.empty")}</p>}
           {draft && (
             <div>
               <button
@@ -188,17 +210,14 @@ export function Orders({ producer = false }: { producer?: boolean }) {
                 className={s.button}
                 onClick={() => setDraft(null)}
               >
-                إغلاق المسودة
+                {txb("x.orders.list.closeDraft")}
               </button>
-              <p>
-                مسودة جديدة: اختر تاريخًا جديدًا وراجع التفاصيل. لا يُعاد العرض
-                أو السعر السابق تلقائيًا.
-              </p>
+              <p>{tx("x.orders.list.draftNote")}</p>
               <p>
                 <a href={`/products/${draft.productId}`}>
-                  راجع المنتج والسعر الحالي قبل إرسال المسودة
+                  {txb("x.orders.list.draftLink")}
                 </a>
-                . السعر النهائي بالاتفاق مع الأسرة المنتجة.
+                . {tx("x.orders.list.draftAfterLink")}
               </p>
               <OrderRequestForm
                 key={draft.productId + JSON.stringify(draft)}
@@ -212,9 +231,10 @@ export function Orders({ producer = false }: { producer?: boolean }) {
               const list = orders.filter((o) => group.match.includes(o.status));
               if (!list.length) return null;
               return (
-                <section key={group.title} aria-label={group.title}>
+                <section key={group.title} aria-label={txb(group.title)}>
                   <h2 className={s.groupTitle}>
-                    {group.title} <span className={s.tag}>{list.length}</span>
+                    {txb(group.title)}{" "}
+                    <span className={s.tag}>{list.length}</span>
                   </h2>
                   {list.map((order) => (
                     <ProducerOrder
@@ -236,34 +256,46 @@ export function Orders({ producer = false }: { producer?: boolean }) {
               >
                 <h2>{order.snapshot.productName}</h2>
                 <p>
-                  {order.snapshot.producerName} — {statuses[order.status]}
+                  {order.snapshot.producerName} —{" "}
+                  {pick(txb, statuses, order.status)}
                 </p>
                 <p>
-                  {order.meal ? `${meals[order.meal]}، ` : ""}
-                  {order.quantity} {order.snapshot.unit} لكل يوم، {order.days}{" "}
-                  أيام
+                  {order.meal
+                    ? `${txb("x.orders.list.mealPrefix", { meal: String(pick(txb, mealKeys, order.meal)) })} `
+                    : ""}
+                  {tx("x.orders.qtyPerDay", {
+                    quantity: order.quantity,
+                    unit: order.snapshot.unit,
+                    days: order.days,
+                  })}
                 </p>
                 <p>
-                  <bdi>{order.startDate}</bdi> إلى <bdi>{order.endDate}</bdi>
+                  <bdi>{order.startDate}</bdi> {tx("x.orders.dateTo")}{" "}
+                  <bdi>{order.endDate}</bdi>
                 </p>
                 {order.snapshot.offer && (
-                  <p>العرض عند الإرسال: {order.snapshot.offer.label}</p>
+                  <p>
+                    {tx("x.orders.list.offerAtSend", {
+                      label: order.snapshot.offer.label,
+                    })}
+                  </p>
                 )}
                 <p>
-                  السعر عند الإرسال:{" "}
-                  {(order.snapshot.offer
-                    ? order.snapshot.offer.price
-                    : order.snapshot.price) === null
-                    ? "بالاتفاق"
-                    : `${order.snapshot.offer ? order.snapshot.offer.price : order.snapshot.price} ر.س للوحدة، قبل الاتفاق`}
+                  {tx("x.orders.list.priceAtSend", {
+                    price: price(order, txb),
+                  })}
                 </p>
                 {order.fulfillment && (
-                  <p>طريقة الاستلام: {methods[order.fulfillment]}</p>
+                  <p>
+                    {tx("x.orders.list.method", {
+                      method: pick(txb, methodKeys, order.fulfillment) ?? "",
+                    })}
+                  </p>
                 )}
                 {order.fulfillment === "pickup" &&
                   (order.pickupLocation ? (
                     <LocationLink
-                      label="موقع التسليم"
+                      label={txb("x.orders.list.pickupLocation")}
                       location={order.pickupLocation}
                     />
                   ) : (
@@ -276,13 +308,13 @@ export function Orders({ producer = false }: { producer?: boolean }) {
                               "ready",
                               "completed",
                             ].includes(order.status)
-                          ? "تواصل مع الأسرة لتحديد موقع التسليم."
-                          : "يظهر موقع التسليم بعد قبول الأسرة طلبك."}
+                          ? tx("x.orders.list.pickupContact")
+                          : tx("x.orders.list.pickupAfterAccept")}
                     </p>
                   ))}
                 {order.fulfillment === "delivery" && order.deliveryLocation && (
                   <LocationLink
-                    label="موقع التوصيل"
+                    label={txb("x.orders.list.deliveryLocation")}
                     location={order.deliveryLocation}
                   />
                 )}
@@ -293,7 +325,7 @@ export function Orders({ producer = false }: { producer?: boolean }) {
                 <div className={s.actions}>
                   <OrderChatButton
                     orderId={order.id}
-                    label="مراسلة الأسرة المنتجة"
+                    label={txb("x.orders.list.chatFamily")}
                     className={s.button}
                   />
                   <button
@@ -301,14 +333,14 @@ export function Orders({ producer = false }: { producer?: boolean }) {
                     disabled={busy}
                     onClick={() => reorder(order.id)}
                   >
-                    إعداد طلب جديد من المنتج
+                    {txb("x.orders.list.reorder")}
                   </button>
                 </div>
                 {!["declined", "cancelled"].includes(order.status) && (
                   <RatingBox
                     kind="product"
                     target={order.productId}
-                    title="تقييم المنتج"
+                    title={txb("x.orders.list.rateProduct")}
                     compact
                   />
                 )}
@@ -321,11 +353,13 @@ export function Orders({ producer = false }: { producer?: boolean }) {
   );
 }
 
-function price(order: Order) {
+function price(order: Order, txb: Txb) {
   const value = order.snapshot.offer
     ? order.snapshot.offer.price
     : order.snapshot.price;
-  return value === null ? "بالاتفاق" : `${value} ر.س للوحدة، قبل الاتفاق`;
+  return value === null
+    ? txb("x.orders.priceAgreed")
+    : txb("x.orders.unitPrice", { price: value });
 }
 function ProducerOrder({
   order,
@@ -336,7 +370,7 @@ function ProducerOrder({
   busy: boolean;
   onUpdate: (id: string, status: string, confirmText?: string) => void;
 }) {
-  const { txb } = useTx();
+  const { tx, txb } = useTx();
   const reached = stages.findIndex(([key]) => key === order.status);
   return (
     <article
@@ -346,64 +380,77 @@ function ProducerOrder({
     >
       <div className={s.orderHead}>
         <h3>{order.snapshot.productName}</h3>
-        {order.isNew && <span className={s.tagNew}>جديد</span>}
+        {order.isNew && (
+          <span className={s.tagNew}>{tx("x.orders.producer.newTag")}</span>
+        )}
       </div>
-      <p className={s.orderStatus}>{producerStatus[order.status]}</p>
+      <p className={s.orderStatus}>{pick(txb, producerStatus, order.status)}</p>
       {reached >= 0 && (
-        <ol className={s.stepper} aria-label="مراحل تنفيذ الطلب">
+        <ol
+          className={s.stepper}
+          aria-label={txb("x.orders.producer.stagesLabel")}
+        >
           {stages.map(([key, label], i) => (
             <li
               key={key}
               className={i <= reached ? s.stepDone : undefined}
               aria-current={i === reached ? "step" : undefined}
             >
-              {label}
+              {txb(label)}
             </li>
           ))}
         </ol>
       )}
       <dl className={s.orderFacts}>
         <div>
-          <dt>العميل</dt>
+          <dt>{tx("x.orders.producer.customer")}</dt>
           <dd>{order.name}</dd>
         </div>
         <div>
-          <dt>الكمية</dt>
+          <dt>{tx("x.orders.producer.quantity")}</dt>
           <dd>
-            {order.quantity} {order.snapshot.unit} لكل يوم، {order.days} أيام
+            {tx("x.orders.qtyPerDay", {
+              quantity: order.quantity,
+              unit: order.snapshot.unit,
+              days: order.days,
+            })}
           </dd>
         </div>
         {order.meal && (
           <div>
-            <dt>الوجبة</dt>
-            <dd>{meals[order.meal]}</dd>
+            <dt>{tx("x.orders.producer.meal")}</dt>
+            <dd>{pick(txb, mealKeys, order.meal)}</dd>
           </div>
         )}
         <div>
-          <dt>المدة</dt>
+          <dt>{tx("x.orders.producer.period")}</dt>
           <dd>
-            <bdi>{order.startDate}</bdi> إلى <bdi>{order.endDate}</bdi>
+            <bdi>{order.startDate}</bdi> {tx("x.orders.dateTo")}{" "}
+            <bdi>{order.endDate}</bdi>
           </dd>
         </div>
         {order.snapshot.offer && (
           <div>
-            <dt>العرض</dt>
+            <dt>{tx("x.orders.producer.offer")}</dt>
             <dd>{order.snapshot.offer.label}</dd>
           </div>
         )}
         {order.fulfillment && (
           <div>
-            <dt>طريقة الاستلام</dt>
-            <dd>{methods[order.fulfillment]}</dd>
+            <dt>{tx("x.orders.producer.method")}</dt>
+            <dd>{pick(txb, methodKeys, order.fulfillment)}</dd>
           </div>
         )}
         <div>
-          <dt>السعر عند الإرسال</dt>
-          <dd>{price(order)}</dd>
+          <dt>{tx("x.orders.producer.priceAtSend")}</dt>
+          <dd>{price(order, txb)}</dd>
         </div>
       </dl>
       {order.customerId && (
-        <OrderChatButton orderId={order.id} label="مراسلة صاحب الطلب" />
+        <OrderChatButton
+          orderId={order.id}
+          label={txb("x.orders.producer.chatCustomer")}
+        />
       )}
       {order.customerId && (
         <DirectoryButton target={{ customer: order.customerId }} />
@@ -413,23 +460,25 @@ function ProducerOrder({
           <RatingBox
             kind="member"
             target={order.customerId}
-            title="تقييم العميل"
+            title={txb("x.orders.producer.rateCustomer")}
             compact
           />
         )}
       {order.fulfillment === "delivery" && order.deliveryLocation && (
         <LocationLink
-          label="موقع التوصيل للعميل"
+          label={txb("x.orders.producer.deliveryLocation")}
           location={order.deliveryLocation}
         />
       )}
       {order.notes && (
-        <p className={s.orderNotes}>ملاحظات العميل: {order.notes}</p>
+        <p className={s.orderNotes}>
+          {tx("x.orders.producer.notes", { notes: order.notes })}
+        </p>
       )}
       {order.fulfillment === "delivery" && <CourierAssign order={order} />}
       <div className={s.actions}>
         <a className={s.contact} href={`tel:${order.phone}`}>
-          اتصال <bdi dir="ltr">{order.phone}</bdi>
+          {txb("x.orders.producer.call")} <bdi dir="ltr">{order.phone}</bdi>
         </a>
         <a
           className={s.contact}
@@ -440,7 +489,7 @@ function ProducerOrder({
           target="_blank"
           rel="noopener noreferrer"
         >
-          واتساب
+          {txb("x.orders.producer.whatsapp")}
         </a>
       </div>
       {actions[order.status] && (
@@ -451,9 +500,11 @@ function ProducerOrder({
               key={a.to}
               className={a.primary ? s.button : s.buttonSecondary}
               disabled={busy}
-              onClick={() => onUpdate(order.id, a.to, a.confirm)}
+              onClick={() =>
+                onUpdate(order.id, a.to, a.confirm && txb(a.confirm))
+              }
             >
-              {a.label}
+              {txb(a.label)}
             </button>
           ))}
         </div>
@@ -475,6 +526,7 @@ type CourierOption = {
  * على التوصيل، يختار من «تجمع المندوبين» مندوبًا عامًا بعد قبول طلبه وقبل اكتماله.
  */
 function CustomerCourier({ order }: { order: Order }) {
+  const { tx, txb } = useTx();
   const open = ["accepted", "preparing", "ready"].includes(order.status);
   const canChoose =
     open &&
@@ -486,13 +538,17 @@ function CustomerCourier({ order }: { order: Order }) {
     <div className={s.courierAssign}>
       {order.courierName ? (
         <p>
-          <strong>مندوب التوصيل:</strong> {order.courierName}
-          {order.courierByMe ? " (اخترته أنت)" : " (من الأسرة)"}
-          {order.courierStatus === "delivered" ? " — تم التوصيل ✓" : ""}
+          <strong>{tx("x.orders.courier.label")}</strong> {order.courierName}
+          {order.courierByMe
+            ? ` ${txb("x.orders.courier.byMe")}`
+            : ` ${txb("x.orders.courier.byFamily")}`}
+          {order.courierStatus === "delivered"
+            ? ` ${txb("x.orders.courier.delivered")}`
+            : ""}
           {phone && order.courierStatus !== "delivered" && (
             <>
               {" "}
-              <a href={`tel:+${phone}`}>اتصال بالمندوب</a>
+              <a href={`tel:+${phone}`}>{txb("x.orders.courier.call")}</a>
             </>
           )}
         </p>
@@ -501,21 +557,20 @@ function CustomerCourier({ order }: { order: Order }) {
         <OrderChatButton
           orderId={order.id}
           courier
-          label="مراسلة المندوب"
+          label={txb("x.orders.courier.chat")}
           className={s.buttonSecondary}
         />
       ) : (
-        <p className={s.muted}>
-          لم يُحدَّد مندوب لتوصيل طلبك. اتفق مع الأسرة على التوصيل، أو اختر
-          مندوبًا بنفسك.
-        </p>
+        <p className={s.muted}>{tx("x.orders.courier.none")}</p>
       )}
       {canChoose && (
         <a
           className={s.buttonSecondary}
           href={`/couriers?order=${encodeURIComponent(order.id)}`}
         >
-          {order.courierName ? "تغيير المندوب" : "اختر مندوبًا للتوصيل"}
+          {order.courierName
+            ? txb("x.orders.courier.change")
+            : txb("x.orders.courier.choose")}
         </a>
       )}
     </div>
@@ -524,6 +579,7 @@ function CustomerCourier({ order }: { order: Order }) {
 
 /** مندوب اختاره العميل: الأسرة ترسل له موقع الاستلام (يصله مع موقع العميل). */
 function CourierPickupForm({ order }: { order: Order }) {
+  const { txb } = useTx();
   const [error, setError] = useState(""),
     [done, setDone] = useState(""),
     [sending, setSending] = useState(false);
@@ -538,7 +594,7 @@ function CourierPickupForm({ order }: { order: Order }) {
           pickupLocation: String(form.get("pickupLocation") ?? ""),
         }),
       });
-      setDone("تم ✓ وصل موقع الاستلام للمندوب.");
+      setDone(txb("x.orders.pickup.sent"));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -547,7 +603,7 @@ function CourierPickupForm({ order }: { order: Order }) {
   }
   return (
     <form
-      aria-label="موقع الاستلام للمندوب"
+      aria-label={txb("x.orders.pickup.formLabel")}
       onSubmit={(e) => {
         e.preventDefault();
         void send(new FormData(e.currentTarget));
@@ -555,8 +611,8 @@ function CourierPickupForm({ order }: { order: Order }) {
     >
       <LocationInput
         name="pickupLocation"
-        label="موقع الاستلام (موقع الأسرة)"
-        hint="يصل لمندوب العميل مع موقع العميل للتوصيل."
+        label={txb("x.orders.pickup.label")}
+        hint={txb("x.orders.pickup.hintCustomerCourier")}
         defaultValue={
           // «يُتفق عليه» نص بديل لا موقع: يبدأ الحقل بموقع الأسرة المحفوظ إن وُجد.
           order.courierPickup?.startsWith("الاستلام من «")
@@ -567,7 +623,7 @@ function CourierPickupForm({ order }: { order: Order }) {
       />
       <Message error={error} success={done} />
       <button type="submit" className={s.buttonSecondary} disabled={sending}>
-        أرسل موقعك للمندوب
+        {txb("x.orders.pickup.send")}
       </button>
     </form>
   );
@@ -578,6 +634,7 @@ function CourierPickupForm({ order }: { order: Order }) {
  * ويصل المندوب موقع الاستلام (موقع الأسرة) وموقع العميل للتوصيل.
  */
 function CourierAssign({ order }: { order: Order }) {
+  const { tx, txb } = useTx();
   const [open, setOpen] = useState(false),
     [couriers, setCouriers] = useState<CourierOption[] | null>(null),
     [error, setError] = useState(""),
@@ -623,21 +680,27 @@ function CourierAssign({ order }: { order: Order }) {
     }
   }
   const priceText = (v: number | null) =>
-    v === null ? "حسب الاتفاق" : `${v} ر.س`;
+    v === null
+      ? txb("x.orders.assign.priceAgreed")
+      : txb("x.orders.sar", { amount: v });
   return (
     <div className={s.courierAssign}>
       {assigned && (
         <p>
-          <strong>المندوب:</strong> {assigned}
-          {order.courierByCustomer ? " (اختاره العميل، ويستلم منكم)" : ""}
-          {order.courierStatus === "delivered" ? " — تم التوصيل ✓" : ""}
+          <strong>{tx("x.orders.assign.label")}</strong> {assigned}
+          {order.courierByCustomer
+            ? ` ${txb("x.orders.assign.byCustomer")}`
+            : ""}
+          {order.courierStatus === "delivered"
+            ? ` ${txb("x.orders.courier.delivered")}`
+            : ""}
         </p>
       )}
       {order.courierStatus === "delivered" && order.courierUserId && (
         <RatingBox
           kind="courier"
           target={order.courierUserId}
-          title="تقييم المندوب"
+          title={txb("x.orders.assign.rateCourier")}
           compact
         />
       )}
@@ -646,7 +709,9 @@ function CourierAssign({ order }: { order: Order }) {
       )}
       {canAssign && !open && (
         <button type="button" className={s.buttonSecondary} onClick={show}>
-          {assigned ? "تغيير المندوب" : "إسناد التوصيل لمندوب"}
+          {assigned
+            ? txb("x.orders.courier.change")
+            : txb("x.orders.assign.open")}
         </button>
       )}
       {open && (
@@ -656,13 +721,15 @@ function CourierAssign({ order }: { order: Order }) {
             void assign(new FormData(e.currentTarget));
           }}
         >
-          {couriers === null && <p className={s.muted}>جارٍ التحميل…</p>}
+          {couriers === null && (
+            <p className={s.muted}>{tx("x.orders.assign.loading")}</p>
+          )}
           {couriers?.length === 0 && !error && (
-            <p className={s.muted}>لا يوجد مندوب متاح في تغطيتك الآن.</p>
+            <p className={s.muted}>{tx("x.orders.assign.none")}</p>
           )}
           {!!couriers?.length && (
             <fieldset className={s.courierChoices}>
-              <legend>اختر المندوب</legend>
+              <legend>{txb("x.orders.assign.pick")}</legend>
               {couriers.map((c) => (
                 <label key={c.userId}>
                   <input
@@ -674,12 +741,20 @@ function CourierAssign({ order }: { order: Order }) {
                   />{" "}
                   {c.name}
                   {c.familyName && (
-                    <span className={s.privateCourier}>مندوبك الخاص</span>
+                    <span className={s.privateCourier}>
+                      {tx("x.orders.assign.private")}
+                    </span>
                   )}{" "}
-                  — {c.cityName}، داخل المدينة: {priceText(c.cityPrice)}
+                  {tx("x.orders.assign.cityLine", {
+                    city: c.cityName,
+                    price: priceText(c.cityPrice),
+                  })}
                   {(c.centers ?? []).map((x) => (
                     <span key={x.name}>
-                      ، {x.name}: {priceText(x.price)}
+                      {tx("x.orders.assign.centerLine", {
+                        name: x.name,
+                        price: priceText(x.price),
+                      })}
                     </span>
                   ))}
                 </label>
@@ -689,8 +764,8 @@ function CourierAssign({ order }: { order: Order }) {
           {!!couriers?.length && (
             <LocationInput
               name="pickupLocation"
-              label="موقع الاستلام (موقع الأسرة)"
-              hint="يصل للمندوب مع موقع العميل للتوصيل."
+              label={txb("x.orders.pickup.label")}
+              hint={txb("x.orders.assign.hint")}
               defaultValue={order.courierPickup ?? order.familyPickup}
               required
             />
@@ -699,7 +774,9 @@ function CourierAssign({ order }: { order: Order }) {
           <div className={s.actions}>
             {!!couriers?.length && (
               <button type="submit" className={s.button} disabled={sending}>
-                {sending ? "جارٍ الإسناد…" : "أسند الطلب"}
+                {sending
+                  ? txb("x.orders.assign.sending")
+                  : txb("x.orders.assign.submit")}
               </button>
             )}
             <button
@@ -707,7 +784,7 @@ function CourierAssign({ order }: { order: Order }) {
               className={s.buttonSecondary}
               onClick={() => setOpen(false)}
             >
-              إلغاء
+              {txb("x.orders.assign.cancel")}
             </button>
           </div>
         </form>

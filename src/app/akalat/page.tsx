@@ -1,4 +1,6 @@
 import { T } from "@/components/site-texts";
+import { textOf } from "@/app/text-of";
+import { getSiteTexts } from "@/server/settings";
 import type { Metadata } from "next";
 import { AdSlot } from "@/components/public/ad-slot";
 import Link from "next/link";
@@ -21,6 +23,7 @@ export const metadata: Metadata = {
 /** الصفحة الجامعة للأكلات الشعبية: كل أكلة بصفحتها، ثم أقسام المنتجات المعروضة. */
 export default async function Dishes() {
   const categories = (await publicCategories()).filter((c) => !c.parentId);
+  const txb = textOf(await getSiteTexts());
   return (
     <article className="wrap prose page-space dish-page">
       <JsonLd
@@ -58,7 +61,10 @@ export default async function Dishes() {
         ))}
       </ul>
       {categories.length > 0 && (
-        <nav className="dish-more" aria-label="أقسام المنتجات">
+        <nav
+          className="dish-more"
+          aria-label={txb("x.pages.akalat.categoriesAria")}
+        >
           <h2>
             <T k="p.akalat.t4" />
           </h2>

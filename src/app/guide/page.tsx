@@ -1,3 +1,4 @@
+import { T } from "@/components/site-texts";
 import type { Metadata } from "next";
 import { GuideBook } from "@/components/public/guide-book";
 import { openGraph } from "@/lib/seo";
@@ -16,9 +17,15 @@ export default function Guide() {
   return (
     <div className="wrap page-space">
       <div className="page-intro">
-        <p className="eyebrow">خطوة بخطوة</p>
-        <h1>دليل المستخدم</h1>
-        <p>قلّب الصفحات كالكتاب، أو اختر من الفهرس الفصل الذي تحتاجه.</p>
+        <p className="eyebrow">
+          <T k="x.pages.guide.eyebrow" />
+        </p>
+        <h1>
+          <T k="x.pages.guide.title" />
+        </h1>
+        <p>
+          <T k="x.pages.guide.intro" />
+        </p>
       </div>
       <GuideBook version={SITE_VERSION} />
     </div>

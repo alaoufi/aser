@@ -8,6 +8,8 @@ import { PrintButton } from "@/components/certificate/print-button";
 import { ShareButton } from "@/components/public/share-button";
 import { getCertificate } from "@/server/certificates";
 import { getSiteTexts } from "@/server/settings";
+import { textOf } from "@/app/text-of";
+import { T } from "@/components/site-texts";
 import { siteTextDefaults } from "@/lib/site-texts";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
@@ -29,6 +31,7 @@ export default async function CertificatePage({
   const c = await getCertificate((await params).id);
   if (!c) notFound();
   const t = await getSiteTexts();
+  const txb = textOf(t);
   const text = (
     k:
       | "certificate.title"
@@ -50,15 +53,17 @@ export default async function CertificatePage({
       <div className={s.actions}>
         <PrintButton
           label={text("certificate.download")}
-          fileName={`شهادة تميز - ${c.familyName}`}
+          fileName={txb("x.pages.certificate.fileName", { name: c.familyName })}
         />
-        <ShareButton title={`شهادة أسرة مميزة: ${c.familyName}`} />
+        <ShareButton
+          title={txb("x.pages.certificate.shareTitle", { name: c.familyName })}
+        />
         {c.producerSlug && (
           <Link
             className="button secondary"
             href={`/producers/${c.producerSlug}`}
           >
-            صفحة الأسرة
+            <T k="x.pages.certificate.familyLink" />
           </Link>
         )}
       </div>

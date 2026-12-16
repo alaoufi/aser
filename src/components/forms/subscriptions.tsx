@@ -2,25 +2,34 @@
 import { DateParts } from "./date-parts";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useTx } from "@/components/site-texts";
+import type { SiteTextKey } from "@/lib/site-texts";
 import { LocationInput } from "./location-share";
 import { collectIssues, FormIssues, type FormIssue } from "./form-issues";
 import { AccountShell, Guard, Message, api, s, useSession } from "./shared";
 
 const plans = [
-  ["daily", "يومي"],
-  ["weekly", "أسبوعي"],
-  ["monthly", "شهري"],
-  ["period", "مدة محددة"],
+  ["daily", "x.subs.plan.daily"],
+  ["weekly", "x.subs.plan.weekly"],
+  ["monthly", "x.subs.plan.monthly"],
+  ["period", "x.subs.plan.period"],
 ] as const;
 const meals = [
-  ["breakfast", "فطور"],
-  ["lunch", "غداء"],
-  ["dinner", "عشاء"],
+  ["breakfast", "x.subs.meal.breakfast"],
+  ["lunch", "x.subs.meal.lunch"],
+  ["dinner", "x.subs.meal.dinner"],
 ] as const;
 type PlanId = (typeof plans)[number][0];
 type MealId = (typeof meals)[number][0];
-const label = (list: readonly (readonly [string, string])[], id: string) =>
-  list.find(([k]) => k === id)?.[1] ?? id;
+type Txb = (key: SiteTextKey, vars?: Record<string, string | number>) => string;
+const label = (
+  txb: Txb,
+  list: readonly (readonly [string, SiteTextKey])[],
+  id: string,
+) => {
+  const key = list.find(([k]) => k === id)?.[1];
+  return key ? txb(key) : id;
+};
 const today = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(
     new Date(),
@@ -37,16 +46,20 @@ type Plan = {
   notes: string;
 };
 type MenuItem = { id: string; meal: MealId; name: string };
-const statusLabel: Record<string, string> = {
-  new: "جديد بانتظار الاتفاق",
-  agreed: "متفق عليه ✓",
-  declined: "معتذر عنه",
-  cancelled: "ملغى",
+const statusLabel: Record<string, SiteTextKey | undefined> = {
+  new: "x.subs.status.new",
+  agreed: "x.subs.status.agreed",
+  declined: "x.subs.status.declined",
+  cancelled: "x.subs.status.cancelled",
 };
-const menuExamples: Record<MealId, string> = {
-  breakfast: "مثال: فول، عدس، بيض مسلوق مع الخبز",
-  lunch: "مثال: كبسة رز مع لحم",
-  dinner: "مثال: مرقوق لحم",
+const statusText = (txb: Txb, status: string) => {
+  const key = statusLabel[status];
+  return key ? txb(key) : status;
+};
+const menuExamples: Record<MealId, SiteTextKey> = {
+  breakfast: "x.subs.menuExample.breakfast",
+  lunch: "x.subs.menuExample.lunch",
+  dinner: "x.subs.menuExample.dinner",
 };
 type IncomingRequest = {
   id: string;
@@ -67,6 +80,7 @@ type IncomingRequest = {
 /** لوحة الأسرة ← «الاشتراكات»: ما تتيحه من أنواع ووجبات وتوصيل، والطلبات الواردة. */
 export function FamilySubscriptions() {
   const session = useSession();
+  const { tx, txb } = useTx();
   const [data, setData] = useState<{
     plan: Plan;
     approved: boolean;
@@ -132,8 +146,8 @@ export function FamilySubscriptions() {
       setData(d);
       setSuccess(
         d.plan.enabled
-          ? "تم الحفظ ✓ أسرتك تظهر الآن في «الاشتراكات» للعملاء."
-          : "تم الحفظ ✓ الاشتراكات متوقفة ولا تظهر أسرتك فيها.",
+          ? txb("x.subs.family.savedOn")
+          : txb("x.subs.family.savedOff"),
       );
     } catch (err) {
       setError((err as Error).message);
@@ -143,15 +157,13 @@ export function FamilySubscriptions() {
   }
   return (
     <AccountShell>
-      <h1>الاشتراكات</h1>
+      <h1>{tx("x.subs.family.title")}</h1>
       <Guard {...session} />
       <Message error={error} success={success} />
       {data && (
         <>
           {!data.approved && (
-            <p className={s.notice}>
-              تظهر أسرتك للعملاء في «الاشتراكات» بعد اعتمادها.
-            </p>
+            <p className={s.notice}>{tx("x.subs.family.notApproved")}</p>
           )}
           <form className={`${s.form} ${s.card}`} onSubmit={save}>
             <label className={s.pledge}>
@@ -161,36 +173,36 @@ export function FamilySubscriptions() {
                 defaultChecked={data.plan.enabled}
               />
               <span>
-                <strong>أقبل طلبات الاشتراك</strong> — تظهر أسرتك في صفحة
-                «الاشتراكات» للعملاء في منطقتك.
+                <strong>{tx("x.subs.family.acceptStrong")}</strong>{" "}
+                {tx("x.subs.family.acceptRest")}
               </span>
             </label>
             <fieldset>
-              <legend>أنواع الاشتراك المتاحة</legend>
+              <legend>{tx("x.subs.family.plansLegend")}</legend>
               <div className={s.checks}>
-                {plans.map(([id, name]) => (
+                {plans.map(([id, nameKey]) => (
                   <label key={id}>
                     <input
                       type="checkbox"
                       name={id}
                       defaultChecked={data.plan[id]}
                     />
-                    {name}
+                    {txb(nameKey)}
                   </label>
                 ))}
               </div>
             </fieldset>
             <fieldset>
-              <legend>الوجبات</legend>
+              <legend>{tx("x.subs.common.mealsLegend")}</legend>
               <div className={s.checks}>
-                {meals.map(([id, name]) => (
+                {meals.map(([id, nameKey]) => (
                   <label key={id}>
                     <input
                       type="checkbox"
                       name={"meal:" + id}
                       defaultChecked={data.plan.meals.includes(id)}
                     />
-                    {name}
+                    {txb(nameKey)}
                   </label>
                 ))}
               </div>
@@ -203,41 +215,42 @@ export function FamilySubscriptions() {
                   defaultChecked={data.plan.delivery}
                   disabled={!data.familyDelivers}
                 />{" "}
-                مع التوصيل
+                {tx("x.subs.common.withDelivery")}
               </span>
               {!data.familyDelivers && (
                 <small className={s.muted}>
-                  فعّل التوصيل في بيانات الأسرة أولًا.
+                  {tx("x.subs.family.deliveryOffHint")}
                 </small>
               )}
             </label>
             <label className={s.field}>
-              ملاحظات تظهر للعملاء (اختياري)
+              {tx("x.subs.family.notesLabel")}
               <textarea
                 name="notes"
                 maxLength={500}
                 rows={2}
                 defaultValue={data.plan.notes}
-                placeholder="مثال: الاشتراك الشهري يشمل 26 يومًا"
+                placeholder={txb("x.subs.family.notesPlaceholder")}
               />
             </label>
             <button className={s.button} disabled={busy}>
-              {busy ? "جارٍ الحفظ…" : "حفظ الاشتراكات"}
+              {busy ? txb("x.subs.family.saving") : txb("x.subs.family.save")}
             </button>
           </form>
-          <section className={s.card} aria-label="قائمة أطباق الاشتراك">
-            <h2>قائمة أطباق الاشتراك</h2>
-            <p className={s.muted}>
-              أطباق كل وجبة يختار منها المشترك طبقه الدائم، ويغيّر طبق أي يوم
-              قبله بيوم.
-            </p>
-            {meals.map(([id, name]) => {
+          <section
+            className={s.card}
+            aria-label={txb("x.subs.family.menuTitle")}
+          >
+            <h2>{tx("x.subs.family.menuTitle")}</h2>
+            <p className={s.muted}>{tx("x.subs.family.menuHint")}</p>
+            {meals.map(([id, nameKey]) => {
+              const name = txb(nameKey);
               const items = data.menu.filter((m) => m.meal === id);
               return (
                 <div key={id} className={s.menuMeal}>
                   <h3>{name}</h3>
                   {items.length === 0 ? (
-                    <p className={s.muted}>لا أطباق بعد.</p>
+                    <p className={s.muted}>{tx("x.subs.family.menuEmpty")}</p>
                   ) : (
                     <ul>
                       {items.map((m) => (
@@ -246,7 +259,9 @@ export function FamilySubscriptions() {
                           <button
                             type="button"
                             className={s.linkButton}
-                            aria-label={`حذف ${m.name}`}
+                            aria-label={txb("x.subs.family.menuDeleteAria", {
+                              name: m.name,
+                            })}
                             onClick={async () => {
                               if (
                                 await call(
@@ -258,7 +273,7 @@ export function FamilySubscriptions() {
                                 await reload();
                             }}
                           >
-                            حذف
+                            {txb("x.subs.family.menuDelete")}
                           </button>
                         </li>
                       ))}
@@ -285,68 +300,84 @@ export function FamilySubscriptions() {
                     }}
                   >
                     <label className={s.field}>
-                      <span className="sr-only">طبق {name} جديد</span>
+                      <span className="sr-only">
+                        {txb("x.subs.family.menuNewDish", { meal: name })}
+                      </span>
                       <input
                         name="name"
                         maxLength={120}
-                        placeholder={menuExamples[id]}
+                        placeholder={txb(menuExamples[id])}
                       />
                     </label>
                     <button className={s.buttonSecondary}>
-                      إضافة لـ{name}
+                      {txb("x.subs.family.menuAdd", { meal: name })}
                     </button>
                   </form>
                 </div>
               );
             })}
           </section>
-          <section className={s.card} aria-label="جدول الغد">
+          <section
+            className={s.card}
+            aria-label={txb("x.subs.family.tomorrowTitle")}
+          >
             <h2>
-              جدول الغد <bdi>{data.schedule.day}</bdi>
+              {tx("x.subs.family.tomorrowTitle")} <bdi>{data.schedule.day}</bdi>
             </h2>
             {data.schedule.rows.length === 0 ? (
-              <p className={s.muted}>لا اشتراكات متفق عليها للغد.</p>
+              <p className={s.muted}>{tx("x.subs.family.tomorrowEmpty")}</p>
             ) : (
               <ul className={s.scheduleList}>
                 {data.schedule.rows.map((r) => (
                   <li key={`${r.id}-${r.meal}`}>
-                    <strong>{r.customerName}</strong> · {label(meals, r.meal)}:{" "}
-                    {r.dish ?? <em>لم يختر طبقًا بعد</em>}
-                    {r.delivery ? " · توصيل" : " · استلام"}
+                    <strong>{r.customerName}</strong> ·{" "}
+                    {label(txb, meals, r.meal)}:{" "}
+                    {r.dish ?? <em>{tx("x.subs.family.noDish")}</em>}
+                    {" · "}
+                    {r.delivery
+                      ? txb("x.subs.common.delivery")
+                      : txb("x.subs.common.pickup")}
                   </li>
                 ))}
               </ul>
             )}
           </section>
-          <section className={s.card} aria-label="طلبات الاشتراك">
-            <h2>طلبات الاشتراك</h2>
+          <section
+            className={s.card}
+            aria-label={txb("x.subs.family.requestsTitle")}
+          >
+            <h2>{tx("x.subs.family.requestsTitle")}</h2>
             {data.requests.length === 0 ? (
-              <p className={s.muted}>لا توجد طلبات اشتراك بعد.</p>
+              <p className={s.muted}>{tx("x.subs.family.requestsEmpty")}</p>
             ) : (
               <ul className={s.courierList}>
                 {data.requests.map((r) => (
                   <li key={r.id} className={s.card}>
                     <h3>{r.customerName}</h3>
                     <p>
-                      {label(plans, r.plan)}
-                      {r.plan === "period" ? ` (${r.days} يوم)` : ""} · يبدأ{" "}
-                      <bdi>{r.startDate}</bdi>
+                      {label(txb, plans, r.plan)}
+                      {r.plan === "period"
+                        ? ` ${txb("x.subs.common.daysParen", { days: String(r.days) })}`
+                        : ""}
+                      {" · "}
+                      {tx("x.subs.common.starts")} <bdi>{r.startDate}</bdi>
                     </p>
                     <p>
-                      {r.meals.map((m) => label(meals, m)).join("، ")} ·{" "}
-                      {r.delivery ? "مع التوصيل" : "استلام"}
+                      {r.meals.map((m) => label(txb, meals, m)).join("، ")} ·{" "}
+                      {r.delivery
+                        ? txb("x.subs.common.withDelivery")
+                        : txb("x.subs.common.pickup")}
                     </p>
                     {r.notes && <p className={s.muted}>{r.notes}</p>}
                     <p>
-                      الحالة:{" "}
-                      <strong>{statusLabel[r.status] ?? r.status}</strong>
+                      {tx("x.subs.common.status")}{" "}
+                      <strong>{statusText(txb, r.status)}</strong>
                     </p>
                     {r.status === "new" &&
                       (r.customerAgreedAt ? (
                         <>
                           <p className={s.notice}>
-                            ضغط العميل «تم الاتفاق مع الأسرة». موافقتك تحفظ عقد
-                            الاشتراك مع نسخة المحادثة، ولا يُعدَّل ولا يُحذف.
+                            {tx("x.subs.family.customerAgreedNotice")}
                           </p>
                           <button
                             type="button"
@@ -362,26 +393,23 @@ export function FamilySubscriptions() {
                                 )
                               ) {
                                 await reload();
-                                setSuccess(
-                                  "تمت الموافقة ✓ حُفظ عقد الاشتراك، ووصلت رسالة للعميل ليختار أطباقه.",
-                                );
+                                setSuccess(txb("x.subs.family.approvedSaved"));
                               }
                             }}
                           >
-                            أوافق على الاتفاق
+                            {txb("x.subs.family.approve")}
                           </button>
                         </>
                       ) : (
                         <p className={s.muted}>
-                          بانتظار أن يضغط العميل «تم الاتفاق مع الأسرة» بعد
-                          اتفاقكما في المحادثة.
+                          {tx("x.subs.family.waitingCustomer")}
                         </p>
                       ))}
                     {r.contractId && (
                       <Link
                         href={`/contracts/${encodeURIComponent(r.contractId)}`}
                       >
-                        عقد الاشتراك ←
+                        {txb("x.subs.common.contractLink")}
                       </Link>
                     )}
                     {r.status === "new" && (
@@ -398,14 +426,14 @@ export function FamilySubscriptions() {
                             await reload();
                         }}
                       >
-                        اعتذار
+                        {txb("x.subs.family.decline")}
                       </button>
                     )}
                     {r.conversationId && (
                       <Link
                         href={`/messages?c=${encodeURIComponent(r.conversationId)}`}
                       >
-                        المحادثة للاتفاق ←
+                        {txb("x.subs.family.chatLink")}
                       </Link>
                     )}
                   </li>
@@ -437,6 +465,7 @@ export function SubscriptionRequest({
   delivery: boolean;
 }) {
   const session = useSession();
+  const { tx, txb } = useTx();
   const [open, setOpen] = useState(false);
   const [plan, setPlan] = useState<PlanId | "">("");
   const [withDelivery, setWithDelivery] = useState(false);
@@ -447,13 +476,13 @@ export function SubscriptionRequest({
   if (!session.user)
     return (
       <Link className="button" href="/login">
-        سجّل لطلب اشتراك
+        {txb("x.subs.request.loginCta")}
       </Link>
     );
   if (!open)
     return (
       <button type="button" className="button" onClick={() => setOpen(true)}>
-        طلب اشتراك
+        {txb("x.subs.request.open")}
       </button>
     );
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -464,7 +493,7 @@ export function SubscriptionRequest({
     if (found.length) return;
     const f = new FormData(form);
     if (!allowedMeals.some((m) => f.has("meal:" + m))) {
-      setError("اختر وجبة واحدة على الأقل (فطور أو غداء أو عشاء).");
+      setError(txb("x.subs.request.mealRequired"));
       return;
     }
     setBusy(true);
@@ -496,10 +525,10 @@ export function SubscriptionRequest({
       className="subscription-form"
       onSubmit={submit}
       noValidate
-      aria-label={`طلب اشتراك من ${familyName}`}
+      aria-label={txb("x.subs.request.formAria", { name: familyName })}
     >
       <fieldset>
-        <legend>نوع الاشتراك</legend>
+        <legend>{tx("x.subs.common.planType")}</legend>
         {allowed.map((id) => (
           <label key={id} className="subscription-choice">
             <input
@@ -507,10 +536,10 @@ export function SubscriptionRequest({
               name="plan"
               value={id}
               required
-              data-label="نوع الاشتراك"
+              data-label={txb("x.subs.common.planType")}
               onChange={() => setPlan(id)}
             />
-            {label(plans, id)}
+            {label(txb, plans, id)}
           </label>
         ))}
       </fieldset>
@@ -518,7 +547,9 @@ export function SubscriptionRequest({
         <div className="subscription-dates">
           <DateParts
             name="startDate"
-            label={`${label(plans, plan)} يبدأ من تاريخ`}
+            label={txb("x.subs.request.startLabel", {
+              plan: label(txb, plans, plan),
+            })}
             required
             min={today()}
             fromYear={Number(today().slice(0, 4))}
@@ -526,7 +557,7 @@ export function SubscriptionRequest({
           />
           {plan === "period" && (
             <label>
-              عدد الأيام
+              {tx("x.subs.request.days")}
               <input
                 type="number"
                 name="days"
@@ -540,11 +571,11 @@ export function SubscriptionRequest({
         </div>
       )}
       <fieldset>
-        <legend>الوجبات</legend>
+        <legend>{tx("x.subs.common.mealsLegend")}</legend>
         {allowedMeals.map((id) => (
           <label key={id} className="subscription-choice">
             <input type="checkbox" name={"meal:" + id} />
-            {label(meals, id)}
+            {label(txb, meals, id)}
           </label>
         ))}
       </fieldset>
@@ -556,19 +587,19 @@ export function SubscriptionRequest({
             checked={withDelivery}
             onChange={(e) => setWithDelivery(e.target.checked)}
           />
-          مع التوصيل
+          {tx("x.subs.common.withDelivery")}
         </label>
       )}
       {withDelivery && (
         <LocationInput
           name="location"
-          label="موقع التوصيل"
-          hint="يصل للأسرة مع الطلب."
+          label={txb("x.subs.request.locationLabel")}
+          hint={txb("x.subs.request.locationHint")}
           required
         />
       )}
       <label>
-        ملاحظات (اختياري)
+        {tx("x.subs.request.notes")}
         <textarea name="notes" rows={2} maxLength={1000} />
       </label>
       <FormIssues issues={issues} />
@@ -579,14 +610,14 @@ export function SubscriptionRequest({
       )}
       <div className="subscription-actions">
         <button className="button" disabled={busy}>
-          {busy ? "جارٍ الإرسال…" : "أرسل الطلب وانتقل للمحادثة"}
+          {busy ? txb("x.subs.request.sending") : txb("x.subs.request.submit")}
         </button>
         <button
           type="button"
           className="button secondary"
           onClick={() => setOpen(false)}
         >
-          إلغاء
+          {txb("x.subs.request.cancel")}
         </button>
       </div>
     </form>
@@ -629,6 +660,7 @@ const dayName = (day: string) =>
  */
 export function MySubscriptions() {
   const session = useSession();
+  const { tx, txb } = useTx();
   const [data, setData] = useState<{
     today: string;
     firstEditable: string;
@@ -659,13 +691,13 @@ export function MySubscriptions() {
   }
   return (
     <AccountShell>
-      <h1>اشتراكاتي</h1>
+      <h1>{tx("x.subs.mine.title")}</h1>
       <Guard {...session} />
       <Message error={error} success={saved} />
       {data && data.subscriptions.length === 0 && (
         <p className={s.notice}>
-          لا اشتراكات لديك بعد.{" "}
-          <Link href="/subscriptions">تصفّح الأسر التي تقبل الاشتراكات ←</Link>
+          {tx("x.subs.mine.empty")}{" "}
+          <Link href="/subscriptions">{txb("x.subs.mine.browse")}</Link>
         </p>
       )}
       {data?.subscriptions.map((sub) => {
@@ -677,32 +709,35 @@ export function MySubscriptions() {
           <section
             key={sub.id}
             className={s.card}
-            aria-label={`اشتراك ${sub.familyName}`}
+            aria-label={txb("x.subs.mine.cardAria", { name: sub.familyName })}
           >
             <h2>
               <Link href={`/producers/${sub.slug}`}>{sub.familyName}</Link>
             </h2>
             <p>
-              {label(plans, sub.plan)} · من <bdi>{sub.startDate}</bdi>
+              {label(txb, plans, sub.plan)}
+              {" · "}
+              {tx("x.subs.common.from")} <bdi>{sub.startDate}</bdi>
               {sub.endDate ? (
                 <>
                   {" "}
-                  إلى <bdi>{sub.endDate}</bdi>
+                  {tx("x.subs.common.to")} <bdi>{sub.endDate}</bdi>
                 </>
               ) : (
-                " (مستمر)"
+                ` ${txb("x.subs.common.ongoing")}`
               )}{" "}
-              · {sub.meals.map((m) => label(meals, m)).join("، ")}
+              · {sub.meals.map((m) => label(txb, meals, m)).join("، ")}
             </p>
             <p>
-              الحالة: <strong>{statusLabel[sub.status] ?? sub.status}</strong>
+              {tx("x.subs.common.status")}{" "}
+              <strong>{statusText(txb, sub.status)}</strong>
               {sub.conversationId && (
                 <>
                   {" · "}
                   <Link
                     href={`/messages?c=${encodeURIComponent(sub.conversationId)}`}
                   >
-                    المحادثة
+                    {txb("x.subs.mine.chat")}
                   </Link>
                 </>
               )}
@@ -710,16 +745,13 @@ export function MySubscriptions() {
             {sub.contractId && (
               <p>
                 <Link href={`/contracts/${encodeURIComponent(sub.contractId)}`}>
-                  عقد الاشتراك ←
+                  {txb("x.subs.common.contractLink")}
                 </Link>
               </p>
             )}
             {sub.status === "new" &&
               (sub.customerAgreedAt ? (
-                <p className={s.notice}>
-                  ضغطت «تم الاتفاق مع الأسرة» ✓ بانتظار موافقة الأسرة، فيُحفظ
-                  عقد الاشتراك.
-                </p>
+                <p className={s.notice}>{tx("x.subs.mine.agreedWaiting")}</p>
               ) : (
                 <div className={s.actions}>
                   <button
@@ -737,35 +769,30 @@ export function MySubscriptions() {
                             },
                           ),
                         );
-                        setSaved(
-                          "تم ✓ أُرسلت للأسرة لتوافق، فيُحفظ عقد الاشتراك.",
-                        );
+                        setSaved(txb("x.subs.mine.agreeSaved"));
                       } catch (err) {
                         setError((err as Error).message);
                       }
                     }}
                   >
-                    تم الاتفاق مع الأسرة
+                    {txb("x.subs.mine.agree")}
                   </button>
                   <small className={s.muted}>
-                    اضغطه بعد اتفاقكما في المحادثة؛ موافقة الأسرة تحفظ عقدًا لا
-                    يُعدَّل ولا يُحذف.
+                    {tx("x.subs.mine.agreeHint")}
                   </small>
                 </div>
               ))}
             {sub.status !== "agreed" ? (
-              <p className={s.muted}>
-                تختار أطباقك بعد أن توافق الأسرة على الاتفاق.
-              </p>
+              <p className={s.muted}>{tx("x.subs.mine.pickAfter")}</p>
             ) : (
               <>
-                <h3>طبقي الدائم لكل وجبة</h3>
+                <h3>{tx("x.subs.mine.defaultsTitle")}</h3>
                 <div className={s.grid}>
                   {sub.meals.map((meal) => {
                     const options = sub.menu.filter((m) => m.meal === meal);
                     return (
                       <label key={meal} className={s.field}>
-                        {label(meals, meal)}
+                        {label(txb, meals, meal)}
                         <select
                           value={sub.defaults[meal] ?? ""}
                           onChange={(e) =>
@@ -777,21 +804,25 @@ export function MySubscriptions() {
                                 meal,
                                 itemId: e.target.value,
                               },
-                              `تم حفظ طبق ${label(meals, meal)} الدائم ✓`,
+                              txb("x.subs.mine.defaultSaved", {
+                                meal: label(txb, meals, meal),
+                              }),
                             )
                           }
                         >
                           <option value="">
                             {options.length
-                              ? "اختر الطبق"
-                              : "لم تضف الأسرة أطباقًا بعد"}
+                              ? txb("x.subs.mine.pickDish")
+                              : txb("x.subs.mine.noDishes")}
                           </option>
                           {sub.defaults[meal] &&
                             !options.some(
                               (o) => o.id === sub.defaults[meal],
                             ) && (
                               <option value={sub.defaults[meal]}>
-                                {name(sub.defaults[meal])} (لم يعد في القائمة)
+                                {txb("x.subs.mine.goneDish", {
+                                  name: name(sub.defaults[meal]),
+                                })}
                               </option>
                             )}
                           {options.map((o) => (
@@ -804,10 +835,11 @@ export function MySubscriptions() {
                     );
                   })}
                 </div>
-                <h3>أيام قادمة</h3>
+                <h3>{tx("x.subs.mine.upcomingTitle")}</h3>
                 <p className={s.muted}>
-                  تغيّر طبق أي يوم قبله بيوم على الأقل. طلب اليوم (
-                  <bdi>{data.today}</bdi>) لا يُعدَّل.
+                  {tx("x.subs.mine.upcomingHintBefore")}
+                  <bdi>{data.today}</bdi>
+                  {tx("x.subs.mine.upcomingHintAfter")}
                 </p>
                 <ul className={s.subDays}>
                   {sub.upcoming.map((day) => (
@@ -820,9 +852,9 @@ export function MySubscriptions() {
                         const options = sub.menu.filter((m) => m.meal === meal);
                         return (
                           <label key={meal}>
-                            <span>{label(meals, meal)}</span>
+                            <span>{label(txb, meals, meal)}</span>
                             <select
-                              aria-label={`${label(meals, meal)} ${dayName(day)}`}
+                              aria-label={`${label(txb, meals, meal)} ${dayName(day)}`}
                               value={override?.itemId ?? ""}
                               onChange={(e) =>
                                 put(
@@ -833,14 +865,19 @@ export function MySubscriptions() {
                                     meal,
                                     itemId: e.target.value || null,
                                   },
-                                  `تم تعديل ${label(meals, meal)} يوم ${dayName(day)} ✓`,
+                                  txb("x.subs.mine.daySaved", {
+                                    meal: label(txb, meals, meal),
+                                    day: dayName(day),
+                                  }),
                                 )
                               }
                             >
                               <option value="">
                                 {sub.defaults[meal]
-                                  ? `الدائم: ${name(sub.defaults[meal])}`
-                                  : "الدائم (لم تختره بعد)"}
+                                  ? txb("x.subs.mine.defaultOption", {
+                                      name: name(sub.defaults[meal]),
+                                    })
+                                  : txb("x.subs.mine.defaultUnset")}
                               </option>
                               {options.map((o) => (
                                 <option key={o.id} value={o.id}>
@@ -893,6 +930,7 @@ const when = (at: string) =>
 /** عقد الاشتراك: ثابت للطرفين والإدارة، للاطلاع والطباعة فقط. */
 export function ContractPage({ id }: { id: string }) {
   const session = useSession();
+  const { tx, txb } = useTx();
   const [contract, setContract] = useState<ContractView | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -908,53 +946,57 @@ export function ContractPage({ id }: { id: string }) {
       <Guard {...session} />
       <Message error={error} />
       {contract && (
-        <article className="contract" aria-label="عقد الاشتراك">
-          <h1>عقد اشتراك رقم {contract.number}</h1>
-          <p className="contract-lock">
-            🔒 عقد محفوظ: لا يمكن تعديله ولا حذفه.
-          </p>
+        <article className="contract" aria-label={txb("x.subs.contract.aria")}>
+          <h1>{tx("x.subs.contract.title", { number: contract.number })}</h1>
+          <p className="contract-lock">{tx("x.subs.contract.lock")}</p>
           <dl>
-            <dt>الأسرة المنتجة</dt>
+            <dt>{tx("x.subs.contract.family")}</dt>
             <dd>{contract.familyName}</dd>
-            <dt>العميل</dt>
+            <dt>{tx("x.subs.contract.customer")}</dt>
             <dd>{contract.customerName}</dd>
-            <dt>نوع الاشتراك</dt>
+            <dt>{tx("x.subs.common.planType")}</dt>
             <dd>
               {contract.terms.planLabel}
-              {contract.terms.days ? ` (${contract.terms.days} يوم)` : ""}
+              {contract.terms.days
+                ? ` ${txb("x.subs.common.daysParen", { days: contract.terms.days })}`
+                : ""}
             </dd>
-            <dt>المدة</dt>
+            <dt>{tx("x.subs.contract.duration")}</dt>
             <dd>
-              من <bdi>{contract.terms.startDate}</bdi>
+              {tx("x.subs.common.from")} <bdi>{contract.terms.startDate}</bdi>
               {contract.terms.endDate ? (
                 <>
                   {" "}
-                  إلى <bdi>{contract.terms.endDate}</bdi>
+                  {tx("x.subs.common.to")} <bdi>{contract.terms.endDate}</bdi>
                 </>
               ) : (
-                " (مستمر)"
+                ` ${txb("x.subs.common.ongoing")}`
               )}
             </dd>
-            <dt>الوجبات</dt>
+            <dt>{tx("x.subs.common.mealsLegend")}</dt>
             <dd>{contract.terms.mealLabels.join("، ")}</dd>
-            <dt>التسليم</dt>
+            <dt>{tx("x.subs.contract.handover")}</dt>
             <dd>
               {contract.terms.delivery
-                ? `توصيل${contract.terms.location ? ` إلى: ${contract.terms.location}` : ""}`
-                : "استلام من الأسرة"}
+                ? contract.terms.location
+                  ? txb("x.subs.contract.deliveryTo", {
+                      location: contract.terms.location,
+                    })
+                  : txb("x.subs.common.delivery")
+                : txb("x.subs.contract.pickupFamily")}
             </dd>
             {contract.terms.notes && (
               <>
-                <dt>ملاحظات</dt>
+                <dt>{tx("x.subs.contract.notes")}</dt>
                 <dd>{contract.terms.notes}</dd>
               </>
             )}
-            <dt>موافقة العميل</dt>
+            <dt>{tx("x.subs.contract.customerAgreed")}</dt>
             <dd>{when(contract.customerAgreedAt)}</dd>
-            <dt>موافقة الأسرة</dt>
+            <dt>{tx("x.subs.contract.familyAgreed")}</dt>
             <dd>{when(contract.familyAgreedAt)}</dd>
           </dl>
-          <h2>نسخة المحادثة عند الاتفاق</h2>
+          <h2>{tx("x.subs.contract.transcript")}</h2>
           <ol className="contract-transcript">
             {contract.transcript.map((m, i) => (
               <li key={i} className={m.side}>
@@ -964,14 +1006,15 @@ export function ContractPage({ id }: { id: string }) {
             ))}
           </ol>
           <p className="contract-hash">
-            بصمة العقد: <bdi dir="ltr">{contract.contentHash}</bdi>
+            {tx("x.subs.contract.hash")}{" "}
+            <bdi dir="ltr">{contract.contentHash}</bdi>
           </p>
           <button
             type="button"
             className="button secondary no-print"
             onClick={() => window.print()}
           >
-            طباعة العقد
+            {txb("x.subs.contract.print")}
           </button>
         </article>
       )}
@@ -981,6 +1024,7 @@ export function ContractPage({ id }: { id: string }) {
 
 /** الإدارة ← «عقود الاشتراكات»: كل العقود الثابتة، ولكل عقد صفحته. */
 export function ContractsAdmin() {
+  const { tx, txb } = useTx();
   const [list, setList] = useState<
     | {
         id: string;
@@ -1000,36 +1044,36 @@ export function ContractsAdmin() {
       .catch((e) => setError((e as Error).message));
   }, []);
   return (
-    <section aria-label="عقود الاشتراكات">
-      <h2>عقود الاشتراكات</h2>
-      <p className={s.muted}>
-        يُحفظ العقد حين يضغط العميل «تم الاتفاق مع الأسرة» وتوافق الأسرة، ومعه
-        نسخة المحادثة. العقود ثابتة: لا تُعدَّل ولا تُحذف.
-      </p>
+    <section aria-label={txb("x.subs.contractsAdmin.title")}>
+      <h2>{tx("x.subs.contractsAdmin.title")}</h2>
+      <p className={s.muted}>{tx("x.subs.contractsAdmin.intro")}</p>
       <Message error={error} />
       {list === null && !error ? (
-        <p role="status">جارٍ تحميل العقود…</p>
+        <p role="status">{tx("x.subs.contractsAdmin.loading")}</p>
       ) : list?.length ? (
         <ul className={s.courierList}>
           {list.map((k) => (
             <li key={k.id} className={s.card}>
-              <h3>عقد رقم {k.number}</h3>
+              <h3>{tx("x.subs.contractsAdmin.item", { number: k.number })}</h3>
               <p>
                 {k.familyName} ← {k.customerName}
               </p>
               <p>
-                {k.plan} · يبدأ <bdi>{k.startDate}</bdi> · وُقّع{" "}
-                {when(k.familyAgreedAt)}
+                {k.plan}
+                {" · "}
+                {tx("x.subs.common.starts")} <bdi>{k.startDate}</bdi>
+                {" · "}
+                {tx("x.subs.contractsAdmin.signed")} {when(k.familyAgreedAt)}
               </p>
               {/* داخل اللوحة وبجلستها، لا صفحة العقد في الموقع. */}
               <Link href={`/admin/contracts/${encodeURIComponent(k.id)}`}>
-                عرض العقد ←
+                {txb("x.subs.contractsAdmin.view")}
               </Link>
             </li>
           ))}
         </ul>
       ) : (
-        <p className={s.notice}>لا توجد عقود اشتراك بعد.</p>
+        <p className={s.notice}>{tx("x.subs.contractsAdmin.empty")}</p>
       )}
     </section>
   );
