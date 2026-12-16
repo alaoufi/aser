@@ -168,7 +168,12 @@ export default async function ProducerDetail({
           <ShareButton
             title={p.name}
             url={share}
-            text={`منتجات ${p.name} في أكلات جدتنا — أكل بيت من ${p.cityName}`}
+            text={(
+              texts["share.familyText"] ||
+              "منتجات {name} في أكلات جدتنا — أكل بيت من {city}"
+            )
+              .replace("{name}", p.name)
+              .replace("{city}", p.cityName)}
             image={logo || null}
           />
         </div>
@@ -294,7 +299,7 @@ export default async function ProducerDetail({
               )}
               {whatsapp && (
                 <a
-                  href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`السلام عليكم، وصلت لكم من أكلات جدتنا\n${share || SITE_URL}`)}`}
+                  href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`${texts["wa.family"] || "السلام عليكم، لدي استفسار"}\n${share || SITE_URL}`)}`}
                   className="button secondary"
                   target="_blank"
                   rel="noopener noreferrer"

@@ -21,7 +21,7 @@ import { productStatusLabels } from "@/lib/site-texts";
 import { ShareAction } from "./share-action";
 export function Products() {
   const session = useSession();
-  const { tx } = useTx();
+  const { tx, txb } = useTx();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [mine, setMine] = useState<string[]>([]);
@@ -507,7 +507,9 @@ export function Products() {
                 <ShareAction
                   query={`family=${encodeURIComponent(products[0].producerSlug)}`}
                   title={products[0].producerName}
-                  text={`منتجات ${products[0].producerName} في أكلات جدتنا — أكل بيت`}
+                  text={txb("share.familyOwnText", {
+                    name: products[0].producerName,
+                  })}
                   label="مشاركة كل منتجات الأسرة"
                   buttonText="مشاركة كل منتجاتي ↗"
                   className={s.button}
@@ -571,7 +573,12 @@ export function Products() {
                             <ShareAction
                               query={`product=${encodeURIComponent(p.id)}`}
                               title={p.name}
-                              text={`${p.name} من ${p.producerName}${p.price !== null ? ` — ${p.price} ر.س` : ""} في أكلات جدتنا`}
+                              text={txb("share.productOwnText", {
+                                name: p.name,
+                                family: p.producerName,
+                                price:
+                                  p.price !== null ? ` — ${p.price} ر.س` : "",
+                              })}
                               label={`مشاركة ${p.name}`}
                             />
                           )}

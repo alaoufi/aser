@@ -484,7 +484,13 @@ export function OrderRequestForm({
                     producerSlug={producerSlug}
                     className={s.buttonSecondary}
                     label="💬 أرسل المنتجات للمحادثة للاستفسار"
-                    text={() => itemsMessage(catalog, items, producerName)}
+                    text={() =>
+                      itemsMessage(catalog, items, producerName, {
+                        start: txb("msg.items.start"),
+                        total: txb("msg.items.total"),
+                        end: txb("msg.items.end"),
+                      })
+                    }
                   />
                 )}
               </>

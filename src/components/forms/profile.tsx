@@ -820,6 +820,7 @@ function FamilyCategories({
  * يظهر بعد اعتماد الأسرة فقط (قبلها لا صفحة عامة تُشارك).
  */
 function FamilyShareTop({ name }: { name: string }) {
+  const { txb } = useTx();
   const [share, setShare] = useState<{ url: string; slug: string } | null>(
     null,
   );
@@ -847,7 +848,7 @@ function FamilyShareTop({ name }: { name: string }) {
       <ShareButton
         title={name}
         url={share.url}
-        text={`منتجات ${name} في أكلات جدتنا — أكل بيت`}
+        text={txb("share.familyOwnText", { name })}
       />
     </div>
   );

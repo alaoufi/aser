@@ -481,7 +481,7 @@ export default async function RootLayout({
                     <T k="p.layout.t17" />
                   </Link>
                   <Link href="/recipes" prefetch={false}>
-                    <T k="p.layout.recipes" />
+                    <T k="recipes.title" />
                   </Link>
                   <Link href="/suggestions" prefetch={false}>
                     <T k="p.layout.t18" />
