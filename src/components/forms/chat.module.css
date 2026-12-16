@@ -565,3 +565,21 @@
   font: inherit;
   cursor: pointer;
 }
+
+/* زر «اطلب من هنا» في الرأس بجانب الاسم (طلب المالك 2026-12-16). */
+.headAction {
+  margin-inline-start: auto;
+  display: flex;
+}
+.headAction:empty {
+  display: none;
+}
+.headAction + .safety {
+  margin-inline-start: 0;
+}
+.threadHead h2 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -14,7 +14,7 @@ import { UNREAD_REFRESH } from "@/components/public/message-alert";
 import { onLive } from "./live";
 import { CHAT_SENT_EVENT } from "@/components/public/order-receipt-event";
 import { chime } from "@/lib/chime";
-import { ChatOrders } from "./chat-orders";
+import { CHAT_HEAD_ACTION, ChatOrders } from "./chat-orders";
 import { useSiteTexts } from "./session";
 import { ReceiptCard } from "./receipt-card";
 
@@ -621,6 +621,7 @@ function Conversation({
             thread.conversation.title
           )}
         </h2>
+        <span id={CHAT_HEAD_ACTION} className={c.headAction} />
         <details className={c.safety} ref={menu}>
           <summary aria-label="خيارات المحادثة">⋮</summary>
           <div className={c.safetyMenu}>

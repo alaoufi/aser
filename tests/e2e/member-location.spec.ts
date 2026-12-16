@@ -322,7 +322,7 @@ test("the customer sends the saved location to the family from the chat", async 
     }),
   );
   await page.goto(`/messages?c=${id}`);
-  await page.getByRole("button", { name: "📍 أرسل موقعي للأسرة" }).click();
+  await page.getByRole("button", { name: "📍 أرسل موقعك" }).click();
   await expect.poll(() => sent?.body ?? "").toContain("الملقا، الرياض، الرياض");
   expect(sent?.body).toContain(
     "https://maps.google.com/?q=24.810000,46.610000",
