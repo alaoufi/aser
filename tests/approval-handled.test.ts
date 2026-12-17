@@ -71,10 +71,21 @@ test(
         "/admin/approvals",
         m.courierApprovalTag(courier),
       );
+      // العدّاد غير المقروء يُحسب لطلبي هذا الاختبار فقط: اختبارات أخرى تعمل معه بالتوازي
+      // ترسل طلبات موافقة لكل المشرفين فتزيد العدّاد العام (فشل متقطع في CI 2026-12-18).
       const bell = async (u: SessionUser) => {
-        const n = await myNotifications(u);
+        await myNotifications(u);
+        const mine = [
+          m.familyApprovalTag(family),
+          m.courierApprovalTag(courier),
+        ];
         return {
-          unread: n.unread,
+          unread: (
+            await pool.query(
+              "SELECT 1 FROM jdatna.notifications WHERE user_id=$1 AND read_at IS NULL AND handled_at IS NULL AND tag=ANY($2)",
+              [u.id, mine],
+            )
+          ).rows.length,
           tags: (
             await pool.query(
               "SELECT tag FROM jdatna.notifications WHERE user_id=$1 AND handled_at IS NULL AND tag=ANY($2)",
