@@ -693,195 +693,189 @@ export function Admin({ section }: { section?: string } = {}) {
           )}
         </>
       )}
-      {isManager(session.user) && section && (
-        <>
-          {active === "members" ? (
-            <MembersAdmin />
-          ) : active === "orders" ? (
-            <OrdersAdmin />
-          ) : active === "products" ? (
-            <ProductsAdmin />
-          ) : active === "categories" ? (
-            <CategoriesAdmin />
-          ) : active === "product-fields" ? (
-            <ProductFieldsAdmin />
-          ) : active === "locations" ? (
-            <LocationsAdmin />
-          ) : active === "reports" ? (
-            <ReportsAdmin />
-          ) : active === "contracts" ? (
-            <ContractsAdmin />
-          ) : active === "security" ? (
-            <SecurityLog />
-          ) : active === "backups" ? (
-            <BackupsAdmin />
-          ) : active === "deleted-chats" ? (
-            <DeletedChatsAdmin />
-          ) : active === "chats" ? (
-            <AllChatsAdmin />
-          ) : active === "views" ? (
-            <ViewsAdmin />
-          ) : active === "template" ? (
-            <TemplateAdmin />
-          ) : active === "texts" ? (
-            <TextsAdmin />
-          ) : active === "app" ? (
-            <AppLinksAdmin />
-          ) : active === "verification" ? (
-            <DomainVerificationAdmin />
-          ) : active === "review" ? (
-            <StoreReviewAdmin />
-          ) : active === "suggestions" ? (
-            <SuggestionsAdmin />
-          ) : active === "approvals" ? (
-            <div>
-              {/* الأسر كلها في «الأسر المنتجة» (قرار المالك 2026-11-28)؛ هنا رابط للمنتظرة منها. */}
-              {loaded && (
-                <p className={s.notice}>
-                  {waiting.length
-                    ? tx("familyHub.waitingThere", { n: waiting.length })
-                    : tx("familyHub.noneWaiting")}{" "}
-                  <Link href="/admin/producers?filter=review">
-                    {tx("familyHub.open")} ←
-                  </Link>
-                </p>
-              )}
-              <AdminCouriers
-                onChanged={() =>
-                  window.dispatchEvent(new Event(APPROVALS_CHANGED))
-                }
-              />
-              {session.user?.role === "admin" && <ApprovalAlertsAdmin />}
-            </div>
-          ) : active !== "producers" ? (
-            <p className={s.notice}>
-              {item
-                ? "هذا القسم ليس ضمن صلاحيات حسابك؛ تواصل مع مدير المنصة."
-                : "هذا القسم غير موجود. اختر قسمًا من القائمة."}
-            </p>
-          ) : (
-            <>
+      {isManager(session.user) &&
+        section &&
+        (active === "members" ? (
+          <MembersAdmin />
+        ) : active === "orders" ? (
+          <OrdersAdmin />
+        ) : active === "products" ? (
+          <ProductsAdmin />
+        ) : active === "categories" ? (
+          <CategoriesAdmin />
+        ) : active === "product-fields" ? (
+          <ProductFieldsAdmin />
+        ) : active === "locations" ? (
+          <LocationsAdmin />
+        ) : active === "reports" ? (
+          <ReportsAdmin />
+        ) : active === "contracts" ? (
+          <ContractsAdmin />
+        ) : active === "security" ? (
+          <SecurityLog />
+        ) : active === "backups" ? (
+          <BackupsAdmin />
+        ) : active === "deleted-chats" ? (
+          <DeletedChatsAdmin />
+        ) : active === "chats" ? (
+          <AllChatsAdmin />
+        ) : active === "views" ? (
+          <ViewsAdmin />
+        ) : active === "template" ? (
+          <TemplateAdmin />
+        ) : active === "texts" ? (
+          <TextsAdmin />
+        ) : active === "app" ? (
+          <AppLinksAdmin />
+        ) : active === "verification" ? (
+          <DomainVerificationAdmin />
+        ) : active === "review" ? (
+          <StoreReviewAdmin />
+        ) : active === "suggestions" ? (
+          <SuggestionsAdmin />
+        ) : active === "approvals" ? (
+          <div>
+            {/* الأسر كلها في «الأسر المنتجة» (قرار المالك 2026-11-28)؛ هنا رابط للمنتظرة منها. */}
+            {loaded && (
               <p className={s.notice}>
-                الهوية الوطنية ليست ترخيصًا. الاستثناء الإداري لا يعفي من
-                التراخيص الإلزامية. قرار التوثيق إداري ولا يمثل اعتمادًا
-                حكوميًا. المستندات خاصة ومخصصة للمراجعة فقط.
+                {waiting.length
+                  ? tx("familyHub.waitingThere", { n: waiting.length })
+                  : tx("familyHub.noneWaiting")}{" "}
+                <Link href="/admin/producers?filter=review">
+                  {tx("familyHub.open")} ←
+                </Link>
               </p>
-              <Message error={error} success={success} />
-              <div className={s.actions} role="group" aria-label="تصفية الأسر">
-                {(
-                  [
-                    ["review", "تحت المراجعة"],
-                    ["incomplete", "بانتظار إكمال المطلوب"],
-                    ["active", "نشط"],
-                    ["trusted", "موثوق"],
-                    ["suspended", "موقوف"],
-                    ["hidden", "مخفية"],
-                    ["verified", "موثّقة"],
-                    ["missing", "من لديهم نواقص"],
-                    ["late", "تأخرت في المستندات"],
-                    ["exempt", "مستثنى من الشروط"],
-                    ["all", "الكل"],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    type="button"
-                    key={id}
-                    className={s.buttonSecondary}
-                    aria-pressed={filter === id}
-                    onClick={() => setFilter(id)}
-                  >
-                    {label} (
-                    {id === "all"
-                      ? producers.length
-                      : producers.filter((p) =>
-                          id === "missing"
-                            ? hasMissing(p)
-                            : id === "late"
-                              ? docsLate(p)
-                              : id === "exempt"
-                                ? p.docsStatus === "exempt"
-                                : id === "verified"
-                                  ? Boolean(p.adminVerifiedAt)
-                                  : stateOf(p).key === id,
-                        ).length}
-                    )
-                  </button>
-                ))}
-                {/* تبويب «عرض المستندات» (قرار المالك 2026-11-27): كل مستندات كل أسرة. */}
+            )}
+            <AdminCouriers
+              onChanged={() =>
+                window.dispatchEvent(new Event(APPROVALS_CHANGED))
+              }
+            />
+            {session.user?.role === "admin" && <ApprovalAlertsAdmin />}
+          </div>
+        ) : active !== "producers" ? (
+          <p className={s.notice}>
+            {item
+              ? "هذا القسم ليس ضمن صلاحيات حسابك؛ تواصل مع مدير المنصة."
+              : "هذا القسم غير موجود. اختر قسمًا من القائمة."}
+          </p>
+        ) : (
+          <>
+            <p className={s.notice}>
+              الهوية الوطنية ليست ترخيصًا. الاستثناء الإداري لا يعفي من التراخيص
+              الإلزامية. قرار التوثيق إداري ولا يمثل اعتمادًا حكوميًا. المستندات
+              خاصة ومخصصة للمراجعة فقط.
+            </p>
+            <Message error={error} success={success} />
+            <div className={s.actions} role="group" aria-label="تصفية الأسر">
+              {(
+                [
+                  ["review", "تحت المراجعة"],
+                  ["incomplete", "بانتظار إكمال المطلوب"],
+                  ["active", "نشط"],
+                  ["trusted", "موثوق"],
+                  ["suspended", "موقوف"],
+                  ["hidden", "مخفية"],
+                  ["verified", "موثّقة"],
+                  ["missing", "من لديهم نواقص"],
+                  ["late", "تأخرت في المستندات"],
+                  ["exempt", "مستثنى من الشروط"],
+                  ["all", "الكل"],
+                ] as const
+              ).map(([id, label]) => (
                 <button
                   type="button"
+                  key={id}
                   className={s.buttonSecondary}
-                  aria-pressed={filter === "documents"}
-                  onClick={() => setFilter("documents")}
+                  aria-pressed={filter === id}
+                  onClick={() => setFilter(id)}
                 >
-                  عرض المستندات
+                  {label} (
+                  {id === "all"
+                    ? producers.length
+                    : producers.filter((p) =>
+                        id === "missing"
+                          ? hasMissing(p)
+                          : id === "late"
+                            ? docsLate(p)
+                            : id === "exempt"
+                              ? p.docsStatus === "exempt"
+                              : id === "verified"
+                                ? Boolean(p.adminVerifiedAt)
+                                : stateOf(p).key === id,
+                      ).length}
+                  )
                 </button>
-              </div>
-              {filter === "documents" ? (
-                <AdminDocuments labels={documentLabels} />
-              ) : (
-                <>
-                  <label className={s.field}>
-                    بحث باسم الأسرة المنتجة أو صاحبها أو الجوال أو المدينة
-                    <input
-                      type="search"
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                    />
-                  </label>
-                  {!loaded ? (
-                    <p role="status">جارٍ تحميل طلبات المراجعة…</p>
-                  ) : (
-                    (() => {
-                      const q = query.trim().toLowerCase();
-                      const shown = producers.filter(
-                        (p) =>
-                          (filter === "all" ||
-                            (filter === "missing"
-                              ? hasMissing(p)
-                              : filter === "late"
-                                ? docsLate(p)
-                                : filter === "exempt"
-                                  ? p.docsStatus === "exempt"
-                                  : stateOf(p).key === filter)) &&
-                          (!q ||
-                            [
-                              p.name,
-                              p.tradeName,
-                              p.ownerName,
-                              p.phone,
-                              p.cityName,
-                            ]
-                              .filter(Boolean)
-                              .some((v) =>
-                                String(v).toLowerCase().includes(q),
-                              )),
-                      );
-                      return shown.length ? (
-                        shown.map((p) => (
-                          <FamilyRow
-                            key={p.id}
-                            producer={p}
-                            onSaved={async () => {
-                              await load();
-                              window.dispatchEvent(
-                                new Event(APPROVALS_CHANGED),
-                              );
-                              setSuccess("تم حفظ قرار المراجعة.");
-                            }}
-                          />
-                        ))
-                      ) : (
-                        <p className={s.notice}>لا توجد أسر في هذا التصنيف.</p>
-                      );
-                    })()
-                  )}
-                </>
-              )}
-            </>
-          )}
-        </>
-      )}
+              ))}
+              {/* تبويب «عرض المستندات» (قرار المالك 2026-11-27): كل مستندات كل أسرة. */}
+              <button
+                type="button"
+                className={s.buttonSecondary}
+                aria-pressed={filter === "documents"}
+                onClick={() => setFilter("documents")}
+              >
+                عرض المستندات
+              </button>
+            </div>
+            {filter === "documents" ? (
+              <AdminDocuments labels={documentLabels} />
+            ) : (
+              <>
+                <label className={s.field}>
+                  بحث باسم الأسرة المنتجة أو صاحبها أو الجوال أو المدينة
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                </label>
+                {!loaded ? (
+                  <p role="status">جارٍ تحميل طلبات المراجعة…</p>
+                ) : (
+                  (() => {
+                    const q = query.trim().toLowerCase();
+                    const shown = producers.filter(
+                      (p) =>
+                        (filter === "all" ||
+                          (filter === "missing"
+                            ? hasMissing(p)
+                            : filter === "late"
+                              ? docsLate(p)
+                              : filter === "exempt"
+                                ? p.docsStatus === "exempt"
+                                : stateOf(p).key === filter)) &&
+                        (!q ||
+                          [
+                            p.name,
+                            p.tradeName,
+                            p.ownerName,
+                            p.phone,
+                            p.cityName,
+                          ]
+                            .filter(Boolean)
+                            .some((v) => String(v).toLowerCase().includes(q))),
+                    );
+                    return shown.length ? (
+                      shown.map((p) => (
+                        <FamilyRow
+                          key={p.id}
+                          producer={p}
+                          onSaved={async () => {
+                            await load();
+                            window.dispatchEvent(new Event(APPROVALS_CHANGED));
+                            setSuccess("تم حفظ قرار المراجعة.");
+                          }}
+                        />
+                      ))
+                    ) : (
+                      <p className={s.notice}>لا توجد أسر في هذا التصنيف.</p>
+                    );
+                  })()
+                )}
+              </>
+            )}
+          </>
+        ))}
     </>
   );
 }
