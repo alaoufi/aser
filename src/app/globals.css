@@ -5368,3 +5368,97 @@ section.home-producers {
   padding: 1px 8px;
   font-size: 0.82rem;
 }
+
+/* بطاقات الأسر: المنطقة والمدينة شارتان بلونين، والاسم أبرز، والتقييم شارة واضحة برقمه (9.19.0.7). */
+.producer-card .producer-location {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: inherit;
+  gap: 4px;
+  text-shadow: none;
+}
+.producer-grid.compact .producer-location {
+  justify-content: center;
+  font-size: 12px;
+}
+.producer-card .loc-sep {
+  font-size: 0;
+  width: 0;
+  overflow: hidden;
+}
+.producer-card .loc-region,
+.producer-card .loc-city {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-weight: 700;
+  line-height: 1.6;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.producer-card .loc-region {
+  background: #e6efe0;
+  color: #33502a;
+}
+.producer-card .loc-city {
+  background: #fbe9d7;
+  color: #8a3d12;
+}
+.producer-grid.compact h3 {
+  font-size: 16px;
+  font-weight: 800;
+  margin: 2px 0;
+}
+.producer-card .rating-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff7dc;
+  border: 1px solid #ecc766;
+  box-shadow: 0 1px 2px rgb(120 80 0 / 0.15);
+}
+.producer-card .rating-pill .rating-num {
+  font-size: 14px;
+  font-weight: 800;
+  color: #7a4b00;
+}
+.producer-card .rating-pill.is-empty {
+  background: #f6f1e7;
+  border-color: #e4d6c3;
+  box-shadow: none;
+  opacity: 0.75;
+}
+.producer-grid.compact .rating-pill .star {
+  width: 12px;
+  height: 12px;
+}
+/* «كل الأسر المنتجة» بجوار القائمة المنسدلة في سطر واحد. */
+.family-menu-row {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  margin-top: 14px;
+}
+.family-menu-row .family-menu {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-top: 0;
+}
+.family-all-link {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--rust, #9c2f1e);
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+}

@@ -149,8 +149,11 @@ export function ProducerCard({ producer: p }: { producer: Producer }) {
         </div>
       )}
       <div className="producer-card-content">
+        {/* المنطقة والمدينة شارتان بلونين (طلب المالك 2026-12-17)؛ النص «المنطقة · المدينة» كما هو. */}
         <small className="producer-location">
-          {p.regionName} · {p.cityName}
+          <span className="loc-region">{p.regionName}</span>
+          <span className="loc-sep"> · </span>
+          <span className="loc-city">{p.cityName}</span>
         </small>
         <h3>{p.name}</h3>
         {p.description && (
@@ -158,11 +161,21 @@ export function ProducerCard({ producer: p }: { producer: Producer }) {
         )}
         <div className="producer-tags">
           <LicenseBadge license={p.license} />
-          <Stars
-            value={p.ratingAverage ?? null}
-            count={p.ratingCount ?? 0}
-            size={14}
-          />
+          {/* التقييم في شارة بارزة برقمه (طلب المالك 2026-12-17). */}
+          <span
+            className={`stars rating-pill${p.ratingAverage == null ? " is-empty" : ""}`}
+          >
+            {p.ratingAverage != null && (
+              <b className="rating-num" aria-hidden="true">
+                {p.ratingAverage.toFixed(1)}
+              </b>
+            )}
+            <Stars
+              value={p.ratingAverage ?? null}
+              count={p.ratingCount ?? 0}
+              size={14}
+            />
+          </span>
           {p.notCookingToday && (
             <span>
               <T k="c.ui.t2" />
