@@ -1,11 +1,13 @@
 import { FamilyMenu } from "@/components/public/family-menu";
+import { RecipesAd } from "@/components/public/recipes-ad";
+import { recipesTeaser } from "@/server/recipes";
 import { pageTitle } from "@/app/page-title";
 import { REGION_COOKIE } from "@/lib/region-cookie";
 import { fillText } from "@/server/messages";
 import { pickGateStyle } from "@/lib/gate-styles";
 import { T } from "@/components/site-texts";
 import { textOf } from "@/app/text-of";
-import { productStatusLabels } from "@/lib/site-texts";
+import { productStatusLabels, siteTextDefaults } from "@/lib/site-texts";
 import { pageMemberScope } from "@/server/page-member";
 import { AdSlot } from "@/components/public/ad-slot";
 import { identityProps } from "@/lib/brand";
@@ -98,6 +100,7 @@ export default async function Home({
     certificates,
     today,
     latest,
+    recipes,
   ] = await Promise.all([
     // إخفاء أقسام أعلى الرئيسية وإظهارها من الإدارة (طلب المالك 2026-12-12).
     settingValues(),
@@ -110,6 +113,7 @@ export default async function Home({
     recentCertificates(),
     todayProducts({ region, mine }),
     latestProducts(9),
+    recipesTeaser().catch(() => ({ count: 0, titles: [] as string[] })),
   ]);
   // صحون أعلى الرئيسية: آخر ١٢ منتجًا لها صور، وصور الموقع تكمّلها إن قلّت (قرار المالك 2026-11-26).
   const plates: Plate[] = [
@@ -145,6 +149,10 @@ export default async function Home({
       ? allProducers.find((p) => p.slug === raw.family)
       : undefined;
   const chosenProducts = chosen ? await getProducerProducts(chosen.id) : [];
+  // نص الرابط فارغ = أخفاه المالك من «نصوص الموقع».
+  const allFamiliesLink = (
+    texts["p.home.t3"] ?? siteTextDefaults["p.home.t3"]
+  ).trim();
   const cardLimit = settings["home.familyCards"];
   const localCards = producers.local.slice(0, cardLimit);
   const shippingCards = producers.nationwide.slice(
@@ -287,15 +295,27 @@ export default async function Home({
               </div>
             </>
           )}
-          {/* «كل الأسر المنتجة» بجوار القائمة المنسدلة في السطر نفسه (طلب المالك 2026-12-17). */}
-          <div className="family-menu-row">
-            {settings["home.familyList"] && allProducers.length > 0 && (
-              <FamilyMenu families={allProducers} selected={chosen?.slug} />
-            )}
-            <Link className="family-all-link" href="/producers">
-              <T k="p.home.t3" />
-            </Link>
-          </div>
+          {/* «كل الأسر المنتجة» بجوار القائمة المنسدلة في السطر نفسه (طلب المالك 2026-12-17).
+              القائمة مخفية افتراضيًا، والرابط لا يُرسم إن أُخفي نصه، فلا يبقى مربع فارغ (2026-12-18). */}
+          {((settings["home.familyMenu"] && allProducers.length > 0) ||
+            allFamiliesLink) && (
+            <div className="family-menu-row">
+              {settings["home.familyMenu"] && allProducers.length > 0 && (
+                <FamilyMenu families={allProducers} selected={chosen?.slug} />
+              )}
+              {allFamiliesLink && (
+                <Link className="family-all-link" href="/producers">
+                  {allFamiliesLink}
+                </Link>
+              )}
+            </div>
+          )}
+          {settings["home.recipesAd"] && (
+            <RecipesAd
+              title={textOf(texts)("recipes.title")}
+              titles={recipes.titles}
+            />
+          )}
           {chosen && (
             <div className="family-picked" id="family-products">
               <div className="section-heading">
