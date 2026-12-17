@@ -76,8 +76,18 @@ test("deleting a conversation asks first, then removes it for both sides", async
   });
   await page.goto(`/messages?c=${id}`);
   const thread = page.getByRole("region", { name: "المحادثة" });
+  // القائمة تُغلق بلمس أي مكان خارجها وبزر Esc (طلب المالك 2026-12-18).
+  const del = thread.getByRole("button", { name: "حذف المحادثة" });
   await thread.getByLabel("خيارات المحادثة").click();
-  await thread.getByRole("button", { name: "حذف المحادثة" }).click();
+  await expect(del).toBeVisible();
+  await page.getByPlaceholder("اكتب رسالة").click();
+  await expect(del).toBeHidden();
+  await thread.getByLabel("خيارات المحادثة").click();
+  await expect(del).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(del).toBeHidden();
+  await thread.getByLabel("خيارات المحادثة").click();
+  await del.click();
   const confirm = page.getByRole("alertdialog", {
     name: "حذف المحادثة مع أسرة الجريش؟",
   });

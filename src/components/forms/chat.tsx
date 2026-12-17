@@ -415,6 +415,22 @@ function Conversation({
   const [notice, setNotice] = useState("");
   const bottom = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDetailsElement>(null);
+  // قائمة الثلاث نقط تُغلق بلمس أي مكان خارجها أو بزر Esc (طلب المالك 2026-12-18).
+  useEffect(() => {
+    const close = (e: Event) => {
+      const el = menu.current;
+      if (!el?.open) return;
+      if (e instanceof KeyboardEvent) {
+        if (e.key === "Escape") el.open = false;
+      } else if (!el.contains(e.target as Node)) el.open = false;
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, []);
   const input = useRef<HTMLTextAreaElement>(null);
   const composer = useRef<HTMLFormElement>(null);
   /** حقل الكتابة يتمدد مع الرسالة حتى ستة أسطر تقريبًا ثم يمرّر. */
@@ -647,7 +663,13 @@ function Conversation({
         <details className={c.safety} ref={menu}>
           <summary aria-label={txb("x.account.chat.menuAria")}>⋮</summary>
           <div className={c.safetyMenu}>
-            <button type="button" onClick={() => setReporting(true)}>
+            <button
+              type="button"
+              onClick={() => {
+                setReporting(true);
+                if (menu.current) menu.current.open = false;
+              }}
+            >
               {txb("x.account.chat.report")}
             </button>
             {thread.conversation.blockedByMe ? (
