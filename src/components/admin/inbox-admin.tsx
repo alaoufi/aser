@@ -30,7 +30,7 @@ const SOURCE: Record<Source, string> = {
   suggestions: "الاقتراحات",
   reports: "البلاغات",
   producers: "الأسر المنتجة",
-  recipes: "مكتبة الطبخات",
+  recipes: "مكتبة أكلات جدتنا",
 };
 type Row = {
   id: string;

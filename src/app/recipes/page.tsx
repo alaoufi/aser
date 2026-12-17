@@ -29,7 +29,7 @@ export default async function RecipesPage({
   ]);
   return (
     <article className="wrap page-space recipes-page">
-      <h1>{texts["recipes.title"] || "مكتبة الطبخات"}</h1>
+      <h1>{texts["recipes.title"] || "مكتبة أكلات جدتنا"}</h1>
       {texts["recipes.intro"] && <p>{texts["recipes.intro"]}</p>}
       <RecipesMine />
       <form action="/recipes" className="recipes-search" role="search">

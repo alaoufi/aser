@@ -86,7 +86,8 @@ test.describe("recipes library ad on the home page", () => {
     await page.screenshot({
       path: `test-results/recipes-ad-${test.info().project.name}.png`,
     });
-    await ad.getByRole("link", { name: "أضف طبختك" }).isVisible();
+    await expect(ad.getByRole("link", { name: "أضف طبختك" })).toBeVisible();
+    await expect(ad.locator(".recipes-ad-cta")).toHaveText("تصفّح المكتبة ←");
     await ad.locator(".recipes-ad-main").click();
     await expect(page).toHaveURL(/\/recipes$/);
   });

@@ -74,9 +74,9 @@ export function RecipesAdmin() {
   }
   return (
     <section aria-labelledby="recipes-admin-title">
-      <h2 id="recipes-admin-title">مكتبة الطبخات</h2>
+      <h2 id="recipes-admin-title">مكتبة أكلات جدتنا</h2>
       <p className={s.muted}>
-        يضيف الأعضاء طبخاتهم، ولا تظهر في «مكتبة الطبخات» حتى تعتمدها. الرفض
+        يضيف الأعضاء طبخاتهم، ولا تظهر في «مكتبة أكلات جدتنا» حتى تعتمدها. الرفض
         يحتاج سببًا يصل للكاتب.
       </p>
       <div className={s.actions} role="group" aria-label="الحالة">
