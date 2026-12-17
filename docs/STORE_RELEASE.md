@@ -4,13 +4,13 @@
 
 ## روابط تُطلب في المتجرين (جاهزة)
 
-| الحقل | الرابط |
-| --- | --- |
-| سياسة الخصوصية | https://jdatna.com/privacy |
-| الدعم (Support URL) | https://jdatna.com/support |
-| حذف الحساب (داخل التطبيق وعلى الويب) | https://jdatna.com/account/delete |
-| شروط الاستخدام | https://jdatna.com/terms |
-| ملف تعريف التطبيق | https://jdatna.com/manifest.webmanifest |
+| الحقل                                | الرابط                                  |
+| ------------------------------------ | --------------------------------------- |
+| سياسة الخصوصية                       | https://jdatna.com/privacy              |
+| الدعم (Support URL)                  | https://jdatna.com/support              |
+| حذف الحساب (داخل التطبيق وعلى الويب) | https://jdatna.com/account/delete       |
+| شروط الاستخدام                       | https://jdatna.com/terms                |
+| ملف تعريف التطبيق                    | https://jdatna.com/manifest.webmanifest |
 
 ## ما يوفره الموقع لشروط المتاجر
 

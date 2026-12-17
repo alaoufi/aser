@@ -72,6 +72,7 @@ The future application needs its own restricted network for outbound traffic;
 keep PostgreSQL on the internal network. No app container or outbound network has
 been deployed yet. The construction page has its own separate bridge network;
 public domain routing and HTTPS are configured for that static page only.
+
 ## Construction page
 
 `jdatna-page.service` runs the static page from `/srv/jdatna/data/site`.
