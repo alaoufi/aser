@@ -10,13 +10,15 @@ import {
   identityProps,
 } from "@/lib/brand";
 import {
-  siteTextLabels,
-  siteTextSection,
-  siteTextSections,
   siteTextParagraphs,
   siteTextTitleKeys,
   type SiteTextKey,
 } from "@/lib/site-texts";
+import {
+  siteTextLabels,
+  siteTextSection,
+  siteTextSections,
+} from "@/lib/site-text-labels";
 import { api, Message, s } from "./shared";
 import { useTx } from "@/components/site-texts";
 import { PasswordField } from "./password-field";

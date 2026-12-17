@@ -6,11 +6,11 @@ folders, Docker networks and backups. Jdatna never reads, checks or changes anot
 site. Public HTTPS and routing belong to the neutral server gateway, repository
 `alaoufi/server-edge` (`sites/jdatna.com.caddy` is the only Jdatna line there).
 
-| Resource              | Owner                                    | Runtime                                  | Data                            |
-| --------------------- | ---------------------------------------- | ---------------------------------------- | ------------------------------- |
-| Jdatna application    | Coolify Service bt4gbo9l0tq64cchxtms3ai4 | Node, one internal port 8092             | Jdatna DB/S3 only               |
-| Jdatna PostgreSQL     | jdatna-stack.service                     | jdatna-db, 1GiB/1CPU                     | /srv/jdatna/data/postgres       |
-| Jdatna object storage | jdatna-storage.service                   | SeaweedFS 4.52, 512MiB/.5CPU             | /srv/jdatna/data/object-storage |
+| Resource              | Owner                                    | Runtime                      | Data                            |
+| --------------------- | ---------------------------------------- | ---------------------------- | ------------------------------- |
+| Jdatna application    | Coolify Service bt4gbo9l0tq64cchxtms3ai4 | Node, one internal port 8092 | Jdatna DB/S3 only               |
+| Jdatna PostgreSQL     | jdatna-stack.service                     | jdatna-db, 1GiB/1CPU         | /srv/jdatna/data/postgres       |
+| Jdatna object storage | jdatna-storage.service                   | SeaweedFS 4.52, 512MiB/.5CPU | /srv/jdatna/data/object-storage |
 
 Coolify project: Jdatna syfhtbuirhgcsxznkvx3jsxo. The control plane stays bound to
 localhost:8000; connect privately with
