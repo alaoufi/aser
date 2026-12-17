@@ -14,5 +14,7 @@ export function ManagersOnly({
   fallback?: React.ReactNode;
 }) {
   const { user } = useSession();
-  return <>{isManager(user) ? children : fallback}</>;
+  // في الموقع العام يُعامل عضو الإدارة كعضو عادي (personal في server/auth) ويبقى له «adminAccess» فقط؛
+  // كان الفحص بـ isManager وحده فلا تظهر الإحصائيات حتى للإدارة (ملاحظة المالك 2026-12-17).
+  return <>{user?.adminAccess || isManager(user) ? children : fallback}</>;
 }
