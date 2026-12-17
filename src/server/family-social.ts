@@ -70,3 +70,55 @@ export async function setFamilySocial(user: SessionUser, input: unknown) {
     );
   return familySocial(v.producer, user);
 }
+
+/** منتج ظاهر لأسرة معتمدة، مع صاحبه. */
+async function visibleProduct(id: string) {
+  const row = (
+    await db().query(
+      `SELECT p.user_id FROM jdatna.products x JOIN jdatna.producer_profiles p ON p.id=x.producer_id
+       WHERE x.id=$1 AND x.visible AND x.deleted_at IS NULL AND p.status='approved'`,
+      [id],
+    )
+  ).rows[0] as { user_id: string } | undefined;
+  if (!row) throw new HttpError(404, "المنتج غير موجود");
+  return row;
+}
+
+/** الإعجاب بالمنتج (طلب المالك 2026-12-17): العدد للجميع، والإعجاب للعضو المسجّل مرة واحدة. */
+export async function productLikes(
+  productId: string,
+  user: SessionUser | null,
+) {
+  const id = z.uuid().parse(productId);
+  const product = await visibleProduct(id);
+  const row = (
+    await db().query(
+      `SELECT (SELECT count(*)::int FROM jdatna.product_likes WHERE product_id=$1) AS likes,
+              EXISTS(SELECT 1 FROM jdatna.product_likes WHERE product_id=$1 AND user_id=$2) AS liked`,
+      [id, user?.id ?? null],
+    )
+  ).rows[0] as { likes: number; liked: boolean };
+  return { ...row, own: Boolean(user && user.id === product.user_id) };
+}
+
+export async function setProductLike(user: SessionUser, input: unknown) {
+  const v = z
+    .object({ product: z.uuid(), on: z.boolean() })
+    .strict()
+    .parse(input);
+  await rateLimit("family-social:" + user.id, 120, 3600);
+  const product = await visibleProduct(v.product);
+  if (product.user_id === user.id)
+    throw new HttpError(400, "لا تعجب بمنتجك من حسابك نفسه");
+  if (v.on)
+    await db().query(
+      "INSERT INTO jdatna.product_likes(product_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING",
+      [v.product, user.id],
+    );
+  else
+    await db().query(
+      "DELETE FROM jdatna.product_likes WHERE product_id=$1 AND user_id=$2",
+      [v.product, user.id],
+    );
+  return productLikes(v.product, user);
+}

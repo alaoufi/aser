@@ -133,3 +133,79 @@ export function FamilySocial({
     </div>
   );
 }
+
+/** الإعجاب بالمنتج في صفحته (طلب المالك 2026-12-17): زر بعدده، للعضو المسجّل مرة واحدة. */
+export function ProductLike({ productId }: { productId: string }) {
+  const { user } = useSession();
+  const { txb } = useTx();
+  const [state, setState] = useState<{
+    likes: number;
+    liked: boolean;
+    own: boolean;
+  } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const changed = useRef(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: يُعاد الجلب عند تغيّر الحساب
+  useEffect(() => {
+    let active = true;
+    const at = changed.current;
+    api<NonNullable<typeof state>>(
+      `/api/product-likes?product=${encodeURIComponent(productId)}`,
+    )
+      .then((d) => active && at === changed.current && setState(d))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [productId, user?.id]);
+  if (!state) return null;
+  async function toggle() {
+    if (!state || busy) return;
+    setBusy(true);
+    setNote("");
+    changed.current++;
+    try {
+      setState(
+        await api("/api/product-likes", {
+          method: "POST",
+          body: JSON.stringify({ product: productId, on: !state.liked }),
+        }),
+      );
+    } catch (e) {
+      setNote(user ? (e as Error).message : "login");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <span className="product-like">
+      {!state.own && (
+        <button
+          type="button"
+          className={`product-like-button${state.liked ? " is-on" : ""}`}
+          aria-pressed={state.liked}
+          disabled={busy}
+          onClick={toggle}
+        >
+          {txb(state.liked ? "product.liked" : "product.like")}
+        </button>
+      )}
+      <span className="product-like-count">
+        {txb("product.likesCount", { n: num(state.likes) })}
+      </span>
+      {note === "login" ? (
+        <span role="status" className="family-social-note">
+          {txb("product.like.login")}{" "}
+          <Link href="/login">{txb("family.social.loginLink")}</Link>
+        </span>
+      ) : (
+        note && (
+          <span role="alert" className="family-social-note">
+            {note}
+          </span>
+        )
+      )}
+    </span>
+  );
+}
