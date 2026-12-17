@@ -396,12 +396,11 @@ export default async function RootLayout({
             <VerifiedStoreGate>
               <VerifiedStore />
             </VerifiedStoreGate>
-            {/* للإدارة فقط (طلب المالك 2026-12-17)، ومفتاحها في الإعدادات؛ عدّ الزيارات مستمر للجميع. */}
-            {!settings["footer.stats"] && (
-              <VisitStats initial={visits} show={false} />
-            )}
-            {settings["footer.stats"] && (
+            {/* الإدارة تراها دائمًا؛ والمفتاح «footer.stats» يُظهرها للجميع أو يخفيها عن الزوار والأعضاء
+                والأسر (طلب المالك 2026-12-17). عدّ الزيارات مستمر للجميع. */}
+            {
               <ManagersOnly
+                open={settings["footer.stats"]}
                 fallback={<VisitStats initial={visits} show={false} />}
               >
                 <div className="site-stats-wrap wrap">
@@ -442,7 +441,7 @@ export default async function RootLayout({
                   )}
                 </div>
               </ManagersOnly>
-            )}
+            }
             <footer className="site-footer">
               <div className="footer-top">
                 {/* اسم الموقع وتحته أزرار تحميل التطبيق، بلا شعار (شعار الترويسة يكفي) ولا فراغ. */}
