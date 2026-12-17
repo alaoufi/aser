@@ -1,5 +1,9 @@
 import { ZodError } from "zod";
 import { HttpError, assertOrigin } from "./security";
+/** نص خطأ عام من «نصوص الموقع» (x.err.*)، والأصل إن تعذر. */
+async function errorTextSafe(message: string) {
+  return (await import("./messages")).errorText(message).catch(() => message);
+}
 export function api(
   handler: (request: Request, context: any) => Promise<Response>,
   mutating = false,
@@ -63,12 +67,17 @@ export function api(
         );
       if (error instanceof SyntaxError)
         return Response.json(
-          { error: "بيانات الطلب غير صحيحة" },
+          { error: await errorTextSafe("بيانات الطلب غير صحيحة") },
           { status: 400 },
         );
       if (error && typeof error === "object" && "code" in error) {
         if (error.code === "23505")
-          return json({ error: "السجل موجود بالفعل أو الرابط مستخدم" }, 409);
+          return json(
+            {
+              error: await errorTextSafe("السجل موجود بالفعل أو الرابط مستخدم"),
+            },
+            409,
+          );
         if (
           error.code === "23503" ||
           error.code === "23514" ||
@@ -76,7 +85,11 @@ export function api(
           error.code === "22008"
         )
           return json(
-            { error: "تحقق من البيانات والارتباط بالسجلات المعتمدة" },
+            {
+              error: await errorTextSafe(
+                "تحقق من البيانات والارتباط بالسجلات المعتمدة",
+              ),
+            },
             400,
           );
       }
@@ -84,7 +97,9 @@ export function api(
         name: error instanceof Error ? error.name : "UnknownError",
       });
       return Response.json(
-        { error: "تعذر إكمال الطلب، يرجى المحاولة لاحقًا" },
+        {
+          error: await errorTextSafe("تعذر إكمال الطلب، يرجى المحاولة لاحقًا"),
+        },
         { status: 503, headers: { "Cache-Control": "no-store" } },
       );
     }
