@@ -71,6 +71,28 @@ const shape = (row: Row, user?: SessionUser | null): Recipe => {
   return { ...rest, mine: Boolean(user && user.id === userId) };
 };
 
+let teaser: { at: number; value: { count: number; titles: string[] } } | null =
+  null;
+/**
+ * لإعلان المكتبة في الرئيسية (طلب المالك 2026-12-18): عدد الطبخات المعتمدة وأحدث 10 أسماء.
+ * يُحفظ في الذاكرة دقيقة واحدة حتى لا يضيف استعلامًا لكل فتح للرئيسية.
+ */
+export async function recipesTeaser() {
+  if (teaser && Date.now() - teaser.at < 60_000) return teaser.value;
+  const rows = (
+    await db().query(
+      `SELECT r.title,count(*) OVER()::int AS total FROM jdatna.recipes r
+       WHERE r.status='approved' ORDER BY r.reviewed_at DESC NULLS LAST LIMIT 10`,
+    )
+  ).rows as { title: string; total: number }[];
+  const value = {
+    count: rows[0]?.total ?? 0,
+    titles: rows.map((r) => r.title),
+  };
+  teaser = { at: Date.now(), value };
+  return value;
+}
+
 /** الطبخات المعتمدة للعامة، مع بحث اختياري في الاسم والمكونات. */
 export async function publicRecipes(q?: string) {
   const term = (q ?? "").trim().slice(0, 80);

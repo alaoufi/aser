@@ -92,15 +92,16 @@ test("region, city and category on the home page match the database", async ({
     } else {
       await expect(grids).toHaveCount(local.length ? 1 : 0);
     }
-    // القائمة: أسر المنطقة ومن يشحن للمملكة، لا غير.
-    if (await page.locator(".family-menu-toggle").count())
+    // القائمة (إن كانت مفعّلة؛ مخفية افتراضيًا منذ 2026-12-18): أسر المنطقة ومن يشحن للمملكة، لا غير.
+    if (await page.locator(".family-menu-toggle").count()) {
       await page.locator(".family-menu-toggle").click();
-    const listed = (
-      await page
-        .locator("#home-family-menu button")
-        .evaluateAll((o) => o.map((x) => x.getAttribute("data-slug") ?? ""))
-    ).sort();
-    expect(listed).toEqual([...local, ...shipping].sort());
+      const listed = (
+        await page
+          .locator("#home-family-menu button")
+          .evaluateAll((o) => o.map((x) => x.getAttribute("data-slug") ?? ""))
+      ).sort();
+      expect(listed).toEqual([...local, ...shipping].sort());
+    }
   }
   // المدينة: أسر المدينة فقط.
   if (all[0]) {

@@ -83,13 +83,14 @@ export default async function SearchPage({
     : placeRegion
       ? { ...filters, q: "", region: placeRegion.id }
       : filters;
+  // بلا كلمة ولا فلتر: كل الأسر المنتجة (طلب المالك 2026-12-18: «حذف كلمة البحث يرجع لجميع الأسر»).
   const [products, total, producers] = asked
     ? await Promise.all([
         searchProducts(query),
         countProducts(query),
         searchProducers(query),
       ])
-    : [[], 0, []];
+    : [[], 0, await searchProducers({})];
   // المدن والمناطق والأقسام بالاسم: روابط إلى تصفح ما فيها.
   const placeRegions = regions.filter((r) => matches(r.name));
   const placeCities = cities.filter((c) => matches(c.name)).slice(0, 12);
@@ -116,91 +117,98 @@ export default async function SearchPage({
         categories={categories}
         value={filters}
         active={active}
+        instant
       />
-      {!asked && (
-        <p className="search-hint">
-          <T k="search.hint" />
-        </p>
-      )}
-      {nothing && (
-        <p className="search-hint" role="status">
-          {fillText(texts["search.none"], { q })}
-        </p>
-      )}
-      {(placeRegions.length > 0 || placeCities.length > 0) && (
-        <section aria-labelledby="search-places" className="search-group">
-          <h2 id="search-places">
-            <T k="search.places" />
-          </h2>
-          <ul className="search-chips">
-            {placeRegions.map((r) => (
-              <li key={r.id}>
-                <Link href={`/browse?region=${encodeURIComponent(r.id)}`}>
-                  {r.name}
-                </Link>
-              </li>
-            ))}
-            {placeCities.map((c) => (
-              <li key={c.id}>
-                <Link
-                  href={`/browse?region=${encodeURIComponent(c.regionId)}&city=${encodeURIComponent(c.id)}`}
-                >
-                  {c.name} <small>({c.regionName})</small>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {sections.length > 0 && (
-        <section aria-labelledby="search-sections" className="search-group">
-          <h2 id="search-sections">
-            <T k="search.sections" />
-          </h2>
-          <ul className="search-chips">
-            {sections.map((c) => (
-              <li key={c.id}>
-                <Link
-                  href={`/browse?by=category&category=${encodeURIComponent(c.id)}`}
-                >
-                  {c.icon} {c.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {producers.length > 0 && (
-        <section aria-labelledby="search-families" className="search-group">
-          <h2 id="search-families">
-            <T k="search.families" vars={{ n: producers.length }} />
-          </h2>
-          <div className="producer-grid compact">
-            {producers.slice(0, 12).map((p) => (
-              <ProducerCard key={p.id} producer={p} />
-            ))}
-          </div>
-        </section>
-      )}
-      {products.length > 0 && (
-        <section aria-labelledby="search-products" className="search-group">
-          <div className="section-heading">
-            <h2 id="search-products">
-              <T k="search.products" vars={{ n: total }} />
+      <div className="search-results" aria-live="polite">
+        {!asked && (
+          <p className="search-hint">
+            <T k="search.hint" />
+          </p>
+        )}
+        {nothing && (
+          <p className="search-hint" role="status">
+            {fillText(texts["search.none"], { q })}
+          </p>
+        )}
+        {(placeRegions.length > 0 || placeCities.length > 0) && (
+          <section aria-labelledby="search-places" className="search-group">
+            <h2 id="search-places">
+              <T k="search.places" />
             </h2>
-            {total > products.length && (
-              <Link className="text-link" href={browse({})}>
-                <T k="search.allProducts" />
-              </Link>
-            )}
-          </div>
-          <div className="product-grid">
-            {products.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
-        </section>
-      )}
+            <ul className="search-chips">
+              {placeRegions.map((r) => (
+                <li key={r.id}>
+                  <Link href={`/browse?region=${encodeURIComponent(r.id)}`}>
+                    {r.name}
+                  </Link>
+                </li>
+              ))}
+              {placeCities.map((c) => (
+                <li key={c.id}>
+                  <Link
+                    href={`/browse?region=${encodeURIComponent(c.regionId)}&city=${encodeURIComponent(c.id)}`}
+                  >
+                    {c.name} <small>({c.regionName})</small>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {sections.length > 0 && (
+          <section aria-labelledby="search-sections" className="search-group">
+            <h2 id="search-sections">
+              <T k="search.sections" />
+            </h2>
+            <ul className="search-chips">
+              {sections.map((c) => (
+                <li key={c.id}>
+                  <Link
+                    href={`/browse?by=category&category=${encodeURIComponent(c.id)}`}
+                  >
+                    {c.icon} {c.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {producers.length > 0 && (
+          <section aria-labelledby="search-families" className="search-group">
+            <h2 id="search-families">
+              {asked ? (
+                <T k="search.families" vars={{ n: producers.length }} />
+              ) : (
+                <T k="search.allFamilies" vars={{ n: producers.length }} />
+              )}
+            </h2>
+            <div className="producer-grid compact">
+              {producers.slice(0, asked ? 12 : 24).map((p) => (
+                <ProducerCard key={p.id} producer={p} />
+              ))}
+            </div>
+          </section>
+        )}
+        {products.length > 0 && (
+          <section aria-labelledby="search-products" className="search-group">
+            <div className="section-heading">
+              <h2 id="search-products">
+                <T k="search.products" vars={{ n: total }} />
+              </h2>
+              {total > products.length && (
+                <Link className="text-link" href={browse({})}>
+                  <T k="search.allProducts" />
+                </Link>
+              )}
+            </div>
+            <div className="product-grid">
+              {products.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
     </div>
   );
 }
