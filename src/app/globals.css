@@ -5518,3 +5518,17 @@ section.home-producers {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* عداد المشاهدات لا يخرج عن البطاقة (كان سطرًا واحدًا لا يلتف)، وأرقام إحصائية الأسرة مميزة (9.19.0.9). */
+.view-count {
+  white-space: normal;
+  flex-wrap: wrap;
+}
+.family-stats dd {
+  font-size: 20px;
+  color: var(--rust, #9c2f1e);
+}
+.family-stats .family-joined dd {
+  font-size: 13px;
+  color: var(--ink);
+}

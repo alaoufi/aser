@@ -21,7 +21,7 @@ async function countAllowed(request: Request, bucket: string, max: number) {
 
 /**
  * المشاهدات: تُحسب دائمًا لصفحة المنتج وصفحة الأسرة (الموقع والتطبيقان يعرضان الصفحات نفسها).
- * مشاهدة واحدة لكل زائر لكل صفحة في اليوم؛ لا تُحسب زيارة صاحب الأسرة لصفحاته ولا محركات البحث.
+ * كل فتح للصفحة مشاهدة ولو تكرر من الشخص نفسه (2026-12-17)؛ لا تُحسب زيارة صاحب الأسرة لصفحاته ولا محركات البحث.
  * ظهور العدد: للجميع إن فعّلته الإدارة، وإلا لمن له صلاحية في الإدارة فقط.
  */
 const viewSchema = z
@@ -69,14 +69,16 @@ export async function recordView(
     const visitor = mask(
       user ? `user:${user.id}` : `anon:${clientIp(request) ?? ""}:${agent}`,
     );
+    // كل فتح للصفحة مشاهدة، ولو كرّرها الشخص نفسه أو حدّث الصفحة (طلب المالك 2026-12-17).
+    // «view_seen» يبقى لعدّ الزوار المختلفين في اليوم (إحصاءات الأسرة والإدارة).
     await db().query(
       `WITH seen AS (
          INSERT INTO jdatna.view_seen(kind,target_id,visitor,day)
          VALUES($1,$2,$3,(now() AT TIME ZONE 'Asia/Riyadh')::date)
-         ON CONFLICT DO NOTHING RETURNING 1
+         ON CONFLICT DO NOTHING
        )
        INSERT INTO jdatna.view_counts(kind,target_id,views)
-       SELECT $1,$2,1 FROM seen
+       VALUES($1,$2,1)
        ON CONFLICT(kind,target_id) DO UPDATE SET views=jdatna.view_counts.views+1,updated_at=now()`,
       [kind, id, visitor],
     );
