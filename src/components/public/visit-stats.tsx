@@ -136,6 +136,11 @@ const FamilyViewsContext = createContext<FamilyStats | null>(null);
  * صفحة الأسرة: تسجّل مشاهدة الصفحة مرة، وتشارك الأعداد مع الملخص وبطاقات المنتجات تحتها
  * (مشاهدات الصفحة، وإجمالي مشاهدات المنتجات، وعدد كل منتج). الظهور بحسب إعداد الإدارة.
  */
+/** أعداد مشاهدات الأسرة لمن تحته (إحصائية الأسرة)؛ null قبل وصولها. */
+export function useFamilyViews() {
+  return useContext(FamilyViewsContext);
+}
+
 export function FamilyViews({
   id,
   children,
@@ -162,30 +167,6 @@ const pendingCount = (
     👁
   </p>
 );
-
-export function FamilyViewsSummary() {
-  const stats = useContext(FamilyViewsContext);
-  if (stats === null) return pendingCount;
-  if (!stats.visible) return null;
-  return (
-    <p className="view-count">
-      <span aria-hidden="true">👁</span>{" "}
-      <T
-        k="x.widgets.visits.familyViews"
-        vars={{
-          views: num(stats.views),
-          products: num(stats.productsViews),
-        }}
-      />
-      {stats.adminOnly && (
-        <small className="visit-admin-only">
-          {" "}
-          <T k="c.visits.t1" />
-        </small>
-      )}
-    </p>
-  );
-}
 
 export function ProductViewBadge({ id }: { id: string }) {
   const stats = useContext(FamilyViewsContext);

@@ -9,12 +9,9 @@ import { AdSlot } from "@/components/public/ad-slot";
 import { identityProps } from "@/lib/brand";
 import { ReportButton } from "@/components/public/report-button";
 import { getPublicCoverage } from "@/server/coverage";
+import { FamilySocial } from "@/components/public/family-social";
 import { ShareButton } from "@/components/public/share-button";
-import {
-  FamilyViews,
-  FamilyViewsSummary,
-  ProductViewBadge,
-} from "@/components/public/visit-stats";
+import { FamilyViews, ProductViewBadge } from "@/components/public/visit-stats";
 import { ChatButton } from "@/components/forms/chat";
 import { DirectoryButton } from "@/components/forms/directory";
 import { MemberNo } from "@/components/forms/session";
@@ -45,18 +42,6 @@ import { SITE_URL, absoluteUrl, excerpt, openGraph } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 /** استعلام واحد للبيانات الوصفية والصفحة في الطلب نفسه. */
 const getProducerOnce = cache(getProducer);
-/** «عدد المنتجات المعروضة» بصيغة العدد العربية. */
-function productsLabel(n: number, txb: ReturnType<typeof textOf>) {
-  if (!n) return txb("x.pages.family.productsNone");
-  const count = n.toLocaleString("en-US");
-  if (n === 1) return txb("x.pages.family.productsOne");
-  if (n === 2) return txb("x.pages.family.productsTwo");
-  if (n % 100 >= 3 && n % 100 <= 10)
-    return txb("x.pages.family.productsFew", { count });
-  if (n >= 100 && n % 100 <= 2)
-    return txb("x.pages.family.productsHundreds", { count });
-  return txb("x.pages.family.productsMany", { count });
-}
 export async function generateMetadata({
   params,
 }: {
@@ -200,14 +185,6 @@ export default async function ProducerDetail({
               {p.regionName} · {p.cityName}
             </p>
             <MemberNo no={p.memberNo} />
-            {p.createdAt && (
-              <p className="family-joined">
-                <T k="family.joinedAt" />{" "}
-                <time dateTime={new Date(p.createdAt).toISOString()}>
-                  {siteDate(p.createdAt)}
-                </time>
-              </p>
-            )}
             <h1>
               {p.name}
               {p.adminVerified && texts["family.verifiedBadge"] && (
@@ -217,10 +194,13 @@ export default async function ProducerDetail({
               )}
               <LicenseBadge license={p.license} />
             </h1>
-            <p className="view-count">
-              <span aria-hidden="true">🍲</span> {productsLabel(shown, txb)}
-            </p>
-            <FamilyViewsSummary />
+            {/* المتابعة والإعجاب، وإحصائية الأسرة مجتمعة (طلب المالك 2026-12-17). */}
+            <FamilySocial
+              producerId={p.id}
+              products={shown}
+              orders={p.orderCount ?? 0}
+              joined={p.createdAt ? siteDate(p.createdAt) : undefined}
+            />
             {p.notCookingToday && (
               <p role="status" className="muted">
                 <T k="p.family.t2" />

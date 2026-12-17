@@ -67,7 +67,7 @@ test.describe("product added date and family join date", () => {
   test("the family page shows its registration date", async ({ page }) => {
     await page.goto(`/producers/dates-${producerId}`);
     await expect(page.locator(".family-joined")).toHaveText(
-      /سُجّلت في الموقع:\s*10 يناير 2026/,
+      /انضمت للمنصة\s*10 يناير 2026/,
     );
     expect(
       await page.evaluate(
