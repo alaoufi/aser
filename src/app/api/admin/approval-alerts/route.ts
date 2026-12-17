@@ -1,4 +1,4 @@
-import { api, json } from "@/server/http";
+import { api, json, jsonBody } from "@/server/http";
 import { requireUser } from "@/server/auth";
 import { approvalAlertRecipients, setApprovalAlert } from "@/server/management";
 
@@ -8,8 +8,13 @@ export const GET = api(async (request) =>
     recipients: await approvalAlertRecipients(await requireUser(request)),
   }),
 );
-export const POST = api(async (request) =>
-  json(
-    await setApprovalAlert(await requireUser(request), await request.json()),
-  ),
+export const POST = api(
+  async (request) =>
+    json(
+      await setApprovalAlert(
+        await requireUser(request),
+        await jsonBody(request),
+      ),
+    ),
+  true,
 );

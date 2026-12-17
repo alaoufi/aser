@@ -504,6 +504,8 @@ export function OrderRequestForm({
                     producerSlug={producerSlug}
                     className={s.buttonSecondary}
                     label={txb("x.orders.form.sendToChat")}
+                    // للزائر زر «سجّل لمراسلة الأسرة» تحت الصورة يكفي، فلا يتكرر هنا.
+                    hideForGuest
                     text={() =>
                       itemsMessage(catalog, items, producerName, {
                         start: txb("msg.items.start"),

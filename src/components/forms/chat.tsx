@@ -1405,8 +1405,11 @@ export function ChatButton({
   text,
   label,
   className = "button",
+  hideForGuest = false,
 }: {
   producerSlug: string;
+  /** لا يظهر للزائر: حين يوجد زر «سجّل لمراسلة الأسرة» آخر في الصفحة نفسها. */
+  hideForGuest?: boolean;
   /** رسالة تُرسل للأسرة فور فتح المحادثة، ثم يكمل العميل النقاش (قرار المالك 2026-12-07). */
   text?: string | ((button: HTMLButtonElement) => string);
   label?: string;
@@ -1435,6 +1438,7 @@ export function ChatButton({
   }, [role, producerSlug]);
   if (!session.ready) return null;
   if (session.user && own !== false) return null;
+  if (!session.user && hideForGuest) return null;
   if (!session.user)
     return (
       <Link className={className} href="/login">

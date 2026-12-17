@@ -128,6 +128,10 @@ test.describe("short share links for products and family pages", () => {
     const contact = page.locator(".contact-actions");
     // الزائر غير المسجّل: المحادثة تدعوه للتسجيل أولًا.
     await expect(chat).toHaveText("سجّل لمراسلة الأسرة المنتجة");
+    // لا يتكرر زر التسجيل داخل نموذج الطلب (مراجعة 2026-12-18).
+    await expect(
+      page.getByRole("link", { name: "سجّل لمراسلة الأسرة المنتجة" }),
+    ).toHaveCount(1);
     await expect(
       contact.getByRole("link", { name: "تواصل عبر واتساب ↗" }),
     ).toHaveAttribute("href", /^https:\/\/wa\.me\/9665\d{8}\?text=/);
