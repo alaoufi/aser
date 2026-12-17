@@ -5572,3 +5572,11 @@ section.home-producers {
   font-weight: 700;
   color: var(--rust, #9c2f1e);
 }
+
+/* عدد الإعجابات على بطاقة المنتج (9.19.1.1). */
+.card-likes {
+  display: block;
+  margin-top: 4px;
+  font-weight: 700;
+  color: #b3261e;
+}

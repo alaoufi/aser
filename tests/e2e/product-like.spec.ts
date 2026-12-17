@@ -113,6 +113,14 @@ test.describe("like a product", () => {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    // بطاقة المنتج في صفحة الأسرة تعرض العدد نفسه.
+    await page.goto(`/producers/${slug}`);
+    const card = page.locator(`a.product-card[href="/products/${product}"]`);
+    await expect(card.locator(".card-likes")).toContainText("♥ 1");
+    await card.scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: `test-results/card-likes-${test.info().project.name}.png`,
+    });
 
     // صاحبة المنتج: العدد بلا زر، والخادم يرفض إعجابها بمنتجها.
     await context.clearCookies();

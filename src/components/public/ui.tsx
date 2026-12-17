@@ -123,6 +123,16 @@ export function ProductCard({
             <T k="c.ui.t1" />
           </small>
         )}
+        {/* عدد الإعجابات على البطاقة (طلب المالك 2026-12-18). */}
+        <small className="card-likes">
+          <span aria-hidden="true">♥ {countLabel(p.likeCount ?? 0)}</span>
+          <span className="sr-only">
+            <T
+              k="product.likesCount"
+              vars={{ n: countLabel(p.likeCount ?? 0) }}
+            />
+          </span>
+        </small>
         {extra}
       </div>
     </Link>
