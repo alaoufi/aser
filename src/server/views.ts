@@ -99,7 +99,8 @@ export async function recordView(
     ).rows[0]?.views ?? 0,
   );
   const open = await viewsPublic();
-  const manager = isManager(user);
+  // عضو الإدارة بجلسته الشخصية في الموقع العام يحمل adminAccess فقط.
+  const manager = isManager(user) || Boolean(user?.adminAccess);
   if (!open && !manager) return { visible: false as const };
   if (kind === "product") return { views, visible: true, adminOnly: !open };
   // صفحة الأسرة: مع عدد صفحتها، إجمالي مشاهدات منتجاتها الظاهرة وعدد كل منتج.
@@ -257,7 +258,8 @@ export async function recordVisit(
   if (presence.size > 20_000 || Math.random() < 0.05)
     for (const [k, t] of presence) if (now - t > ONLINE_MS) presence.delete(k);
   const open = await viewsPublic();
-  if (!open && !isManager(user)) return { visible: false as const };
+  if (!open && !isManager(user) && !user?.adminAccess)
+    return { visible: false as const };
   const [today, total] = await Promise.all([
     db().query(
       "SELECT COALESCE((SELECT visits::int FROM jdatna.site_visits_daily WHERE day=(now() AT TIME ZONE 'Asia/Riyadh')::date),0) AS n",
