@@ -209,7 +209,7 @@ export const texts = {
   "x.familyProfile.views.empty": "لا منتجات بعد.",
   "x.familyProfile.views.addProduct": "أضف منتجًا ←",
   "x.familyProfile.views.note":
-    "تُحسب مشاهدة واحدة لكل زائر لكل صفحة في اليوم، ولا تُحسب زيارتك لصفحاتك ولا محركات البحث. أرقامك هنا تظهر لك دائمًا.",
+    "كل فتح للصفحة يُحسب مشاهدة، ولو تكرر من الشخص نفسه، ولا تُحسب زيارتك لصفحاتك ولا محركات البحث. أرقامك هنا تظهر لك دائمًا.",
   "x.familyProfile.views.public": "والأعداد ظاهرة للزوار أيضًا في صفحتك.",
   "x.familyProfile.views.private": "وهي مخفية عن الزوار الآن بقرار الإدارة.",
   "x.familyProfile.views.myPage": "صفحة أسرتي ←",
