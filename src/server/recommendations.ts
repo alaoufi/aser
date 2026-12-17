@@ -105,16 +105,18 @@ export async function memberSuggestions(
     ).rows.map((p) => [p.id, mapProduct(p)]),
   );
   const items: Suggestion[] = [];
+  // سبب الاقتراح من «نصوص الموقع» (طلب المالك 2026-12-17).
+  const { msg } = await import("./messages");
   for (const r of rows) {
     const product = products.get(r.id);
     if (!product) continue;
     const reason = r.family
-      ? "من أسرة تعاملت معها"
+      ? await msg("msg.forYou.family")
       : r.category
-        ? `لأنك تحب ${r.category}`
+        ? await msg("msg.forYou.category", { category: r.category })
         : r.popular > 0
-          ? "الأكثر طلبًا قريبًا منك"
-          : "جديد قريب منك";
+          ? await msg("msg.forYou.popular")
+          : await msg("msg.forYou.new");
     items.push({ product, reason });
   }
   return { items, personal: rows.some((r) => r.personal) };
