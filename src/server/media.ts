@@ -1,20 +1,10 @@
 import sharp from "sharp";
 import { randomUUID } from "node:crypto";
-import {
-  PutObjectCommand,
-  GetObjectCommand,
-  DeleteObjectCommand,
-} from "@aws-sdk/client-s3";
 import type { SessionUser } from "../lib/types";
 import { db, transaction } from "./db";
 import { can, canAny } from "../lib/permissions";
-import { storage } from "./storage";
-import {
-  HttpError,
-  validateDocument,
-  encryptDocument,
-  decryptDocument,
-} from "./security";
+import { dropPrivate, getPrivate, putPrivate } from "./storage";
+import { HttpError, validateDocument } from "./security";
 export async function prepareProductImage(file: File) {
   if (file.size > 5 * 1024 * 1024)
     throw new HttpError(400, "الحد الأعلى للصورة 5 ميجابايت");
@@ -56,24 +46,11 @@ export async function uploadProductImage(
     )
   ).rows[0];
   if (!owned) throw new HttpError(404, "المنتج غير موجود أو غير قابل للتعديل");
-  const client = storage();
   const data = await prepareProductImage(file);
   const id = randomUUID(),
     key = "private/product-images/" + id,
     imageUrl = "/api/media/" + id;
-  await client.send(
-    new PutObjectCommand({
-      Bucket: process.env.S3_BUCKET,
-      Key: key,
-      Body: encryptDocument(
-        data,
-        Buffer.from(process.env.DOCUMENT_ENCRYPTION_KEY!, "hex"),
-      ),
-      ContentType: "application/octet-stream",
-      ServerSideEncryption: "AES256",
-    }),
-    { abortSignal: AbortSignal.timeout(15000) },
-  );
+  await putPrivate(key, data);
   let old: { id: string; object_key: string | null } | undefined;
   try {
     await transaction(async (connection) => {
@@ -106,23 +83,10 @@ export async function uploadProductImage(
         ]);
     });
   } catch (error) {
-    await client
-      .send(
-        new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }),
-      )
-      .catch(() => {});
+    await dropPrivate(key);
     throw error;
   }
-  if (old?.object_key)
-    await client
-      .send(
-        new DeleteObjectCommand({
-          Bucket: process.env.S3_BUCKET,
-          Key: old.object_key,
-        }),
-        { abortSignal: AbortSignal.timeout(15000) },
-      )
-      .catch(() => {});
+  await dropPrivate(old?.object_key);
   return { imageUrl };
 }
 export async function productImage(id: string, user: SessionUser | null) {
@@ -157,21 +121,10 @@ export async function productImage(id: string, user: SessionUser | null) {
     )
   )
     throw new HttpError(404, "الصورة غير موجودة");
-  const client = storage();
-  const result = await client.send(
-    new GetObjectCommand({
-      Bucket: process.env.S3_BUCKET,
-      Key: media.object_key,
-    }),
-    { abortSignal: AbortSignal.timeout(15000) },
-  );
-  if (!result.Body) throw new HttpError(404, "الصورة غير موجودة");
-  const bytes = Buffer.from(await result.Body.transformToByteArray());
+  const data = await getPrivate(media.object_key);
+  if (!data) throw new HttpError(404, "الصورة غير موجودة");
   return {
-    data: decryptDocument(
-      bytes,
-      Buffer.from(process.env.DOCUMENT_ENCRYPTION_KEY!, "hex"),
-    ),
+    data,
     mime: media.mime as string,
     shared,
   };

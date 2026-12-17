@@ -1,10 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import type { SessionUser } from "../lib/types";
 import { db, transaction } from "./db";
-import { storage } from "./storage";
-import { HttpError, encryptDocument } from "./security";
+import { dropPrivate, putPrivate } from "./storage";
+import { HttpError } from "./security";
 import { prepareProductImage } from "./media";
 import { can, canAny } from "../lib/permissions";
 
@@ -73,20 +72,7 @@ export async function addLibraryPhoto(
   const data = await prepareProductImage(file);
   const id = randomUUID(),
     key = "private/photo-library/" + id;
-  const client = storage();
-  await client.send(
-    new PutObjectCommand({
-      Bucket: process.env.S3_BUCKET,
-      Key: key,
-      Body: encryptDocument(
-        data,
-        Buffer.from(process.env.DOCUMENT_ENCRYPTION_KEY!, "hex"),
-      ),
-      ContentType: "application/octet-stream",
-      ServerSideEncryption: "AES256",
-    }),
-    { abortSignal: AbortSignal.timeout(15000) },
-  );
+  await putPrivate(key, data);
   try {
     await db().query(
       "INSERT INTO jdatna.photo_library(id,producer_id,name,description,category_id,object_key,size) VALUES($1,$2,$3,$4,$5,$6,$7)",
@@ -101,11 +87,7 @@ export async function addLibraryPhoto(
       ],
     );
   } catch (error) {
-    await client
-      .send(
-        new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }),
-      )
-      .catch(() => {});
+    await dropPrivate(key);
     throw error;
   }
   return { id, url: "/api/media/" + id };
@@ -156,14 +138,7 @@ export async function deleteLibraryPhoto(user: SessionUser, input: unknown) {
     await client.query("DELETE FROM jdatna.photo_library WHERE id=$1", [id]);
     return photo.object_key as string;
   });
-  await storage()
-    .send(
-      new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }),
-      {
-        abortSignal: AbortSignal.timeout(15000),
-      },
-    )
-    .catch(() => {});
+  await dropPrivate(key);
   return { ok: true };
 }
 
