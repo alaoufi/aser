@@ -5,12 +5,15 @@ import { InviteLanding } from "@/components/public/invite-landing";
 import { platformOf } from "@/lib/platform";
 import { invitePattern, validInvite } from "@/server/referrals";
 import { APP_STORE_URL, PLAY_STORE_URL, getAppLinks } from "@/server/settings";
+import { pageTitle } from "@/app/page-title";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: "دعوة إلى أكلات جدتنا",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: await pageTitle("x.misc.title.invite"),
+    robots: { index: false, follow: false },
+  };
+}
 
 /**
  * صفحة الدعوة القصيرة (قرار المالك 2026-11-27): «دعاك صديقك، رقم الدعوة …» مع زر نسخ الرقم،

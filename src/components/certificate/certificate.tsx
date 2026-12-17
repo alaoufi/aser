@@ -1,3 +1,4 @@
+import { T } from "@/components/site-texts";
 import s from "./certificate.module.css";
 
 const starPath =
@@ -64,6 +65,7 @@ export function CertificateArt({
   body,
   badge,
   site,
+  labels = {},
 }: {
   familyName: string;
   issuedAt: string;
@@ -72,6 +74,8 @@ export function CertificateArt({
   badge: string;
   /** رابط الموقع بخط صغير في آخر الشهادة (طلب المالك 2026-11-30). */
   site?: string;
+  /** نصوص الخصائص (alt وaria-label) من «نصوص الموقع»؛ الأصلي إن غابت. */
+  labels?: { logoAlt?: string; starsAria?: string; signatureAlt?: string };
 }) {
   const { gregorian, hijri } = formatDates(issuedAt);
   const rays = Array.from({ length: 32 }, (_, i) => {
@@ -156,13 +160,17 @@ export function CertificateArt({
         <img
           className={s.logo}
           src="/brand/jdatna-main.webp"
-          alt="أكلات جدتنا"
+          alt={labels.logoAlt || "أكلات جدتنا"}
           width={150}
           height={188}
         />
         <h1 className={`${s.title} ${s.gold}`}>{title}</h1>
         <p className={s.lead}>{body}</p>
-        <div className={s.stars} role="img" aria-label="5 نجوم">
+        <div
+          className={s.stars}
+          role="img"
+          aria-label={labels.starsAria || "5 نجوم"}
+        >
           {[1, 2, 3, 4, 5].map((n) => (
             <svg key={n} viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -181,7 +189,9 @@ export function CertificateArt({
         </div>
         <div className={s.foot}>
           <div className={s.date}>
-            <div className={s.lab}>تاريخ الإصدار</div>
+            <div className={s.lab}>
+              <T k="x.misc.certificate.issueDate" />
+            </div>
             <div className={s.val}>{gregorian}</div>
             <div className={s.sub}>{hijri}</div>
             <div className={s.line} />
@@ -215,7 +225,7 @@ export function CertificateArt({
               fontWeight="800"
               fill="#4a2f08"
             >
-              أكلات جدتنا
+              <T k="x.misc.certificate.sealName" />
             </text>
             <path
               d="M100 80l6.5 13.2 14.5 2.1-10.5 10.2 2.5 14.5L100 113.2l-13 6.8 2.5-14.5-10.5-10.2 14.5-2.1z"
@@ -235,12 +245,14 @@ export function CertificateArt({
             </text>
           </svg>
           <div className={s.sign}>
-            <div className={s.lab}>الإدارة</div>
+            <div className={s.lab}>
+              <T k="x.misc.certificate.management" />
+            </div>
             {/* biome-ignore lint/performance/noImgElement: توقيع ثابت يُطبع كما هو */}
             <img
               className={s.signature}
               src="/certificates/signature.png"
-              alt="توقيع الإدارة"
+              alt={labels.signatureAlt || "توقيع الإدارة"}
               width={220}
               height={92}
             />

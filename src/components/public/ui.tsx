@@ -11,10 +11,16 @@ export const availability = productStatusLabels();
 /** رقم بالأرقام العربية كبقية الموقع. */
 export const countLabel = (n: number) =>
   new Intl.NumberFormat("ar-SA-u-nu-latn").format(n);
-export function priceLabel(price: number | null) {
+/** نص السعر؛ t من «نصوص الموقع» (x.widgets.ui.askPrice وx.widgets.ui.priceSar)، والأصلي إن غاب. */
+export function priceLabel(
+  price: number | null,
+  t: { ask?: string; sar?: string } = {},
+) {
   return price === null
-    ? "استفسر عن السعر"
-    : `${new Intl.NumberFormat("ar-SA-u-nu-latn").format(price)} ر.س`;
+    ? t.ask || "استفسر عن السعر"
+    : t.sar
+      ? t.sar.replace("{price}", () => countLabel(price))
+      : `${new Intl.NumberFormat("ar-SA-u-nu-latn").format(price)} ر.س`;
 }
 /** السعر في البطاقات من «نصوص الموقع» (النص نفسه الذي تعيده priceLabel). */
 export function PriceText({ price }: { price: number | null }) {

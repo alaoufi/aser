@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { getSiteTexts } from "@/server/settings";
 import { SuggestionForm } from "@/components/public/suggestion-form";
-export const metadata: Metadata = {
-  title: "الاقتراحات",
-  description: "أرسل اقتراحك لتحسين أكلات جدتنا، ويصل لإدارة الموقع مباشرة.",
-  alternates: { canonical: "/suggestions" },
-};
+import { pageTitle } from "@/app/page-title";
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: await pageTitle("x.misc.title.suggestions"),
+    description: "أرسل اقتراحك لتحسين أكلات جدتنا، ويصل لإدارة الموقع مباشرة.",
+    alternates: { canonical: "/suggestions" },
+  };
+}
 export const dynamic = "force-dynamic";
 /** الاقتراحات: متاحة للجميع، وتصل لمسؤول الإدارة وحده. */
 export default async function SuggestionsPage() {

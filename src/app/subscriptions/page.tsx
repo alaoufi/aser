@@ -16,18 +16,21 @@ import { Stars } from "@/components/public/stars";
 import { EmptyState } from "@/components/public/ui";
 import { SubscriptionRequest } from "@/components/forms/subscriptions";
 import { openGraph } from "@/lib/seo";
+import { pageTitle } from "@/app/page-title";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: "الاشتراكات — أكل بيت يومي وأسبوعي وشهري",
-  description:
-    "اشترك في أكل البيت من الأسر المنتجة القريبة منك: اشتراك يومي أو أسبوعي أو شهري أو لمدة محددة، فطور وغداء وعشاء مع التوصيل.",
-  alternates: { canonical: "/subscriptions" },
-  openGraph: openGraph({
-    title: "الاشتراكات — أكل بيت يومي وأسبوعي وشهري",
-    url: "/subscriptions",
-  }),
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: await pageTitle("x.misc.title.subscriptions"),
+    description:
+      "اشترك في أكل البيت من الأسر المنتجة القريبة منك: اشتراك يومي أو أسبوعي أو شهري أو لمدة محددة، فطور وغداء وعشاء مع التوصيل.",
+    alternates: { canonical: "/subscriptions" },
+    openGraph: openGraph({
+      title: "الاشتراكات — أكل بيت يومي وأسبوعي وشهري",
+      url: "/subscriptions",
+    }),
+  };
+}
 
 /** «الاشتراكات»: أسر منطقة العميل التي تقبل الاشتراك، ولكل أسرة «طلب اشتراك». */
 export default async function Subscriptions({
@@ -91,11 +94,15 @@ export default async function Subscriptions({
               <Stars value={f.ratingAverage} count={f.ratingCount} size={14} />
               <p className="subscription-tags">
                 {f.plans.map((p) => (
-                  <span key={p}>{planLabels[p]}</span>
+                  <span key={p}>
+                    {texts[`x.subs.plan.${p}`] || planLabels[p]}
+                  </span>
                 ))}
               </p>
               <p>
-                {f.meals.map((m) => mealLabels[m]).join(" · ")}
+                {f.meals
+                  .map((m) => texts[`x.subs.meal.${m}`] || mealLabels[m])
+                  .join(" · ")}
                 {" · "}
                 {f.delivery
                   ? texts["x.subs.common.withDelivery"] || "مع التوصيل"
@@ -108,7 +115,7 @@ export default async function Subscriptions({
                     const dishes = f.menu.filter((x) => x.meal === m);
                     return dishes.length ? (
                       <div key={m}>
-                        <dt>{mealLabels[m]}</dt>
+                        <dt>{texts[`x.subs.meal.${m}`] || mealLabels[m]}</dt>
                         <dd>{dishes.map((x) => x.name).join("، ")}</dd>
                       </div>
                     ) : null;

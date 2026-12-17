@@ -7,6 +7,45 @@ import type { SiteTextKey } from "@/lib/site-texts";
 import { api, dropWarm, knownSession, loadSession, warmApi } from "./session";
 
 export const FAMILY_STATUS_CHANGED = "jdatna:family-status";
+/** نصوص الحالة كما يرسلها الخادم (src/lib/family-status.ts) ← مفتاحها في «نصوص الموقع». */
+const STATE_TEXT_KEYS: Record<string, SiteTextKey> = {
+  "مكتمل الشروط": "x.misc.familyState.labelComplete",
+  موثوق: "x.misc.familyState.labelTrusted",
+  نشط: "x.misc.familyState.labelActive",
+  "بانتظار إكمال المطلوب": "x.misc.familyState.labelIncomplete",
+  "تحوّلت إلى عميل": "x.misc.familyState.labelClosed",
+  "مخفية مؤقتًا": "x.misc.familyState.labelHidden",
+  موقوف: "x.misc.familyState.labelSuspended",
+  "تحت المراجعة": "x.misc.familyState.labelReview",
+  "حسابك معتمد ومكتمل الشروط. منتجاتك ظاهرة للعملاء بعلامة المراجعة.":
+    "x.misc.familyState.detailComplete",
+  "حسابك معتمد ومستند الأهلية موثّق. منتجاتك ظاهرة للعملاء بعلامة المراجعة.":
+    "x.misc.familyState.detailTrusted",
+  "حسابك معتمد ونشط، ومنتجاتك ظاهرة للعملاء.":
+    "x.misc.familyState.detailActive",
+  "راجعت الإدارة طلبك ويحتاج استكمالًا. عدّل البيانات المطلوبة ثم احفظها ليعود للمراجعة.":
+    "x.misc.familyState.detailRejected",
+  "حسابك الآن حساب عميل، وصفحة أسرتك ومنتجاتها مخفية ومحفوظة. تعود كما كانت من «معلوماتي».":
+    "x.misc.familyState.detailClosed",
+  "أخفت الإدارة أسرتك ومنتجاتها عن الزوار مؤقتًا. أصلح ما طلبته الإدارة، وتعود ظاهرة بعد مراجعتها.":
+    "x.misc.familyState.detailHidden",
+  "الحساب موقوف مؤقتًا ولا تظهر منتجاتك للعملاء. تواصل مع الإدارة.":
+    "x.misc.familyState.detailSuspended",
+  "مستند الأهلية منتهي الصلاحية. ارفع مستندًا ساريًا لإكمال المراجعة.":
+    "x.misc.familyState.detailExpired",
+  "تم التسجيل وطلبك الآن تحت المراجعة. نبلغك عند الاعتماد، ويمكنك تجهيز منتجاتك خلال ذلك.":
+    "x.misc.familyState.detailReviewDoc",
+  "تم التسجيل وطلبك الآن تحت المراجعة. إرفاق شهادة أو صورة الهوية الوطنية يسرّع الاعتماد، ويمكنك تجهيز منتجاتك خلال ذلك.":
+    "x.misc.familyState.detailReviewNoDoc",
+};
+/** يعرض اسم الحالة وشرحها المعدَّلين من «نصوص الموقع»، والنص كما جاء إن لم يكن له مفتاح. */
+function useStateText() {
+  const { txb } = useTx();
+  return (text: string) => {
+    const k = STATE_TEXT_KEYS[text];
+    return k ? txb(k) : text;
+  };
+}
 const steps: FamilyState["key"][] = [
   "incomplete",
   "review",
@@ -66,15 +105,16 @@ export function useFamilyState() {
 export function FamilyStatusChip({ place }: { place: "header" | "menu" }) {
   const state = useFamilyState();
   const { txb } = useTx();
+  const st = useStateText();
   if (!state) return null;
   return (
     <a
       href="/dashboard"
       className={`family-chip family-chip-${state.key} family-chip-${place}`}
-      title={state.detail}
+      title={st(state.detail)}
     >
       <span className="family-chip-dot" aria-hidden="true" />
-      {txb("x.familyProfile.status.head")} <strong>{state.label}</strong>
+      {txb("x.familyProfile.status.head")} <strong>{st(state.label)}</strong>
     </a>
   );
 }
@@ -83,6 +123,7 @@ export function FamilyStatusChip({ place }: { place: "header" | "menu" }) {
 export function FamilyStatusBanner() {
   const state = useFamilyState();
   const { txb } = useTx();
+  const st = useStateText();
   if (!state) return null;
   const reached = steps.indexOf(state.key);
   return (
@@ -91,12 +132,12 @@ export function FamilyStatusBanner() {
       aria-label={txb("x.familyProfile.status.bannerLabel")}
     >
       <p className={s.familyStatusHead}>
-        {txb("x.familyProfile.status.head")} <strong>{state.label}</strong>
+        {txb("x.familyProfile.status.head")} <strong>{st(state.label)}</strong>
       </p>
       {state.congrats && (
         <p className={s.familyStatusCongrats}>{state.congrats}</p>
       )}
-      <p>{state.detail}</p>
+      <p>{st(state.detail)}</p>
       {state.reason && (
         <p className={s.familyStatusReason}>
           {txb("x.familyProfile.status.reason", { reason: state.reason })}
