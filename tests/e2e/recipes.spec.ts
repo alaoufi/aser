@@ -160,7 +160,7 @@ test.describe("recipes library", () => {
     expect(
       (
         await pool.query(
-          "SELECT count(*)::int AS n FROM jdatna.notifications WHERE user_id=$1 AND title='نُشرت طبختك في مكتبة الطبخات'",
+          "SELECT count(*)::int AS n FROM jdatna.notifications WHERE user_id=$1 AND title='نُشرت طبختك في مكتبة أكلات جدتنا'",
           [member],
         )
       ).rows[0].n,
