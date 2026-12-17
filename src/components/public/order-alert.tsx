@@ -72,9 +72,23 @@ export function OrderAlert() {
     if (!alerts.length && el.open) el.close();
   }, [alerts]);
 
+  // عدد الطلبات الجديدة أول عنوان التبويب. يُعاد وضعه إن غيّر الموقع العنوان بعده (الانتقال لصفحة
+  // أخرى، أو وصول عنوان الصفحة متأخرًا مع شاشة الانتقال 9.19.1.8)، وكان يضيع قبل ذلك.
   useEffect(() => {
-    const base = document.title.replace(/^\(\d+\) /, "");
-    document.title = alerts.length ? `(${alerts.length}) ${base}` : base;
+    const apply = () => {
+      const base = document.title.replace(/^\(\d+\) /, "");
+      const next = alerts.length ? `(${alerts.length}) ${base}` : base;
+      if (document.title !== next) document.title = next;
+    };
+    apply();
+    if (!alerts.length) return;
+    const watch = new MutationObserver(apply);
+    watch.observe(document.head, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    });
+    return () => watch.disconnect();
   }, [alerts.length]);
 
   async function acknowledge() {

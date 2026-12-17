@@ -35,8 +35,10 @@ test("the home dish image asks for the size it is shown at", async ({
   // صور الموقع تُطلب بمقاسها؛ صورة منتج (آخر الإضافات) تُعرض كما رفعتها الأسرة.
   if (await dish.getAttribute("data-nimg"))
     await expect(dish).toHaveAttribute("sizes", /55vw/);
-  const box = await dish.boundingBox();
-  expect(box?.width).toBeLessThan(412 * 0.6);
+  // الصورة قد تُستبدل لحظة الحركة بين الصحون، فيُعاد القياس حتى تثبت.
+  await expect
+    .poll(async () => (await dish.boundingBox())?.width ?? Infinity)
+    .toBeLessThan(412 * 0.6);
 });
 
 // غلاف دليل التسجيل يعرض الشعار المصغّر (12 ك.ب) لا الملف الكامل (202 ك.ب).
