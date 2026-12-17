@@ -619,12 +619,13 @@
 /* رأس المحادثة على الجوال: الاسم لا يختفي، وزر الطلب يلتف لسطرين إن طال نصه، والنقاط الثلاث ظاهرة دائمًا. */
 .threadHead h2 {
   flex: 1 1 0;
-  min-width: 40%;
-}
-.headAction {
-  flex: 0 1 auto;
   min-width: 0;
-  max-width: 42%;
+}
+/* زر الطلب بعرض نصه حتى 45% من الرأس، ويلتف لسطرين إن طال (كان ينضغط عمودًا ضيقًا، 2026-12-17). */
+.headAction {
+  flex: none;
+  width: max-content;
+  max-width: 45%;
 }
 .headAction button {
   font-size: 12px;
@@ -638,4 +639,24 @@
 }
 .threadHead .safety {
   flex: none;
+}
+/* الجوال الضيق: الاسم يلتف لسطرين بدل «…»، وتُخفى الصورة الرمزية لتتسع له (2026-12-17). */
+@media (max-width: 480px) {
+  .threadHead {
+    gap: 6px;
+  }
+  .threadHead .avatar {
+    display: none;
+  }
+  .threadHead h2 {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+  .headAction {
+    max-width: 40%;
+  }
 }
