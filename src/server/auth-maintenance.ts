@@ -41,3 +41,23 @@ export async function cleanupAuthRows(batchSize = 1000) {
     };
   });
 }
+
+/**
+ * تكرار الدفعة حتى تفرغ الجداول أو تبلغ `rounds` (مراجعة الأداء 2026-12-18): كانت الصيانة تحذف 1000
+ * صف لكل جدول كل ربع ساعة فقط، فيتراكم سجل الحدود والجلسات عند الزحام.
+ */
+export async function cleanupAllAuthRows(batchSize = 1000, rounds = 20) {
+  const total = {
+    securityEvents: 0,
+    rateLimits: 0,
+    otpChallenges: 0,
+    sessions: 0,
+  };
+  for (let round = 0; round < rounds; round++) {
+    const removed = await cleanupAuthRows(batchSize);
+    for (const k of Object.keys(total) as (keyof typeof total)[])
+      total[k] += removed[k];
+    if (Object.values(removed).every((n) => n < batchSize)) break;
+  }
+  return total;
+}
