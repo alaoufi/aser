@@ -256,14 +256,10 @@ export default async function Home({
           aria-labelledby="home-producers-title"
         >
           {/* عنوان في الفراغ بين أزرار التوفر وبطاقات الأسر: أسر المنطقة أولًا ثم من يشحن للمملكة. */}
-          <div className="section-heading">
-            <h2 id="home-producers-title">
-              <T k="p.home.t2" />
-            </h2>
-            <Link className="text-link" href="/producers">
-              <T k="p.home.t3" />
-            </Link>
-          </div>
+          {/* بلا عنوان ظاهر (طلب المالك 2026-12-17)؛ يبقى لقارئ الشاشة. */}
+          <h2 id="home-producers-title" className="sr-only">
+            <T k="p.home.t2" />
+          </h2>
           {localCards.length > 0 ? (
             <div className="producer-grid compact family-local">
               {localCards.map((p) => (
@@ -291,9 +287,15 @@ export default async function Home({
               </div>
             </>
           )}
-          {settings["home.familyList"] && allProducers.length > 0 && (
-            <FamilyMenu families={allProducers} selected={chosen?.slug} />
-          )}
+          {/* «كل الأسر المنتجة» بجوار القائمة المنسدلة في السطر نفسه (طلب المالك 2026-12-17). */}
+          <div className="family-menu-row">
+            {settings["home.familyList"] && allProducers.length > 0 && (
+              <FamilyMenu families={allProducers} selected={chosen?.slug} />
+            )}
+            <Link className="family-all-link" href="/producers">
+              <T k="p.home.t3" />
+            </Link>
+          </div>
           {chosen && (
             <div className="family-picked" id="family-products">
               <div className="section-heading">
