@@ -43,6 +43,9 @@ test.describe("platform statistics are for managers only", () => {
     );
   });
   test.afterAll(async () => {
+    await pool.query(
+      "DELETE FROM jdatna.site_settings WHERE key='setting.footer.stats'",
+    );
     if (before !== undefined)
       await pool.query(
         "INSERT INTO jdatna.site_settings(key,value) VALUES('setting.footer.stats',$1) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value",
@@ -57,11 +60,12 @@ test.describe("platform statistics are for managers only", () => {
     await pool.end();
   });
 
-  test("a manager sees them on the public site; a member and a guest do not", async ({
+  test("managers always see them; others only when the setting is on", async ({
     page,
     context,
     baseURL,
   }) => {
+    test.setTimeout(150_000);
     const stats = page.locator(".site-stats-wrap");
     // الزائر.
     await page.goto("/producers");
@@ -84,5 +88,14 @@ test.describe("platform statistics are for managers only", () => {
     await expect(
       page.getByRole("region", { name: "إحصاءات الزوار" }),
     ).toBeVisible();
+    // المفتاح مفعّل: تظهر للجميع، ومنهم الزائر (الإعدادات تُقرأ من ذاكرة 60 ثانية، فننتظرها).
+    await pool.query(
+      "INSERT INTO jdatna.site_settings(key,value) VALUES('setting.footer.stats','on') ON CONFLICT(key) DO UPDATE SET value='on'",
+    );
+    await context.clearCookies();
+    await expect(async () => {
+      await page.goto("/producers");
+      await expect(stats).toBeVisible({ timeout: 3000 });
+    }).toPass({ timeout: 90_000, intervals: [5000] });
   });
 });
