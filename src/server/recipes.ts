@@ -1,16 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import {
-  DeleteObjectCommand,
-  GetObjectCommand,
-  PutObjectCommand,
-} from "@aws-sdk/client-s3";
 import type { SessionUser } from "../lib/types";
 import { can } from "../lib/permissions";
 import { db } from "./db";
 import { normalizeArabic, normalized } from "./catalog";
-import { storage } from "./storage";
-import { HttpError, decryptDocument, encryptDocument } from "./security";
+import { dropPrivate, getPrivate, putPrivate } from "./storage";
+import { HttpError } from "./security";
 import { prepareProductImage } from "./media";
 import { rateLimit } from "./auth";
 import { msg } from "./messages";
@@ -224,20 +219,7 @@ export async function addRecipeImage(
   const data = await prepareProductImage(file);
   const id = randomUUID(),
     key = "private/recipe-images/" + id;
-  const client = storage();
-  await client.send(
-    new PutObjectCommand({
-      Bucket: process.env.S3_BUCKET,
-      Key: key,
-      Body: encryptDocument(
-        data,
-        Buffer.from(process.env.DOCUMENT_ENCRYPTION_KEY!, "hex"),
-      ),
-      ContentType: "application/octet-stream",
-      ServerSideEncryption: "AES256",
-    }),
-    { abortSignal: AbortSignal.timeout(15000) },
-  );
+  await putPrivate(key, data);
   await db().query(
     "INSERT INTO jdatna.recipe_images(id,recipe_id,object_key,size) VALUES($1,$2,$3,$4)",
     [id, recipe.id, key, data.length],
@@ -250,19 +232,7 @@ export async function addRecipeImage(
   return { url: "/api/recipes/media/" + id };
 }
 
-async function removeObjects(keys: string[]) {
-  if (!keys.length) return;
-  try {
-    const client = storage();
-    await Promise.all(
-      keys.map((Key) =>
-        client
-          .send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key }))
-          .catch(() => {}),
-      ),
-    );
-  } catch {}
-}
+const removeObjects = (keys: string[]) => dropPrivate(...keys);
 
 async function deleteRecipeRow(id: string) {
   const keys = (
@@ -300,19 +270,10 @@ export async function recipeImage(id: string, user: SessionUser | null) {
     )
   )
     throw new HttpError(404, "الصورة غير موجودة");
-  const result = await storage().send(
-    new GetObjectCommand({
-      Bucket: process.env.S3_BUCKET,
-      Key: row.object_key,
-    }),
-    { abortSignal: AbortSignal.timeout(15000) },
-  );
-  if (!result.Body) throw new HttpError(404, "الصورة غير موجودة");
+  const data = await getPrivate(row.object_key);
+  if (!data) throw new HttpError(404, "الصورة غير موجودة");
   return {
-    data: decryptDocument(
-      Buffer.from(await result.Body.transformToByteArray()),
-      Buffer.from(process.env.DOCUMENT_ENCRYPTION_KEY!, "hex"),
-    ),
+    data,
     mime: row.mime as string,
     public: row.status === "approved",
   };

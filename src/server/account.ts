@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { z } from "zod";
 import type { PoolClient } from "pg";
 import type { SessionUser } from "../lib/types";
@@ -285,23 +284,8 @@ async function purgeAccount(
 
 /** ملفات المستندات الخاصة وصور المكتبة تُحذف من التخزين بعد الحفظ؛ تعذّر الحذف لا يعيد الحساب. */
 async function removeStoredObjects(objectKeys: string[]) {
-  if (objectKeys.length) {
-    try {
-      const { storage } = await import("./storage");
-      const client = storage();
-      await Promise.all(
-        objectKeys.map((Key) =>
-          client
-            .send(
-              new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key }),
-            )
-            .catch(() => {}),
-        ),
-      );
-    } catch {
-      // التخزين غير مهيأ في هذه البيئة.
-    }
-  }
+  const { dropPrivate } = await import("./storage");
+  await dropPrivate(...objectKeys);
 }
 
 /** للتأكد في الاختبارات: هل الحساب محذوف؟ */

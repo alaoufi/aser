@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { SessionUser } from "../lib/types";
 import { db } from "./db";
 import { HttpError } from "./security";
-import { can, canAny } from "../lib/permissions";
+import { canAny } from "../lib/permissions";
 import { siteTextDefaults } from "../lib/site-texts";
 
 export type RatingKind = "family" | "product" | "member" | "courier";
