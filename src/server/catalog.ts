@@ -131,15 +131,20 @@ export const productSelect = `SELECT ${notCookingTodaySql()} AS "notCookingToday
 export function mapProduct(row: Product): Product {
   return { ...row, price: row.price === null ? null : Number(row.price) };
 }
-// بحث عربي متسامح: يوحّد الهمزات والتاء المربوطة والألف المقصورة ويحذف التشكيل والتطويل.
-const ARABIC_MARKS = /[ً-ْٰـ]/g;
+// بحث عربي متسامح (طلب المالك 2026-12-18: «يتجاوز المتشابهات مثل أ/ا/إ، ي/ى»): يوحّد صور الألف
+// والهمزات (أ إ آ ٱ ← ا، ؤ ← و، ئ ← ي، ء تُحذف)، والتاء المربوطة والهاء، والياء والألف المقصورة
+// والياء والكاف الفارسيتين، والأرقام الهندية والفارسية، ويحذف التشكيل والتطويل.
+const ARABIC_MARKS = /[ً-ْٰـء]/g;
+const FROM = "أإآٱؤئةىیکگ٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹";
+const TO = "ااااويهييكك01234567890123456789";
+const FOLD = new Map([...FROM].map((ch, n) => [ch, TO[n]]));
+const FOLD_RE = new RegExp(`[${FROM}]`, "g");
 export function normalizeArabic(text: string) {
+  // الطي قبل حذف التشكيل، بالترتيب نفسه في SQL.
   return text
     .toLowerCase()
-    .replace(ARABIC_MARKS, "")
-    .replace(/[أإآٱ]/g, "ا")
-    .replace(/ة/g, "ه")
-    .replace(/ى/g, "ي");
+    .replace(FOLD_RE, (ch) => FOLD.get(ch) ?? ch)
+    .replace(ARABIC_MARKS, "");
 }
 export function searchWords(q?: string) {
   if (!q) return [];
@@ -153,8 +158,9 @@ export function searchWords(q?: string) {
       .slice(0, 6)
   );
 }
-function normalized(column: string) {
-  return `translate(regexp_replace(lower(${column}),'[ً-ْٰـ]','','g'),'أإآٱةى','ااااهي')`;
+/** الصيغة المطبَّعة لعمود نصي في SQL، مطابقة لـ`normalizeArabic`. */
+export function normalized(column: string) {
+  return `regexp_replace(translate(lower(${column}),'${FROM}','${TO}'),'[ً-ْٰـء]','','g')`;
 }
 function conditions(f: Filters, products: boolean) {
   const args: unknown[] = [];
@@ -171,7 +177,13 @@ function conditions(f: Filters, products: boolean) {
   const anyWords: string[] = [];
   for (const word of searchWords(f.q)) {
     const fields = products
-      ? ["x.name", "x.description", "coalesce(p.trade_name,p.name)"]
+      ? [
+          "x.name",
+          "x.description",
+          "coalesce(p.trade_name,p.name)",
+          // المكونات أيضًا: من يبحث «هيل» أو «سمن» يجد الأطباق التي تحويه.
+          "coalesce(x.ingredients,'')",
+        ]
       : ["coalesce(p.trade_name,p.name)", "p.description"];
     const categoryMatch = products
       ? "EXISTS(SELECT 1 FROM jdatna.product_categories sc JOIN jdatna.categories cc ON cc.id=sc.category_id WHERE sc.product_id=x.id AND " +

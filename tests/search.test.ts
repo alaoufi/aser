@@ -16,6 +16,11 @@ test("Arabic search text is normalized for hamza, taa marbuta, alef maqsura and 
     "اكله ايدام اخر مرقوقه",
   );
   assert.equal(normalizeArabic("حلوى"), "حلوي");
+  // المتشابهات (طلب المالك 2026-12-18): صور الهمزة، والياء/الكاف الفارسيتان، والأرقام الهندية.
+  assert.equal(normalizeArabic("لؤلؤ مائدة شيء"), "لولو مايده شي");
+  assert.equal(normalizeArabic("کبسة حلوی"), "كبسه حلوي");
+  assert.equal(normalizeArabic("١٢ حبة ۳"), "12 حبه 3");
+  assert.equal(normalizeArabic("أُمّي"), normalizeArabic("امي"));
   assert.deepEqual(searchWords("المرقوقة"), ["مرقوق"]);
   assert.deepEqual(searchWords("  الجريش  بالدجاج، أرز "), [
     "جريش",
@@ -86,6 +91,27 @@ test(
         "unavailable",
       );
       await insert(products[3], producers[1], `كبسة ${tag}`, "available");
+      // المتشابهات والمكونات (طلب المالك 2026-12-18).
+      await db().query(
+        "UPDATE jdatna.products SET name=$2, ingredients='هيل وزعفران وسمن بري' WHERE id=$1",
+        [products[3], `كبسة لؤلؤة أُمّي ١٢ ${tag}`],
+      );
+      for (const q of [
+        `كبسه ${tag}`,
+        `لولوه ${tag}`,
+        `لؤلؤة ${tag}`,
+        `امي ${tag}`,
+        `إمى ${tag}`,
+        `12 ${tag}`,
+        `١٢ ${tag}`,
+        `زعفران ${tag}`,
+        `کبسة ${tag}`,
+      ])
+        assert.deepEqual(
+          (await searchProducts({ q })).map((r) => r.id),
+          [products[3]],
+          q,
+        );
 
       const ids = (rows: { id: string }[]) => rows.map((r) => r.id);
       // همزة/تاء مربوطة/ال التعريف: «المرقوقه» تطابق «مرقوقة» و«مرقوق».
