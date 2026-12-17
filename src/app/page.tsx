@@ -1,4 +1,5 @@
 import { FamilyMenu } from "@/components/public/family-menu";
+import { pageTitle } from "@/app/page-title";
 import { REGION_COOKIE } from "@/lib/region-cookie";
 import { fillText } from "@/server/messages";
 import { pickGateStyle } from "@/lib/gate-styles";
@@ -10,23 +11,24 @@ import { AdSlot } from "@/components/public/ad-slot";
 import { identityProps } from "@/lib/brand";
 import { FoodPhotos, PlatesProvider } from "@/components/public/food-photos";
 import { SITE_PLATES, type Plate } from "@/lib/site-plates";
+import type { SiteTextKey } from "@/lib/site-texts";
 import { NajdiDoor } from "@/components/public/najdi-door";
 import { getSiteTexts, visitorTemplate } from "@/server/settings";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { SITE_DESCRIPTION, openGraph } from "@/lib/seo";
 // الرئيسية: عنوان ووصف بكلمات البحث الأكثر طلبًا، ورابطها المعتمد.
-export const metadata: Metadata = {
-  title: {
-    absolute: "أكلات جدتنا | أكلات شعبية وطبخ بيت من الأسر المنتجة السعودية",
-  },
-  alternates: { canonical: "/" },
-  openGraph: openGraph({
-    url: "/",
-    title: "أكلات جدتنا | أكلات شعبية وطبخ بيت من الأسر المنتجة",
-    description: SITE_DESCRIPTION,
-  }),
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: { absolute: await pageTitle("x.misc.title.home") },
+    alternates: { canonical: "/" },
+    openGraph: openGraph({
+      url: "/",
+      title: "أكلات جدتنا | أكلات شعبية وطبخ بيت من الأسر المنتجة",
+      description: SITE_DESCRIPTION,
+    }),
+  };
+}
 import { cookies } from "next/headers";
 import { TodayTable, regionsOf } from "@/components/public/today-table";
 import { SiteSearch } from "@/components/public/site-search";
@@ -44,6 +46,14 @@ import { ProductCard, ProducerCard } from "@/components/public/ui";
 import { ForYou } from "@/components/public/for-you";
 import { recentCertificates } from "@/server/certificates";
 import { priceLabel } from "@/components/public/ui";
+/** أسماء صور الموقع (حين لا منتجات بصور) من «نصوص الموقع»؛ الاسم في SITE_PLATES هو الأصلي. */
+const SITE_PLATE_KEYS: Record<string, SiteTextKey> = {
+  "site-rice-plate": "x.misc.plates.rice",
+  "site-traditional-platter": "x.misc.plates.mutazeez",
+  "site-clay-pot": "x.misc.plates.marqooq",
+  "site-grain-plate": "x.misc.plates.jareesh",
+  "site-fish-tray": "x.misc.plates.fish",
+};
 export const dynamic = "force-dynamic";
 export default async function Home({
   searchParams,
@@ -109,13 +119,22 @@ export default async function Home({
       image: p.imageUrl ?? "",
       href: `/products/${p.id}`,
       family: p.producerName,
-      price: priceLabel(p.price),
+      price: priceLabel(p.price, {
+        ask: textOf(texts)("x.widgets.ui.askPrice"),
+        sar: textOf(texts)("x.widgets.ui.priceSar"),
+      }),
       orders: p.orderCount ?? 0,
     })),
   ];
   // صور الموقع لا تُخلط بالمنتجات الحقيقية (قرار المالك 2026-11-27): تظهر وحدها فقط إن لم يكن
   // في الموقع منتج له صورة، فلا يبقى القوس فارغًا.
-  if (!plates.length) plates.push(...SITE_PLATES);
+  if (!plates.length)
+    plates.push(
+      ...SITE_PLATES.map((plate) => {
+        const key = SITE_PLATE_KEYS[plate.id];
+        return key ? { ...plate, name: textOf(texts)(key) } : plate;
+      }),
+    );
   // الأسر المنتجة هي الأساس (طلب المالك 2026-12-13): مربعات أكثر (العدد من الإدارة)، وتحتها قائمة.
   // أسر الاختيار أولًا، ثم من يشحن لكل المملكة من خارجه في مجموعة مستقلة بعنوانها، فلا تبدو
   // أسرة الرس كأنها في عسير (ملاحظة المالك 2026-12-13).

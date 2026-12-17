@@ -1,21 +1,38 @@
 "use client";
 import { useEffect, useState } from "react";
-import { SAVED_EVENT } from "@/components/forms/session";
+import {
+  DELETED_DEFAULT,
+  SAVED_DEFAULT,
+  SAVED_EVENT,
+  setApiFallbackError,
+} from "@/components/forms/session";
 import { useTx } from "@/components/site-texts";
 
 /** رسالة «✓ تم الحفظ» تظهر أسفل الشاشة بعد كل حفظ ناجح في أي مكان بالموقع. */
 export function SaveToast() {
   const [text, setText] = useState("");
   const [tick, setTick] = useState(0);
-  const saved = useTx().txb("x.widgets.saveToast.saved");
+  const { txb } = useTx();
+  const saved = txb("x.widgets.saveToast.saved");
+  const deleted = txb("x.misc.toast.deleted");
+  const failed = txb("x.misc.api.fallbackError");
+  // رسالة الخطأ العامة لطلبات api() من «نصوص الموقع» (هذا المكوّن حاضر في كل صفحة).
+  useEffect(() => setApiFallbackError(failed), [failed]);
   useEffect(() => {
     const on = (e: Event) => {
-      setText((e as CustomEvent<string>).detail || saved);
+      const detail = (e as CustomEvent<string>).detail;
+      setText(
+        detail === SAVED_DEFAULT
+          ? saved
+          : detail === DELETED_DEFAULT
+            ? deleted
+            : detail || saved,
+      );
       setTick((t) => t + 1);
     };
     window.addEventListener(SAVED_EVENT, on);
     return () => window.removeEventListener(SAVED_EVENT, on);
-  }, [saved]);
+  }, [saved, deleted]);
   useEffect(() => {
     if (!text) return;
     const timer = window.setTimeout(() => setText(""), 2600);

@@ -111,7 +111,10 @@ export function ZoneEditor() {
           type="button"
           className={s.buttonSecondary}
           onClick={() =>
-            currentLocation()
+            currentLocation({
+              unsupported: txb("x.widgets.map.unsupported"),
+              denied: txb("x.widgets.map.denied"),
+            })
               .then(setFocus)
               .catch((e) => setError((e as Error).message))
           }

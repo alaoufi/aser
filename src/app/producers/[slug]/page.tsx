@@ -1,4 +1,5 @@
 import { siteDate } from "@/lib/site-dates";
+import { pageTitle } from "@/app/page-title";
 import { cache } from "react";
 import { T } from "@/components/site-texts";
 import { textOf } from "@/app/text-of";
@@ -36,7 +37,7 @@ import {
   phoneNumber,
   safeUrl,
   safeMediaUrl,
-  priceLabel,
+  PriceText,
 } from "@/components/public/ui";
 import { JsonLd } from "@/components/public/json-ld";
 import { shortLink } from "@/server/share";
@@ -63,7 +64,10 @@ export async function generateMetadata({
 }) {
   const p = await getProducerOnce((await params).slug);
   if (!p)
-    return { title: "الأسرة المنتجة غير موجودة", robots: { index: false } };
+    return {
+      title: await pageTitle("x.misc.title.familyMissing"),
+      robots: { index: false },
+    };
   const title = `${p.name} — أسرة منتجة في ${p.cityName}`;
   const description = excerpt(
     `${p.name} أسرة منتجة في ${p.cityName}${p.neighborhood ? " حي " + p.neighborhood : ""}، ${p.regionName}: أكل بيت وأكلات شعبية` +
@@ -73,7 +77,10 @@ export async function generateMetadata({
   );
   const image = p.logoUrl && safeMediaUrl(p.logoUrl);
   return {
-    title,
+    title: await pageTitle("x.misc.title.family", {
+      name: p.name,
+      city: p.cityName,
+    }),
     description,
     alternates: { canonical: `/producers/${p.slug}` },
     openGraph: openGraph({
@@ -333,11 +340,13 @@ export default async function ProducerDetail({
                 {coverage.map((area) => (
                   <li key={area.nodeId}>
                     {area.label} —{" "}
-                    {area.fee === null
-                      ? txb("x.pages.family.feeByAgreement")
-                      : area.fee === 0
-                        ? txb("x.pages.family.feeFree")
-                        : priceLabel(area.fee)}
+                    {area.fee === null ? (
+                      txb("x.pages.family.feeByAgreement")
+                    ) : area.fee === 0 ? (
+                      txb("x.pages.family.feeFree")
+                    ) : (
+                      <PriceText price={area.fee} />
+                    )}
                   </li>
                 ))}
               </ul>

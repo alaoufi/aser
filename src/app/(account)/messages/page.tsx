@@ -1,7 +1,11 @@
 import { Suspense } from "react";
 import { T } from "@/components/site-texts";
 import { Messages } from "@/components/forms/chat";
-export const metadata = { title: "المحادثات" };
+import type { Metadata } from "next";
+import { pageTitle } from "@/app/page-title";
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: await pageTitle("x.misc.title.messages") };
+}
 export default function Page() {
   return (
     <Suspense

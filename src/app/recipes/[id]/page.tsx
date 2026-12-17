@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageTitle } from "@/app/page-title";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
@@ -22,9 +23,9 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const r = await load((await params).id);
-  if (!r) return { title: "مكتبة الطبخات" };
+  if (!r) return { title: await pageTitle("x.misc.title.recipes") };
   return {
-    title: `${r.title} — مكتبة الطبخات`,
+    title: await pageTitle("x.misc.title.recipe", { title: r.title }),
     description: r.ingredients.slice(0, 150),
     alternates: { canonical: `/recipes/${r.id}` },
     robots:

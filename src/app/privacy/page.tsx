@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { T } from "@/components/site-texts";
-export const metadata: Metadata = {
-  title: "سياسة الخصوصية",
-  alternates: { canonical: "/privacy" },
-};
+import { pageTitle } from "@/app/page-title";
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: await pageTitle("x.misc.title.privacy"),
+    alternates: { canonical: "/privacy" },
+  };
+}
 export default function Privacy() {
   return (
     <article className="wrap prose page-space">

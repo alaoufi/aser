@@ -50,6 +50,7 @@ import { VerifiedStoreGate } from "@/components/public/verified-store-gate";
 import { dishPath, findDish } from "@/lib/dishes";
 import { TemplateSwitcher } from "@/components/public/template-switcher";
 import { SiteTextsProvider, T } from "@/components/site-texts";
+import { siteTextDefaults } from "@/lib/site-texts";
 import { textOf } from "@/app/text-of";
 import {
   AppearancePicker,
@@ -140,10 +141,24 @@ const siteMetadata: Metadata = {
  * <meta name="domain-verification" content="…"> في <head> كل صفحة، ومنها الرئيسية.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const codes = await getDomainVerifications();
-  if (!codes.length) return siteMetadata;
+  const [codes, texts] = await Promise.all([
+    getDomainVerifications(),
+    getSiteTexts().catch(() => null),
+  ]);
+  // عنوان التبويب الافتراضي وقالبه من «نصوص الموقع»؛ القالب بلا %s يعود للأصلي حتى لا تتطابق العناوين.
+  const template = texts?.["x.misc.title.template"];
+  const title = {
+    default:
+      texts?.["x.misc.title.siteDefault"] ||
+      siteTextDefaults["x.misc.title.siteDefault"],
+    template: template?.includes("%s")
+      ? template
+      : siteTextDefaults["x.misc.title.template"],
+  };
+  if (!codes.length) return { ...siteMetadata, title };
   return {
     ...siteMetadata,
+    title,
     verification: {
       ...siteMetadata.verification,
       other: {

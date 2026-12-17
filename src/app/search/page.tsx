@@ -16,13 +16,16 @@ import {
 } from "@/server/catalog";
 import { getSiteTexts } from "@/server/settings";
 import { fillText } from "@/server/messages";
+import { pageTitle } from "@/app/page-title";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: "البحث",
-  // نتائج البحث لا تُفهرس؛ الصفحات نفسها مفهرسة.
-  robots: { index: false, follow: true },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: await pageTitle("x.misc.title.search"),
+    // نتائج البحث لا تُفهرس؛ الصفحات نفسها مفهرسة.
+    robots: { index: false, follow: true },
+  };
+}
 
 /**
  * البحث العام (طلب المالك 2026-12-12: «بحث عام بكل الموقع، اي كلمة في الموقع سواء الاسر المنتجات

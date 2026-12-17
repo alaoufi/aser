@@ -81,13 +81,22 @@ async function request<T>(url: string, opts?: ApiOptions): Promise<T> {
   }
   if (!r.ok)
     // البيانات مع الخطأ: الخادم قد يطلب تأكيدًا (confirm) قبل إجراء له أثر.
-    throw Object.assign(
-      new Error(data.error || "تعذر إتمام الطلب. يرجى المحاولة مجددًا."),
-      { status: r.status, data },
-    );
+    throw Object.assign(new Error(data.error || apiFallbackError), {
+      status: r.status,
+      data,
+    });
   announceSaved(url, options?.method, saved);
   return data as T;
 }
+/** رسالة الخطأ حين لا يذكر الخادم سببًا؛ SaveToast يضع النص المعدَّل من «نصوص الموقع». */
+export const API_FALLBACK_ERROR = "تعذر إتمام الطلب. يرجى المحاولة مجددًا.";
+let apiFallbackError = API_FALLBACK_ERROR;
+export function setApiFallbackError(text: string) {
+  apiFallbackError = text || API_FALLBACK_ERROR;
+}
+/** نصا رسالة الحفظ الأصليان؛ SaveToast يعرض المعدَّل منهما من «نصوص الموقع». */
+export const SAVED_DEFAULT = "تم الحفظ";
+export const DELETED_DEFAULT = "تم الحذف";
 /** يُبث بعد كل حفظ ناجح لتظهر رسالة «تم الحفظ» أسفل الشاشة. */
 export const SAVED_EVENT = "jdatna:saved";
 /** عمليات ليست «حفظًا» يراه المستخدم: الرسائل، والدخول، والإشعارات، والفحص. */
@@ -108,7 +117,7 @@ function announceSaved(url: string, method = "GET", saved?: string | false) {
   if (NOT_A_SAVE.some((p) => path.startsWith(p))) return;
   window.dispatchEvent(
     new CustomEvent(SAVED_EVENT, {
-      detail: saved || (m === "DELETE" ? "تم الحذف" : "تم الحفظ"),
+      detail: saved || (m === "DELETE" ? DELETED_DEFAULT : SAVED_DEFAULT),
     }),
   );
 }

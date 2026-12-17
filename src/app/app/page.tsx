@@ -4,14 +4,17 @@ import { T } from "@/components/site-texts";
 import { InviteLanding } from "@/components/public/invite-landing";
 import { platformOf } from "@/lib/platform";
 import { APP_STORE_URL, PLAY_STORE_URL, getAppLinks } from "@/server/settings";
+import { pageTitle } from "@/app/page-title";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: "حمّل تطبيق أكلات جدتنا",
-  description:
-    "حمّل تطبيق أكلات جدتنا على الآيفون من App Store أو على أندرويد من Google Play.",
-  alternates: { canonical: "/app" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: await pageTitle("x.misc.title.app"),
+    description:
+      "حمّل تطبيق أكلات جدتنا على الآيفون من App Store أو على أندرويد من Google Play.",
+    alternates: { canonical: "/app" },
+  };
+}
 
 /**
  * رابط مختصر واحد للتطبيق: jdtna.sa/app. على الجوال الصفحة القصيرة نفسها لدعوة الصديق ثم متجره

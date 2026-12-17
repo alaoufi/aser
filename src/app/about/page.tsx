@@ -3,12 +3,15 @@ import Image from "next/image";
 import { Lines } from "@/components/public/ui";
 import { getSiteTexts } from "@/server/settings";
 import { textOf } from "@/app/text-of";
-export const metadata: Metadata = {
-  title: "حكايتنا",
-  description:
-    "حكاية أكلات جدتنا: منصة سعودية تجمع الأسر المنتجة وأكلاتهم الشعبية وطبخ البيت مع الناس، ليطلبوا من الأسرة مباشرة.",
-  alternates: { canonical: "/about" },
-};
+import { pageTitle } from "@/app/page-title";
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: await pageTitle("x.misc.title.about"),
+    description:
+      "حكاية أكلات جدتنا: منصة سعودية تجمع الأسر المنتجة وأكلاتهم الشعبية وطبخ البيت مع الناس، ليطلبوا من الأسرة مباشرة.",
+    alternates: { canonical: "/about" },
+  };
+}
 export default async function About() {
   const t = await getSiteTexts();
   return (
