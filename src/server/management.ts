@@ -15,7 +15,7 @@ import { getProductFields } from "./settings";
 import { siteTextDefaults } from "../lib/site-texts";
 import { fieldShown } from "../lib/product-fields";
 import { productSelect, mapProduct } from "./catalog";
-import { can, canAny } from "../lib/permissions";
+import { canAny } from "../lib/permissions";
 type ProducerPrivate = { nationalId: string; workLocation: string };
 /**
  * رقم الهوية مطلوب دائمًا. وموقع العمل مطلوب فقط مع التسليم المباشر (قرار المالك 2026-11-27):

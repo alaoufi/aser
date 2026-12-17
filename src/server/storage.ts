@@ -33,6 +33,56 @@ export function storage() {
     },
   });
 }
+const encryptionKey = () =>
+  Buffer.from(process.env.DOCUMENT_ENCRYPTION_KEY!, "hex");
+/**
+ * رفع ملف مشفّر إلى التخزين الخاص (R2). كان هذا النص مكررًا في سبعة مواضع (مراجعة التكرار 2026-12-18).
+ * `timeout` بالمللي ثانية؛ 0 بلا حد (المستندات الكبيرة كما كانت).
+ */
+export async function putPrivate(key: string, data: Buffer, timeout = 15000) {
+  await storage().send(
+    new PutObjectCommand({
+      Bucket: process.env.S3_BUCKET,
+      Key: key,
+      Body: encryptDocument(data, encryptionKey()),
+      ContentType: "application/octet-stream",
+      ServerSideEncryption: "AES256",
+    }),
+    timeout ? { abortSignal: AbortSignal.timeout(timeout) } : undefined,
+  );
+}
+/** قراءة ملف مشفّر وفك تشفيره؛ null إن لم يكن له محتوى. */
+export async function getPrivate(key: string, timeout = 15000) {
+  const result = await storage().send(
+    new GetObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }),
+    timeout ? { abortSignal: AbortSignal.timeout(timeout) } : undefined,
+  );
+  if (!result.Body) return null;
+  return decryptDocument(
+    Buffer.from(await result.Body.transformToByteArray()),
+    encryptionKey(),
+  );
+}
+/** حذف ملفات من التخزين الخاص؛ تعذّر الحذف (أو التخزين غير مهيأ) لا يغيّر النتيجة. */
+export async function dropPrivate(...keys: (string | null | undefined)[]) {
+  const list = keys.filter((k): k is string => Boolean(k));
+  if (!list.length) return;
+  try {
+    const client = storage();
+    await Promise.all(
+      list.map((Key) =>
+        client
+          .send(
+            new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key }),
+            { abortSignal: AbortSignal.timeout(15000) },
+          )
+          .catch(() => {}),
+      ),
+    );
+  } catch {
+    // التخزين غير مهيأ في هذه البيئة.
+  }
+}
 export async function uploadDocument(
   userId: string,
   file: File,
@@ -45,31 +95,14 @@ export async function uploadDocument(
   validateDocument(data, file.type);
   const id = randomUUID(),
     key = "private/documents/" + id;
-  const client = storage();
-  const encrypted = encryptDocument(
-    data,
-    Buffer.from(process.env.DOCUMENT_ENCRYPTION_KEY!, "hex"),
-  );
-  await client.send(
-    new PutObjectCommand({
-      Bucket: process.env.S3_BUCKET,
-      Key: key,
-      Body: encrypted,
-      ContentType: "application/octet-stream",
-      ServerSideEncryption: "AES256",
-    }),
-  );
+  await putPrivate(key, data, 0);
   try {
     await db().query(
       "INSERT INTO jdatna.producer_documents(id,user_id,type,object_key,mime,size) VALUES($1,$2,$3,$4,$5,$6)",
       [id, userId, type, key, file.type, file.size],
     );
   } catch (error) {
-    await client
-      .send(
-        new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }),
-      )
-      .catch(() => {});
+    await dropPrivate(key);
     throw error;
   }
   return { id };
@@ -90,19 +123,8 @@ export async function downloadDocument(
   ).rows[0];
   if (!doc || (!reviewer && doc.user_id !== actorId))
     throw new HttpError(404, "المستند غير موجود");
-  const client = storage();
-  const result = await client.send(
-    new GetObjectCommand({
-      Bucket: process.env.S3_BUCKET,
-      Key: doc.object_key,
-    }),
-  );
-  if (!result.Body) throw new HttpError(404, "المستند غير موجود");
-  const bytes = Buffer.from(await result.Body.transformToByteArray());
-  const data = decryptDocument(
-    bytes,
-    Buffer.from(process.env.DOCUMENT_ENCRYPTION_KEY!, "hex"),
-  );
+  const data = await getPrivate(doc.object_key, 0);
+  if (!data) throw new HttpError(404, "المستند غير موجود");
   await db().query(
     "INSERT INTO jdatna.admin_audit_logs(id,actor_id,action,target_id) VALUES($1,$2,$3,$4)",
     [randomUUID(), actorId, "document.download", id],
