@@ -1,3 +1,6 @@
+import * as extraErrorsA from "./site-texts-extra/errorsA";
+import * as extraErrorsB from "./site-texts-extra/errorsB";
+import * as extraMisc from "./site-texts-extra/misc";
 import * as extraSubs from "./site-texts-extra/subs";
 import * as extraOrders from "./site-texts-extra/orders";
 import * as extraCourier from "./site-texts-extra/courier";
@@ -1658,6 +1661,9 @@ export const siteTextDefaults = {
   ...extraAccount.texts,
   ...extraPages.texts,
   ...extraWidgets.texts,
+  ...extraErrorsA.texts,
+  ...extraErrorsB.texts,
+  ...extraMisc.texts,
 } as const;
 export type SiteTextKey = keyof typeof siteTextDefaults;
 export type SiteTexts = Record<SiteTextKey, string>;
@@ -3876,6 +3882,9 @@ export const siteTextLabels: Record<
   ...extraLabels(extraAccount),
   ...extraLabels(extraPages),
   ...extraLabels(extraWidgets),
+  ...extraLabels(extraErrorsA),
+  ...extraLabels(extraErrorsB),
+  ...extraLabels(extraMisc),
 };
 
 /** النصوص التي تظهر عنوانًا؛ خيار إخفائها «إخفاء العنوان» وغيرها «إخفاء النص». */
@@ -3932,6 +3941,7 @@ export const siteTextSections: readonly (readonly [
   [
     "الواجهة العامة",
     [
+      "نصوص متفرقة: الأسماء والعناوين",
       "الصفحات العامة",
       "مكوّنات الواجهة العامة",
       "أعلى وأسفل الموقع",
@@ -4003,6 +4013,8 @@ export const siteTextSections: readonly (readonly [
   [
     "الرسائل",
     [
+      "رسائل الأخطاء: الطلبات والمحادثات والمندوبون",
+      "رسائل الأخطاء: الحساب والأسرة والعامة",
       "رسائل الطلبات",
       "رسائل المحادثات",
       "رسائل الطلب في المحادثة",
