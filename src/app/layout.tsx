@@ -197,6 +197,13 @@ export default async function RootLayout({
       settingValues(),
     ]);
   const txb = textOf(texts);
+  // للمتصفح النصوص التي عدّلتها الإدارة أو أخفتها فقط (طلب المالك 2026-12-18: السرعة). الأصلية موجودة
+  // في ملفات الموقع المحفوظة في الجهاز؛ كانت كل صفحة تحمل 3252 نصًا (260KB) مكررة في HTML.
+  const changedTexts = Object.fromEntries(
+    (Object.keys(texts) as (keyof typeof texts)[])
+      .filter((k) => texts[k] !== siteTextDefaults[k])
+      .map((k) => [k, texts[k]]),
+  ) as Partial<typeof texts>;
   // نصوص «ألوان الموقع» لمنتقي الرأس وقائمة الجوال معًا.
   const paletteTexts = {
     button: texts["palette.button"] || "ألوان الموقع",
@@ -247,7 +254,7 @@ export default async function RootLayout({
           // biome-ignore lint/security/noDangerouslySetInnerHtml: نص ثابت من الكود بلا مدخلات
           dangerouslySetInnerHTML={{ __html: TOUCH_ACTIVE_SCRIPT }}
         />
-        <SiteTextsProvider texts={texts}>
+        <SiteTextsProvider texts={changedTexts}>
           <StarDefs />
           <LatinDigits />
           <JsonLd
@@ -388,7 +395,15 @@ export default async function RootLayout({
           <NavProgress />
           <SaveToast />
           <SiteOnly>
-            <FamilyWelcome texts={texts} />
+            <FamilyWelcome
+              texts={{
+                "welcome.title": texts["welcome.title"],
+                "welcome.subtitle": texts["welcome.subtitle"],
+                "welcome.products": texts["welcome.products"],
+                "welcome.library": texts["welcome.library"],
+                "welcome.categories": texts["welcome.categories"],
+              }}
+            />
             <OrderReceipt />
             <OrderAlert />
             <PushChime />
