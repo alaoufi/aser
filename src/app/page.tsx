@@ -314,6 +314,7 @@ export default async function Home({
             <RecipesAd
               title={textOf(texts)("recipes.title")}
               titles={recipes.titles}
+              count={recipes.count}
             />
           )}
           {chosen && (
