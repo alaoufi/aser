@@ -4,6 +4,8 @@ import { pageTitle } from "@/app/page-title";
 export async function generateMetadata(): Promise<Metadata> {
   return {
     title: await pageTitle("x.misc.title.privacy"),
+    description:
+      "سياسة الخصوصية في أكلات جدتنا: البيانات التي نجمعها، وكيف نستخدمها ونحميها، وحقوقك فيها.",
     alternates: { canonical: "/privacy" },
   };
 }
