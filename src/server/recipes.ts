@@ -8,6 +8,7 @@ import {
 import type { SessionUser } from "../lib/types";
 import { can } from "../lib/permissions";
 import { db } from "./db";
+import { normalizeArabic, normalized } from "./catalog";
 import { storage } from "./storage";
 import { HttpError, decryptDocument, encryptDocument } from "./security";
 import { prepareProductImage } from "./media";
@@ -76,9 +77,10 @@ export async function publicRecipes(q?: string) {
   const rows = (
     await db().query(
       `${SELECT} WHERE r.status='approved'
-       AND ($1='' OR r.title ILIKE '%'||$1||'%' OR r.ingredients ILIKE '%'||$1||'%')
+       AND ($1='' OR ${normalized("r.title")} LIKE '%'||$1||'%' OR ${normalized("r.ingredients")} LIKE '%'||$1||'%')
        ORDER BY r.reviewed_at DESC NULLS LAST LIMIT 200`,
-      [term.replace(/[%_\\]/g, "")],
+      // بحث متسامح مع الحروف المتشابهة كما في بحث المنتجات.
+      [normalizeArabic(term.replace(/[%_\\]/g, ""))],
     )
   ).rows as Row[];
   return rows.map((r) => shape(r));
