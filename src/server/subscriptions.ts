@@ -219,7 +219,7 @@ const riyadhToday = () =>
   );
 
 /** ملخص الطلب كما يصل للأسرة في المحادثة. */
-export function subscriptionSummary(v: {
+export async function subscriptionSummary(v: {
   plan: PlanId;
   startDate: string;
   days: number | null;
@@ -228,15 +228,30 @@ export function subscriptionSummary(v: {
   location: string;
   notes: string;
 }) {
+  // نص الرسالة من «نصوص الموقع» (طلب المالك 2026-12-17).
+  const { msg } = await import("./messages");
   return [
-    "طلب اشتراك جديد:",
-    `• النوع: ${planLabels[v.plan]}${v.plan === "period" ? ` (${v.days} يوم)` : ""}`,
-    `• يبدأ من: ${v.startDate}`,
-    `• الوجبات: ${v.meals.map((m) => mealLabels[m]).join("، ")}`,
-    `• التوصيل: ${v.delivery ? "نعم" : "استلام من الأسرة"}`,
-    ...(v.delivery && v.location ? [`• موقع التوصيل: ${v.location}`] : []),
-    ...(v.notes ? [`• ملاحظات: ${v.notes}`] : []),
-    "نتفق هنا على التفاصيل والسعر.",
+    await msg("msg.sub.request.title"),
+    (await msg("msg.sub.request.plan", { plan: planLabels[v.plan] })) +
+      (v.plan === "period"
+        ? ` ${await msg("msg.sub.request.days", { days: v.days })}`
+        : ""),
+    await msg("msg.sub.request.start", { date: v.startDate }),
+    await msg("msg.sub.request.meals", {
+      meals: v.meals.map((m) => mealLabels[m]).join("، "),
+    }),
+    await msg("msg.sub.request.delivery", {
+      delivery: await msg(
+        v.delivery ? "msg.sub.request.deliveryYes" : "msg.sub.request.pickup",
+      ),
+    }),
+    ...(v.delivery && v.location
+      ? [await msg("msg.sub.request.location", { location: v.location })]
+      : []),
+    ...(v.notes
+      ? [await msg("msg.sub.request.notes", { notes: v.notes })]
+      : []),
+    await msg("msg.sub.request.end"),
   ].join("\n");
 }
 
@@ -263,6 +278,10 @@ export async function requestSubscription(user: SessionUser, input: unknown) {
     throw new HttpError(
       400,
       `الاشتراك ${planLabels[v.plan]} غير متاح لدى هذه الأسرة`,
+      {
+        textKey: "x.err.sub.planUnavailable",
+        textVars: { plan: planLabels[v.plan] },
+      },
     );
   if (meals.some((m) => !family.meals.includes(m)))
     throw new HttpError(400, "اختر من الوجبات التي تقدّمها الأسرة");
@@ -301,7 +320,7 @@ export async function requestSubscription(user: SessionUser, input: unknown) {
   );
   // الملخص رسالة في المحادثة نفسها؛ تصل الأسرة كإشعار رسالة جديدة.
   await sendMessage(user, conversation.id, {
-    body: subscriptionSummary({ ...v, meals, location: v.location }),
+    body: await subscriptionSummary({ ...v, meals, location: v.location }),
   });
   return { id, conversationId: conversation.id };
 }
@@ -479,9 +498,11 @@ export async function decideSubscription(user: SessionUser, input: unknown) {
     // محادثة حذفها أحدهما: تُستأنف فارغة لتصل رسالة القرار.
     await reopenConversation(result.conversationId);
     await sendMessage(user, result.conversationId, {
-      body: result.contractId
-        ? "وافقت الأسرة على الاتفاق ✓ حُفظ عقد الاشتراك ويمكنكما الاطلاع عليه. اختر أطباقك لكل وجبة من «اشتراكاتي»، ويمكنك تغيير طبق أي يوم قبله بيوم."
-        : "نعتذر عن هذا الاشتراك. يسعدنا تواصلك في المحادثة لأي طلب آخر.",
+      body: await (
+        await import("./messages")
+      ).msg(
+        result.contractId ? "msg.sub.familyAgreed" : "msg.sub.familyDeclined",
+      ),
     }).catch(() => null);
   }
   return ownSubscriptions(user);
@@ -503,7 +524,7 @@ export async function customerAgree(user: SessionUser, input: unknown) {
     const { sendMessage, reopenConversation } = await import("./chat");
     await reopenConversation(row.conversationId);
     await sendMessage(user, row.conversationId, {
-      body: "تم الاتفاق مع الأسرة ✓ أرجو موافقتكم من «الاشتراكات» في لوحة الأسرة، فيُحفظ عقد الاشتراك.",
+      body: await (await import("./messages")).msg("msg.sub.customerAgreed"),
     }).catch(() => null);
   }
   return mySubscriptions(user);

@@ -441,7 +441,11 @@ export async function customerChooseCourier(user: SessionUser, input: unknown) {
   const pickup =
     order.familyPickup && String(order.familyPickup).trim().length >= 5
       ? String(order.familyPickup).slice(0, 1000)
-      : `الاستلام من «${order.family}»: يُتفق على الموقع معها`;
+      : await (
+          await import("./messages")
+        ).msg("msg.courier.pickupDefault", {
+          family: order.family,
+        });
   const saved = await db().query(
     `INSERT INTO jdatna.order_couriers(order_id,courier_user_id,pickup_location,assigned_by) VALUES($1,$2,$3,$4)
      ON CONFLICT(order_id) DO UPDATE SET courier_user_id=EXCLUDED.courier_user_id,pickup_location=EXCLUDED.pickup_location,assigned_at=now()

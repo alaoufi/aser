@@ -487,12 +487,18 @@ export async function sendVoice(
     throw new HttpError(413, "التسجيل أكبر من المسموح");
   const mime = voiceMime(data);
   if (!mime) throw new HttpError(400, "صيغة التسجيل غير مدعومة");
-  return deliver(user, id, `🎤 رسالة صوتية (${clock(durationMs)})`, {
-    kind: "voice",
-    mime,
-    durationMs,
-    data,
-  });
+  const { msg } = await import("./messages");
+  return deliver(
+    user,
+    id,
+    await msg("msg.chat.voice", { time: clock(durationMs) }),
+    {
+      kind: "voice",
+      mime,
+      durationMs,
+      data,
+    },
+  );
 }
 
 async function deliver(

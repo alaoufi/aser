@@ -193,7 +193,10 @@ export async function addRecipeImage(
     ).rows[0].count,
   );
   if (count >= RECIPE_MAX_IMAGES)
-    throw new HttpError(400, `الحد ${RECIPE_MAX_IMAGES} صور لكل طبخة`);
+    throw new HttpError(400, `الحد ${RECIPE_MAX_IMAGES} صور لكل طبخة`, {
+      textKey: "x.err.recipe.imagesMax",
+      textVars: { n: RECIPE_MAX_IMAGES },
+    });
   const data = await prepareProductImage(file);
   const id = randomUUID(),
     key = "private/recipe-images/" + id;
