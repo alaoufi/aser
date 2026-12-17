@@ -63,7 +63,7 @@ test(
       );
       await setViewsPublic(admin, { public: false });
       const view = { kind: "producer", id: familyId };
-      // زائر بلا حساب: مرة واحدة في اليوم مهما أعاد الفتح، ولا يرى العدد والإعداد مغلق.
+      // زائر بلا حساب: كل فتح مشاهدة ولو كرّره (طلب المالك 2026-12-17)، ولا يرى العدد والإعداد مغلق.
       assert.deepEqual(await recordView(req(browser), null, view), {
         visible: false,
       });
@@ -74,7 +74,7 @@ test(
       await recordView(req("Googlebot/2.1"), null, view);
       const asAdmin = await recordView(req(browser), admin, view);
       assert.deepEqual(asAdmin, {
-        views: 3,
+        views: 4,
         visible: true,
         adminOnly: true,
         productsViews: 0,
@@ -91,7 +91,7 @@ test(
       await setViewsPublic(admin, { public: true });
       const open = await recordView(req(browser), visitor, view);
       assert.deepEqual(open, {
-        views: 4,
+        views: 5,
         visible: true,
         adminOnly: false,
         productsViews: 0,
@@ -118,7 +118,7 @@ test(
         { [shown]: 2 },
       ]);
       const mine = await familyViews(owner);
-      assert.equal(mine.pageViews, 4);
+      assert.equal(mine.pageViews, 6);
       assert.equal(mine.productsViews, 7);
       assert.deepEqual(
         mine.products.map((p) => [p.id, p.views, p.visible]),
@@ -130,7 +130,7 @@ test(
       await assert.rejects(familyViews(visitor), { status: 404 });
       assert.ok(
         (await viewsAdmin(admin)).producers.some(
-          (p) => p.id === familyId && p.views === 4,
+          (p) => p.id === familyId && p.views === 6,
         ),
       );
       // زوار الموقع: اليوم والإجمالي والمتواجدون الآن.
