@@ -28,20 +28,19 @@ export function api(
       }
       if (error instanceof HttpError) {
         // رسالة من «نصوص الموقع» حين يحدد الخطأ مفتاحها (textKey)، وإلا نصه الأصلي.
-        const { textKey, ...details } = (error.details ?? {}) as {
+        const { textKey, textVars, ...details } = (error.details ?? {}) as {
           textKey?: string;
+          textVars?: Record<string, string | number>;
         };
         let message = error.message;
+        const messages = await import("./messages");
         if (textKey) {
           const { isSiteTextKey } = await import("../lib/site-texts");
           if (isSiteTextKey(textKey))
             message =
-              (await (
-                await import("./messages")
-              )
-                .msg(textKey)
-                .catch(() => "")) || message;
-        }
+              (await messages.msg(textKey, textVars).catch(() => "")) ||
+              message;
+        } else message = await messages.errorText(message).catch(() => message);
         return Response.json(
           { error: message, ...details },
           { status: error.status, headers: { "Cache-Control": "no-store" } },
@@ -50,7 +49,11 @@ export function api(
       if (error instanceof ZodError)
         return Response.json(
           {
-            error: error.issues[0]?.message ?? "بيانات غير صحيحة",
+            error: await (
+              await import("./messages")
+            )
+              .errorText(error.issues[0]?.message ?? "بيانات غير صحيحة")
+              .catch(() => error.issues[0]?.message ?? "بيانات غير صحيحة"),
             // اسم الخانة المانعة، فتعلّمها الواجهة بإطار أحمر وتنتقل إليها.
             ...(typeof error.issues[0]?.path?.[0] === "string"
               ? { field: error.issues[0].path[0] }
