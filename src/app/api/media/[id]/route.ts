@@ -12,13 +12,11 @@ export const runtime = "nodejs";
 export const GET = api(async (request, context) => {
   const { id } = await context.params;
   const uuid = z.uuid().parse(id);
-  let image;
-  try {
-    image = await productImage(uuid, null);
-  } catch (e) {
+  // العامة بلا قراءة الجلسة؛ غير الموجودة للعامة تُجرَّب لصاحبها والإدارة.
+  const image = await productImage(uuid, null).catch(async (e) => {
     if (!(e instanceof HttpError) || e.status !== 404) throw e;
-    image = await productImage(uuid, await sessionUser(request));
-  }
+    return productImage(uuid, await sessionUser(request));
+  });
   const width = Number(new URL(request.url).searchParams.get("w"));
   const sized =
     image.shared && (THUMB_WIDTHS as readonly number[]).includes(width);
