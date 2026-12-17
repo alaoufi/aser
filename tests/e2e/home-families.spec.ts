@@ -42,6 +42,23 @@ for (const viewport of [
         await expect(toggle).toHaveCount(0);
         return;
       }
+      // شارة المنطقة بلا كلمة «منطقة»، والاسم من كلمتين بخط أصغر (طلب المالك 2026-12-18).
+      const regions = await cards.locator(".loc-region").evaluateAll((els) =>
+        els.map((e) => ({
+          text: (e.textContent ?? "").trim(),
+          long: e.classList.contains("is-long"),
+          cut: e.scrollWidth > e.clientWidth + 1,
+        })),
+      );
+      const known = new Set(
+        families.map((f) => f.region.replace(/^(?:ال)?منطقة\s+/, "")),
+      );
+      for (const r of regions) {
+        expect(r.text).not.toMatch(/منطقة/);
+        expect(known.has(r.text)).toBe(true);
+        expect(r.long).toBe(/\s/.test(r.text));
+        expect(r.cut).toBe(false);
+      }
       await toggle.click();
       const links = page.locator("#home-family-menu button");
       expect(await cards.count()).toBeLessThanOrEqual(12);
