@@ -5462,3 +5462,59 @@ section.home-producers {
   text-decoration: none;
   white-space: nowrap;
 }
+
+/* متابعة الأسرة والإعجاب بها وإحصائيتها (9.19.0.8). */
+.family-social {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0;
+}
+.family-social-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.family-social-actions .button {
+  min-height: 42px;
+  padding-inline: 18px;
+}
+.family-like.is-on {
+  color: #b3261e;
+  border-color: #b3261e;
+}
+.family-social-note {
+  margin: 0;
+  font-size: 14px;
+}
+.family-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.family-stats > div {
+  padding: 8px 6px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.78);
+  border: 1px solid var(--line);
+  text-align: center;
+  text-shadow: none;
+}
+.family-stats dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.family-stats dd {
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.family-stats .family-joined dd {
+  font-size: 13px;
+}
+@media (max-width: 600px) {
+  .family-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
