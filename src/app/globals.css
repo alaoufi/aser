@@ -5589,3 +5589,17 @@ section.home-producers {
   padding-inline: 6px;
   letter-spacing: -0.2px;
 }
+
+/* بطاقة المنتج (مراجعة 2026-12-18): الاسم الطويل في سطرين والسعر يلتف بدل القص. */
+.product-card .card-body h3 {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.product-card .card-body p {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
