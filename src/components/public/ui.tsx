@@ -138,6 +138,10 @@ export function ProductCard({
     </Link>
   );
 }
+/** اسم المنطقة على البطاقة بلا كلمة «منطقة»: «منطقة الرياض» ← «الرياض». */
+function shortRegion(name: string | null | undefined) {
+  return (name ?? "").replace(/^\s*(?:ال)?منطقة\s+/, "").trim();
+}
 export function ProducerCard({ producer: p }: { producer: Producer }) {
   const id = identityProps(p.id ?? p.slug, p.brand);
   return (
@@ -161,7 +165,12 @@ export function ProducerCard({ producer: p }: { producer: Producer }) {
       <div className="producer-card-content">
         {/* المنطقة والمدينة شارتان بلونين (طلب المالك 2026-12-17)؛ النص «المنطقة · المدينة» كما هو. */}
         <small className="producer-location">
-          <span className="loc-region">{p.regionName}</span>
+          {/* بلا كلمة «منطقة»، والاسم من كلمتين أصغر وأغمق (طلب المالك 2026-12-18). */}
+          <span
+            className={`loc-region${/\s/.test(shortRegion(p.regionName)) ? " is-long" : ""}`}
+          >
+            {shortRegion(p.regionName)}
+          </span>
           <span className="loc-sep"> · </span>
           <span className="loc-city">{p.cityName}</span>
         </small>
