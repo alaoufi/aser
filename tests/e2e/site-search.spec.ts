@@ -96,6 +96,58 @@ test.describe("site search over an isolated family and product", () => {
     await expect(page.getByRole("status")).toContainText("لا توجد نتائج");
   });
 
+  test("results follow every letter, and clearing the word shows all families again", async ({
+    page,
+  }) => {
+    // طلب المالك 2026-12-18: «كل ما كتب حرف تتغير النتيجة، وحذف كلمة البحث يرجع لجميع الأسر».
+    await page.goto("/search");
+    const families = page.getByRole("region", { name: /الأسر المنتجة/ });
+    await expect(
+      page.getByRole("heading", { name: /^كل الأسر المنتجة \(\d+\)$/ }),
+    ).toBeVisible();
+    await expect(
+      families.getByRole("link", { name: new RegExp(family) }),
+    ).toBeVisible();
+    const box = page.getByRole("searchbox");
+    await box.pressSequentially(`مرقوق البحث ${tag}`, { delay: 40 });
+    // بلا ضغط «ابحث»: الرابط والنتائج تتحدث وحدها.
+    await expect(page).toHaveURL(/\/search\?q=/);
+    await expect(
+      page.getByRole("link", { name: new RegExp(dish) }).first(),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /^المنتجات \(1\)$/ }),
+    ).toBeVisible();
+    // حرف خاطئ يغيّر النتيجة فورًا، وحذفه يعيدها.
+    await box.press("End");
+    await box.pressSequentially("ظظ", { delay: 40 });
+    await expect(page.getByRole("status")).toContainText("لا توجد نتائج");
+    await box.press("Backspace");
+    await box.press("Backspace");
+    await expect(
+      page.getByRole("link", { name: new RegExp(dish) }).first(),
+    ).toBeVisible();
+    // مسح الكلمة كلها: كل الأسر من جديد.
+    await box.fill("");
+    await expect(page).toHaveURL(/\/search$/);
+    await expect(
+      page.getByRole("heading", { name: /^كل الأسر المنتجة \(\d+\)$/ }),
+    ).toBeVisible();
+    // المتشابهات: «مرقوق» بهمزة أو بلا، وتاء مربوطة أو هاء (طلب المالك 2026-12-18).
+    await box.fill(`مرقوقه البحث ${tag}`);
+    await expect(
+      page.getByRole("link", { name: new RegExp(dish) }).first(),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: `test-results/search-live-${test.info().project.name}.png`,
+    });
+  });
+
   test("a city name finds the city as a link to browse it", async ({
     page,
   }) => {

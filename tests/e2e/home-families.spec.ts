@@ -59,6 +59,22 @@ for (const viewport of [
         expect(r.long).toBe(/\s/.test(r.text));
         expect(r.cut).toBe(false);
       }
+      // القائمة المنسدلة مخفية افتراضيًا (طلب المالك 2026-12-18)، وتظهر بمفتاحها في الإدارة.
+      const menuOn =
+        (
+          await pool.query(
+            "SELECT value FROM jdatna.site_settings WHERE key='setting.home.familyMenu'",
+          )
+        ).rows[0]?.value === "on";
+      if (!menuOn) {
+        await expect(toggle).toHaveCount(0);
+        // لا مربع فارغ مكان رابط «كل الأسر المنتجة» إن أُخفي نصه.
+        for (const t of await page
+          .locator(".family-all-link")
+          .allTextContents())
+          expect(t.trim()).not.toBe("");
+        return;
+      }
       await toggle.click();
       const links = page.locator("#home-family-menu button");
       expect(await cards.count()).toBeLessThanOrEqual(12);

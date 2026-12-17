@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { T, useTx } from "@/components/site-texts";
 import { setVisitRegion } from "@/lib/region-cookie";
 
@@ -18,6 +18,7 @@ export function SiteSearch({
   value = {},
   tableRegion,
   active,
+  instant,
 }: {
   regions: Option[];
   cities: (Option & { regionId: string })[];
@@ -30,6 +31,10 @@ export function SiteSearch({
   value?: { q?: string; region?: string; city?: string; category?: string };
   /** في الرئيسية: المنطقة تحدّث المائدة تحتها (?region=). */
   tableRegion?: boolean;
+  /**
+   * في صفحة البحث: النتائج تتحدث مع كل حرف، ومسح الكلمة يعيد كل الأسر (طلب المالك 2026-12-18).
+   */
+  instant?: boolean;
 }) {
   const { txb } = useTx();
   const router = useRouter();
@@ -39,12 +44,30 @@ export function SiteSearch({
   const [pending, startTransition] = useTransition();
   // تبهيت النتائج القديمة حتى تصل الجديدة (ملاحظة المالك 2026-12-13: «الفلتر يتأخر في العرض»).
   useEffect(() => {
-    if (!tableRegion) return;
+    if (!tableRegion && !instant) return;
     document.documentElement.toggleAttribute("data-filtering", pending);
     return () => document.documentElement.removeAttribute("data-filtering");
-  }, [pending, tableRegion]);
+  }, [pending, tableRegion, instant]);
+  const text = useRef<HTMLInputElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  // صفحة البحث: يُطلب الجديد بعد توقف الكتابة ربع ثانية، ويحل محل الرابط فلا يمتلئ سجل الرجوع.
+  function search(next: { region: string; city: string; category: string }) {
+    clearTimeout(timer.current);
+    const q = new URLSearchParams();
+    const word = text.current?.value.trim() ?? "";
+    if (word) q.set("q", word);
+    if (next.region) q.set("region", next.region);
+    if (next.city) q.set("city", next.city);
+    if (next.category) q.set("category", next.category);
+    const query = q.toString();
+    startTransition(() =>
+      router.replace(query ? `/search?${query}` : "/search", { scroll: false }),
+    );
+  }
   // في الرئيسية: المنطقة والمدينة والقسم تحصر الأسر والمائدة مباشرة، بطلب واحد للصفحة.
   function apply(next: { region: string; city: string; category: string }) {
+    if (instant) return search(next);
     if (!tableRegion) return;
     const q = new URLSearchParams();
     if (next.region) q.set("region", next.region);
@@ -79,6 +102,7 @@ export function SiteSearch({
   function pickRegion(next: string) {
     setRegion(next);
     setCity("");
+    if (instant) return search({ region: next, city: "", category });
     if (!tableRegion) return;
     setVisitRegion(next);
     apply({ region: next, city: "", category });
@@ -90,6 +114,11 @@ export function SiteSearch({
       autoComplete="off"
       role="search"
       aria-label={txb("search.label")}
+      onSubmit={(e) => {
+        if (!instant) return;
+        e.preventDefault();
+        search({ region, city, category });
+      }}
     >
       <div className="site-search-row">
         <label className="site-search-text">
@@ -103,6 +132,15 @@ export function SiteSearch({
             maxLength={120}
             defaultValue={value.q ?? ""}
             placeholder={txb("search.placeholder")}
+            ref={text}
+            onChange={() => {
+              if (!instant) return;
+              clearTimeout(timer.current);
+              timer.current = setTimeout(
+                () => search({ region, city, category }),
+                250,
+              );
+            }}
           />
         </label>
         <button

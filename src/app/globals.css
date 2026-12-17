@@ -5603,3 +5603,203 @@ section.home-producers {
   overflow: visible;
   overflow-wrap: anywhere;
 }
+
+/* إعلان «مكتبة أكلات جدتنا» المتحرك تحت بطاقات الأسر (9.19.1.7). */
+.recipes-ad {
+  position: relative;
+  margin-top: 18px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: linear-gradient(120deg, #5b2a12, #8a3d12 45%, #b8641f);
+  color: #fff8ec;
+  box-shadow: 0 8px 22px rgb(91 42 18 / 25%);
+  animation: recipes-ad-in 0.6s ease-out both;
+}
+.recipes-ad::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgb(255 255 255 / 18%) 50%,
+    transparent 65%
+  );
+  transform: translateX(100%);
+  animation: recipes-ad-shine 4.5s ease-in-out infinite;
+  pointer-events: none;
+}
+.recipes-ad-main {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.recipes-ad-pot {
+  position: relative;
+  flex: none;
+  font-size: 40px;
+  line-height: 1;
+  animation: recipes-ad-bob 2.4s ease-in-out infinite;
+}
+.recipes-ad-steam {
+  position: absolute;
+  top: -6px;
+  width: 6px;
+  height: 14px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 55%);
+  filter: blur(1px);
+  opacity: 0;
+  animation: recipes-ad-steam 2.4s ease-out infinite;
+}
+.recipes-ad-steam:nth-child(1) {
+  right: 10px;
+}
+.recipes-ad-steam:nth-child(2) {
+  right: 19px;
+  animation-delay: 0.8s;
+}
+.recipes-ad-steam:nth-child(3) {
+  right: 28px;
+  animation-delay: 1.6s;
+}
+.recipes-ad-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.recipes-ad-copy small {
+  font-size: 12px;
+  color: #ffd9a8;
+  font-weight: 700;
+}
+.recipes-ad-copy strong {
+  font-size: 19px;
+  line-height: 1.35;
+}
+.recipes-ad-copy span {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #fde9d0;
+}
+.recipes-ad-cta {
+  flex: none;
+  align-self: center;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #fff8ec;
+  color: #7a3410;
+  font-weight: 800;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.recipes-ad-strip {
+  position: relative;
+  overflow: hidden;
+  border-top: 1px dashed rgb(255 248 236 / 35%);
+  padding: 7px 0;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 8%,
+    #000 92%,
+    transparent
+  );
+}
+.recipes-ad-track {
+  display: flex;
+  gap: 26px;
+  width: max-content;
+  animation: recipes-ad-scroll 28s linear infinite;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffe7c4;
+}
+.recipes-ad-strip:hover .recipes-ad-track,
+.recipes-ad-strip:active .recipes-ad-track {
+  animation-play-state: paused;
+}
+.recipes-ad-add {
+  position: relative;
+  display: block;
+  padding: 9px 16px 12px;
+  color: #fff8ec;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 520px) {
+  .recipes-ad-main {
+    flex-wrap: wrap;
+  }
+  .recipes-ad-cta {
+    width: 100%;
+    text-align: center;
+    padding: 10px 14px;
+  }
+}
+@keyframes recipes-ad-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes recipes-ad-shine {
+  0%,
+  55% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+@keyframes recipes-ad-bob {
+  50% {
+    transform: translateY(-4px) rotate(-4deg);
+  }
+}
+@keyframes recipes-ad-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scaleY(0.6);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px) scaleY(1.2);
+  }
+}
+/* الاتجاه من اليسار لليمين في واجهة عربية: يدخل الاسم الجديد من اليسار. */
+@keyframes recipes-ad-scroll {
+  to {
+    transform: translateX(50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recipes-ad,
+  .recipes-ad::before,
+  .recipes-ad-pot,
+  .recipes-ad-steam,
+  .recipes-ad-track {
+    animation: none;
+  }
+  .recipes-ad-track {
+    flex-wrap: wrap;
+    width: auto;
+    padding-inline: 16px;
+  }
+}
+
+/* صفحة البحث: النتائج القديمة تبهت لحظة حتى تصل الجديدة مع كل حرف (9.19.1.7). */
+html[data-filtering] .search-results {
+  opacity: 0.5;
+  transition: opacity 0.12s;
+}
