@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Product } from "@/lib/types";
-import { PriceText, safeMediaUrl } from "./ui";
+import { PriceText, safeMediaUrl, thumb } from "./ui";
 import { T } from "@/components/site-texts";
 import { RegionPicker } from "./region-picker";
 import type { SiteTexts } from "@/lib/site-texts";
@@ -423,7 +423,12 @@ export function TodayTable({
                     <Link href={`/products/${p.id}`} className="table-dish">
                       <span className="plate">
                         {p.imageUrl && safeMediaUrl(p.imageUrl) ? (
-                          <img src={p.imageUrl} alt="" loading="lazy" />
+                          <img
+                            src={thumb(p.imageUrl, 240)}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                          />
                         ) : (
                           <span aria-hidden="true">♨</span>
                         )}

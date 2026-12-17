@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { createContext, useContext, useEffect, useState } from "react";
 import { useTx } from "@/components/site-texts";
+import { thumb } from "./ui";
 
 import type { Plate } from "@/lib/site-plates";
 import type { GateStyle } from "@/lib/gate-styles";
@@ -36,7 +37,7 @@ const real = (plate: Plate) => !plate.id.startsWith("site-");
 function PlateImage({ plate, sizes }: { plate: Plate; sizes: string }) {
   // صور المنتجات من رفع الأسر تُعرض كما هي؛ صور الموقع عبر Image.
   return real(plate) ? (
-    <img src={plate.image} alt="" loading="lazy" />
+    <img src={thumb(plate.image, 240)} alt="" loading="lazy" decoding="async" />
   ) : (
     <Image src={plate.image} alt="" fill sizes={sizes} />
   );
@@ -170,7 +171,7 @@ export function FoodPhotos({ gate = "arrows" }: { gate?: GateStyle } = {}) {
       <span className="food-ring-path" aria-hidden="true" />
       <div className="food-showcase-main">
         {real(main) ? (
-          <img key={main.id} src={main.image} alt={main.name} />
+          <img key={main.id} src={thumb(main.image, 480)} alt={main.name} />
         ) : (
           <Image
             key={main.id}

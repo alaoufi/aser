@@ -186,5 +186,10 @@ export async function libraryMedia(id: string, user: SessionUser | null) {
     canAny(user, "approvals", "producers")
   ))
     throw new HttpError(404, "الصورة غير موجودة");
-  return { objectKey: row.object_key as string, mime: row.mime as string };
+  return {
+    objectKey: row.object_key as string,
+    mime: row.mime as string,
+    shared: Boolean(row.public),
+    userId: row.user_id as string,
+  };
 }

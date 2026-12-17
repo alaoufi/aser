@@ -1,16 +1,34 @@
 import { z } from "zod";
 import { api } from "@/server/http";
+import { HttpError } from "@/server/security";
 import { sessionUser } from "@/server/auth";
-import { productImage } from "@/server/media";
+import { productImage, thumbnail, THUMB_WIDTHS } from "@/server/media";
 export const runtime = "nodejs";
+/**
+ * صورة منتج. العامة (منتج ظاهر من أسرة معتمدة) تُرد بلا قراءة الجلسة وبتخزين مؤقت أسبوعًا،
+ * ومعرّفها يتغير مع كل رفع فلا تبقى نسخة قديمة. `?w=240|480|960` يرد مصغّرًا.
+ * غير العامة (لصاحبها والإدارة) تبقى `no-store` وبحجمها الأصلي.
+ */
 export const GET = api(async (request, context) => {
   const { id } = await context.params;
-  const user = await sessionUser(request);
-  const image = await productImage(z.uuid().parse(id), user);
-  return new Response(new Uint8Array(image.data), {
+  const uuid = z.uuid().parse(id);
+  let image;
+  try {
+    image = await productImage(uuid, null);
+  } catch (e) {
+    if (!(e instanceof HttpError) || e.status !== 404) throw e;
+    image = await productImage(uuid, await sessionUser(request));
+  }
+  const width = Number(new URL(request.url).searchParams.get("w"));
+  const sized =
+    image.shared && (THUMB_WIDTHS as readonly number[]).includes(width);
+  const data = sized ? await thumbnail(uuid, width, image.data) : image.data;
+  return new Response(new Uint8Array(data), {
     headers: {
-      "Content-Type": image.mime,
-      "Cache-Control": "private, no-store",
+      "Content-Type": sized ? "image/webp" : image.mime,
+      "Cache-Control": image.shared
+        ? "public, max-age=604800, immutable"
+        : "private, no-store",
       "X-Content-Type-Options": "nosniff",
       "Content-Security-Policy": "default-src 'none'; sandbox",
     },

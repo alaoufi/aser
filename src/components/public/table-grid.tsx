@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Product } from "@/lib/types";
-import { PriceText, safeMediaUrl } from "./ui";
+import { PriceText, safeMediaUrl, thumb } from "./ui";
 
 type Texts = {
   title: string;
@@ -147,7 +147,8 @@ export function TableGrid({
                     >
                       {p.imageUrl && safeMediaUrl(p.imageUrl) ? (
                         <img
-                          src={p.imageUrl}
+                          src={thumb(p.imageUrl, 240)}
+                          decoding="async"
                           alt=""
                           loading="lazy"
                           draggable={false}
