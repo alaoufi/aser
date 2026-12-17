@@ -1,10 +1,10 @@
-import { cleanupAuthRows } from "../src/server/auth-maintenance";
+import { cleanupAllAuthRows } from "../src/server/auth-maintenance";
 import { db } from "../src/server/db";
 async function main() {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
   const arg = process.argv[2];
   const batch = arg === undefined ? 1000 : Number(arg);
-  const removed = await cleanupAuthRows(batch);
+  const removed = await cleanupAllAuthRows(batch);
   // تنبيه الإدارة بالأسر التي تأخرت في المستندات (لا يُفشل الصيانة إن تعذر).
   let lateDocuments = 0;
   try {
