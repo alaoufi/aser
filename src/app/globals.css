@@ -5532,3 +5532,43 @@ section.home-producers {
   font-size: 13px;
   color: var(--ink);
 }
+
+/* الإعجاب بالمنتج بجانب المشاهدات (9.19.1.0). */
+.product-social {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+.product-social .view-count {
+  margin: 0;
+}
+.product-like {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.product-like-button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.product-like-button.is-on {
+  color: #b3261e;
+  border-color: #b3261e;
+  background: #fdf1f0;
+}
+.product-like-count {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--rust, #9c2f1e);
+}

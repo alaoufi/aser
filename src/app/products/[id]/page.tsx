@@ -8,6 +8,7 @@ import { AdSlot } from "@/components/public/ad-slot";
 import { ReportButton } from "@/components/public/report-button";
 import { OrderRequestForm } from "@/components/forms/order-request/order-request-form";
 import { ChatButton } from "@/components/forms/chat";
+import { ProductLike } from "@/components/public/family-social";
 import { priceQuestion } from "@/components/forms/order-request/order-logic";
 import { LocationCheck } from "@/components/maps/location-check";
 import { getSiteTexts } from "@/server/settings";
@@ -264,7 +265,11 @@ export default async function ProductDetail({
             {productStatusLabels(texts)[p.status]}
           </span>
           <h1>{p.name}</h1>
-          <ViewCount kind="product" id={p.id} />
+          {/* المشاهدات والإعجاب بالمنتج في سطر واحد (طلب المالك 2026-12-17). */}
+          <div className="product-social">
+            <ViewCount kind="product" id={p.id} />
+            <ProductLike productId={p.id} />
+          </div>
           {p.notCookingToday && (
             <p role="status" className="muted">
               <T k="p.product.t3" />
