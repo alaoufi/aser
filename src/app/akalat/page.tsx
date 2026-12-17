@@ -1,4 +1,5 @@
 import { T } from "@/components/site-texts";
+import { pageTitle } from "@/app/page-title";
 import { textOf } from "@/app/text-of";
 import { getSiteTexts } from "@/server/settings";
 import type { Metadata } from "next";
@@ -13,12 +14,14 @@ export const dynamic = "force-dynamic";
 const title = "الأكلات الشعبية السعودية — جريش ومرقوق وقرصان وكبسة";
 const description =
   "دليل الأكلات الشعبية السعودية: جريش، قرصان، مرقوق، مطازيز، كبسة، معصوب، حنيني، كليجا، معمول وسمبوسة. تعرّف على كل أكلة واطلبها طبخ بيت من الأسر المنتجة.";
-export const metadata: Metadata = {
-  title,
-  description,
-  alternates: { canonical: "/akalat" },
-  openGraph: openGraph({ title, description, url: "/akalat" }),
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: await pageTitle("x.misc.title.akalat"),
+    description,
+    alternates: { canonical: "/akalat" },
+    openGraph: openGraph({ title, description, url: "/akalat" }),
+  };
+}
 
 /** الصفحة الجامعة للأكلات الشعبية: كل أكلة بصفحتها، ثم أقسام المنتجات المعروضة. */
 export default async function Dishes() {

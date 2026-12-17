@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { pageTitle } from "@/app/page-title";
 import { notFound } from "next/navigation";
 import {
   CertificateArt,
@@ -19,7 +20,9 @@ export async function generateMetadata({
 }) {
   const c = await getCertificate((await params).id);
   return {
-    title: c ? `شهادة أسرة مميزة: ${c.familyName}` : "الشهادة غير موجودة",
+    title: c
+      ? await pageTitle("x.misc.title.certificate", { name: c.familyName })
+      : await pageTitle("x.misc.title.certificateMissing"),
     robots: { index: false },
   };
 }
@@ -49,6 +52,11 @@ export default async function CertificatePage({
         body={text("certificate.body")}
         badge={text("certificate.badge")}
         site={t["certificate.site"] ?? siteTextDefaults["certificate.site"]}
+        labels={{
+          logoAlt: txb("x.misc.certificate.logoAlt"),
+          starsAria: txb("x.misc.certificate.starsAria"),
+          signatureAlt: txb("x.misc.certificate.signatureAlt"),
+        }}
       />
       <div className={s.actions}>
         <PrintButton

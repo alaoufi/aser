@@ -47,3 +47,19 @@ export async function siteText(key: SiteTextKey) {
 export function resetMessageTexts() {
   cached = null;
 }
+
+/**
+ * رسائل الأخطاء الظاهرة للمستخدم من «نصوص الموقع» (طلب المالك 2026-12-17): نص الخطأ كما في الكود
+ * يُطابق أصل مفتاح «x.err.*» نفسه، فيُعرض ما عدّلته الإدارة. ما لا مفتاح له يبقى كما هو.
+ */
+let errorKeys: Map<string, SiteTextKey> | null = null;
+export async function errorText(message: string) {
+  if (!errorKeys) {
+    errorKeys = new Map();
+    for (const [key, value] of Object.entries(siteTextDefaults))
+      if (key.startsWith("x.err.") && !errorKeys.has(value))
+        errorKeys.set(value, key as SiteTextKey);
+  }
+  const key = errorKeys.get(message);
+  return key ? msg(key) : message;
+}

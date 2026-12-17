@@ -1,4 +1,5 @@
 import { siteDateTime } from "@/lib/site-dates";
+import { pageTitle } from "@/app/page-title";
 import { cache } from "react";
 import { T } from "@/components/site-texts";
 import { textOf } from "@/app/text-of";
@@ -16,7 +17,7 @@ import Link from "next/link";
 import { FamilyTableLink } from "@/components/public/family-table-link";
 import { getProducer, getProducerProducts, getProduct } from "@/server/catalog";
 import { coverageNames, deliveryCoverage } from "@/server/delivery-coverage";
-import { phoneNumber, priceLabel, safeMediaUrl } from "@/components/public/ui";
+import { phoneNumber, PriceText, safeMediaUrl } from "@/components/public/ui";
 import { JsonLd } from "@/components/public/json-ld";
 import { ShareButton } from "@/components/public/share-button";
 import { ViewCount } from "@/components/public/visit-stats";
@@ -31,7 +32,11 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }) {
   const p = await getProductOnce((await params).id);
-  if (!p) return { title: "المنتج غير موجود", robots: { index: false } };
+  if (!p)
+    return {
+      title: await pageTitle("x.misc.title.productMissing"),
+      robots: { index: false },
+    };
   // العنوان والوصف بما يبحث به الناس: اسم الطبق + «أكل بيت» + الأسرة والمدينة.
   const title = `${p.name} من ${p.producerName} في ${p.cityName}`;
   const description = excerpt(
@@ -41,7 +46,11 @@ export async function generateMetadata({
   );
   const image = p.imageUrl && safeMediaUrl(p.imageUrl);
   return {
-    title,
+    title: await pageTitle("x.misc.title.product", {
+      name: p.name,
+      family: p.producerName,
+      city: p.cityName,
+    }),
     description,
     alternates: { canonical: `/products/${p.id}` },
     openGraph: openGraph({
@@ -263,7 +272,7 @@ export default async function ProductDetail({
           )}
           {p.price !== null ? (
             <p className="product-price">
-              {priceLabel(p.price)}
+              <PriceText price={p.price} />
               <small> / {p.unit}</small>
             </p>
           ) : (

@@ -1,4 +1,5 @@
 import { T } from "@/components/site-texts";
+import { pageTitle } from "@/app/page-title";
 import { textOf } from "@/app/text-of";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -16,13 +17,13 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const dish = findDish((await params).slug);
-  if (!dish) return { title: "الأكلات الشعبية" };
+  if (!dish) return { title: await pageTitle("x.misc.title.dishMissing") };
   const title = `${dish.name} — أكلة شعبية من بيوت الأسر المنتجة`;
   const description = excerpt(
     `${dish.lead} اطلب ${dish.name} من الأسر المنتجة السعودية في أكلات جدتنا.`,
   );
   return {
-    title,
+    title: await pageTitle("x.misc.title.dish", { name: dish.name }),
     description,
     alternates: { canonical: dishPath(dish) },
     openGraph: openGraph({ title, description, url: dishPath(dish) }),

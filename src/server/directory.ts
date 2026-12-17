@@ -155,7 +155,10 @@ export async function inDirectory(
 export async function addToDirectory(user: SessionUser, input: unknown) {
   const parsed = addSchema.parse(input);
   if ((await count(user)) >= MAX_ENTRIES)
-    throw new HttpError(400, `الدليل يتسع لـ ${MAX_ENTRIES} جهة`);
+    throw new HttpError(400, `الدليل يتسع لـ ${MAX_ENTRIES} جهة`, {
+      textKey: "x.err.dir.full",
+      textVars: { n: MAX_ENTRIES },
+    });
   const id = randomUUID();
   if ("producer" in parsed) {
     const p = (

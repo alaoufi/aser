@@ -31,6 +31,7 @@ import { EmptyState, ProducerCard, ProductCard } from "@/components/public/ui";
 import { understandFood } from "@/lib/food-intent";
 import { UnderstoodRequest } from "@/components/public/understood-request";
 import { getSiteTexts } from "@/server/settings";
+import { pageTitle } from "@/app/page-title";
 import { dialectWords, learnUnknownWords } from "@/server/dialect";
 // عنوان التبويب يتبع القسم أو الأسرة المنتجة المفتوحة.
 export async function generateMetadata({
@@ -46,8 +47,14 @@ export async function generateMetadata({
     region = one("region"),
     q = one("q").slice(0, 60);
   // عنوان ووصف بكلمات البحث الدلالية، ورابط معتمد واحد لكل صفحة بحث (لا تكرار في الفهرس).
-  const page = (title: string, description: string, canonical: string) => ({
-    title,
+  // tab: عنوان التبويب من «نصوص الموقع»؛ عنوان المشاركة (openGraph) يبقى كما هو.
+  const page = (
+    title: string,
+    description: string,
+    canonical: string,
+    tab: string = title,
+  ) => ({
+    title: tab,
     description,
     alternates: { canonical },
     openGraph: openGraph({ title, description, url: canonical }),
@@ -59,6 +66,7 @@ export async function generateMetadata({
         `${found.name} — أكل بيت من الأسر المنتجة`,
         `${found.name} من بيوت الأسر المنتجة السعودية: أكلات شعبية وطبخ بيت بالتوصيل أو الاستلام. اطلب ${found.name} من الأسرة مباشرة في أكلات جدتنا.`,
         `/browse?category=${encodeURIComponent(found.id)}`,
+        await pageTitle("x.misc.title.browseCategory", { name: found.name }),
       );
   }
   if (producer) {
@@ -68,6 +76,7 @@ export async function generateMetadata({
         `منتجات ${found.name}`,
         `أكلات ${found.name}، أسرة منتجة في ${found.cityName}: أكل بيت وأكلات شعبية تطلبها من الأسرة مباشرة.`,
         `/browse?producer=${encodeURIComponent(found.slug)}`,
+        await pageTitle("x.misc.title.browseFamily", { name: found.name }),
       );
   }
   if (region) {
@@ -77,6 +86,9 @@ export async function generateMetadata({
         `أكلات شعبية وأسر منتجة في ${found.regionName}`,
         `أكل بيت وأكلات شعبية من الأسر المنتجة في ${found.regionName}: جريش وقرصان ومرقوق وكبسة وحلويات شعبية بالتوصيل أو الاستلام.`,
         `/browse?region=${encodeURIComponent(region)}`,
+        await pageTitle("x.misc.title.browseRegion", {
+          region: found.regionName,
+        }),
       );
   }
   if (q) {
@@ -86,12 +98,14 @@ export async function generateMetadata({
       `${q} — أكل بيت من الأسر المنتجة`,
       `اطلب ${q} أكل بيت من الأسر المنتجة السعودية في أكلات جدتنا، بالتوصيل أو الاستلام من الأسرة مباشرة.`,
       dish ? dishPath(dish) : `/browse?q=${encodeURIComponent(q)}`,
+      await pageTitle("x.misc.title.browseQuery", { q }),
     );
   }
   return page(
     "طبخات اليوم — أكلات شعبية وطبخ بيت",
     "طبخات اليوم من الأسر المنتجة السعودية: أكلات شعبية وطبخ بيت متاح الآن قريب منك، تطلبه من الأسرة مباشرة.",
     "/browse",
+    await pageTitle("x.misc.title.browse"),
   );
 }
 export const dynamic = "force-dynamic";

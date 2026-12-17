@@ -1,10 +1,14 @@
 import { T } from "@/components/site-texts";
 import { DeleteAccount } from "@/components/forms/delete-account";
+import type { Metadata } from "next";
+import { pageTitle } from "@/app/page-title";
 
-export const metadata = {
-  title: "حذف الحساب",
-  description: "احذف حسابك في أكلات جدتنا وبياناتك الشخصية نهائيًا.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: await pageTitle("x.misc.title.accountDelete"),
+    description: "احذف حسابك في أكلات جدتنا وبياناتك الشخصية نهائيًا.",
+  };
+}
 
 /** صفحة حذف الحساب: من داخل التطبيق ومن الويب (شرط آبل وقوقل بلاي). */
 export default function DeleteAccountPage() {

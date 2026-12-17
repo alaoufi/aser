@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { T } from "@/components/site-texts";
 import { APP_STORE_URL, PLAY_STORE_URL } from "@/server/settings";
+import { pageTitle } from "@/app/page-title";
 
-export const metadata: Metadata = {
-  title: "حدّث تطبيق أكلات جدتنا",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: await pageTitle("x.misc.title.updateApp"),
+    robots: { index: false, follow: false },
+  };
+}
 
 /**
  * إجبار تحديث التطبيق القديم (طلب المالك 2026-11-25: «إذا فيه تحديث يحوّل للتحديث ولا يقبل يواصل»).

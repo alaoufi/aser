@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { T } from "@/components/site-texts";
-export const metadata: Metadata = {
-  title: "شروط الاستخدام",
-  alternates: { canonical: "/terms" },
-};
+import { pageTitle } from "@/app/page-title";
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: await pageTitle("x.misc.title.terms"),
+    alternates: { canonical: "/terms" },
+  };
+}
 export default function Terms() {
   return (
     <article className="wrap prose page-space">

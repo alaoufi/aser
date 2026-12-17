@@ -22,7 +22,10 @@ export { DELETE_CONFIRMATION };
 export async function deleteAccount(user: SessionUser, input: unknown) {
   const { confirm } = z.object({ confirm: z.string() }).strict().parse(input);
   if (!isDeleteConfirmation(confirm))
-    throw new HttpError(400, `اكتب «${DELETE_CONFIRMATION}» لتأكيد الحذف`);
+    throw new HttpError(400, `اكتب «${DELETE_CONFIRMATION}» لتأكيد الحذف`, {
+      textKey: "x.err.account.deleteConfirm",
+      textVars: { phrase: DELETE_CONFIRMATION },
+    });
   const objectKeys = await transaction(async (client) => {
     const me = (
       await client.query(

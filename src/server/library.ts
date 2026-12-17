@@ -151,6 +151,7 @@ export async function deleteLibraryPhoto(user: SessionUser, input: unknown) {
       throw new HttpError(
         409,
         `الصورة مستخدمة في ${used} منتج؛ غيّر صورة المنتج أولًا`,
+        { textKey: "x.err.library.inUse", textVars: { n: Number(used) } },
       );
     await client.query("DELETE FROM jdatna.photo_library WHERE id=$1", [id]);
     return photo.object_key as string;

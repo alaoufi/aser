@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Product } from "@/lib/types";
-import { priceLabel, safeMediaUrl } from "./ui";
+import { PriceText, safeMediaUrl } from "./ui";
 
 type Texts = {
   title: string;
@@ -183,7 +183,7 @@ export function TableGrid({
             <strong>{chosen.name}</strong>
             {chosen.producerName && <span>{chosen.producerName}</span>}
             <span className="table-picked-price">
-              {priceLabel(chosen.price)}
+              <PriceText price={chosen.price} />
             </span>
             {chosen.deliveryScope === "kingdom" && texts.shipping && (
               <em className="dish-shipping">{texts.shipping}</em>

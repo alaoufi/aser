@@ -3,13 +3,16 @@ import Link from "next/link";
 import { getSiteTexts } from "@/server/settings";
 import { publicRecipes } from "@/server/recipes";
 import { RecipesMine } from "@/components/public/recipes";
+import { pageTitle } from "@/app/page-title";
 
-export const metadata: Metadata = {
-  title: "مكتبة الطبخات",
-  description:
-    "طبخات يكتبها أعضاء أكلات جدتنا بمكوناتها ومقاديرها وطريقتها، تراجعها الإدارة قبل نشرها.",
-  alternates: { canonical: "/recipes" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: await pageTitle("x.misc.title.recipes"),
+    description:
+      "طبخات يكتبها أعضاء أكلات جدتنا بمكوناتها ومقاديرها وطريقتها، تراجعها الإدارة قبل نشرها.",
+    alternates: { canonical: "/recipes" },
+  };
+}
 export const dynamic = "force-dynamic";
 
 /** «مكتبة الطبخات» (طلب المالك 2026-12-16): المعتمدة للجميع، مع بحث بالاسم أو المكوّن. */

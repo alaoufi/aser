@@ -1,3 +1,6 @@
+import * as extraErrorsA from "./site-texts-extra/errorsA";
+import * as extraErrorsB from "./site-texts-extra/errorsB";
+import * as extraMisc from "./site-texts-extra/misc";
 import * as extraSubs from "./site-texts-extra/subs";
 import * as extraOrders from "./site-texts-extra/orders";
 import * as extraCourier from "./site-texts-extra/courier";
@@ -1180,6 +1183,29 @@ export const siteTextDefaults = {
   "approvalAlerts.approver": "صلاحية الاعتماد",
   "alert.courier.pending.body": "المندوب «{name}» سجّل وينتظر الاعتماد.",
   "alert.suggestion.title": "اقتراح جديد",
+  "msg.forYou.family": "من أسرة تعاملت معها",
+  "msg.forYou.category": "لأنك تحب {category}",
+  "msg.forYou.popular": "الأكثر طلبًا قريبًا منك",
+  "msg.forYou.new": "جديد قريب منك",
+  "msg.sub.request.title": "طلب اشتراك جديد:",
+  "msg.sub.request.plan": "• النوع: {plan}",
+  "msg.sub.request.days": "({days} يوم)",
+  "msg.sub.request.start": "• يبدأ من: {date}",
+  "msg.sub.request.meals": "• الوجبات: {meals}",
+  "msg.sub.request.delivery": "• التوصيل: {delivery}",
+  "msg.sub.request.deliveryYes": "نعم",
+  "msg.sub.request.pickup": "استلام من الأسرة",
+  "msg.sub.request.location": "• موقع التوصيل: {location}",
+  "msg.sub.request.notes": "• ملاحظات: {notes}",
+  "msg.sub.request.end": "نتفق هنا على التفاصيل والسعر.",
+  "msg.sub.familyAgreed":
+    "وافقت الأسرة على الاتفاق ✓ حُفظ عقد الاشتراك ويمكنكما الاطلاع عليه. اختر أطباقك لكل وجبة من «اشتراكاتي»، ويمكنك تغيير طبق أي يوم قبله بيوم.",
+  "msg.sub.familyDeclined":
+    "نعتذر عن هذا الاشتراك. يسعدنا تواصلك في المحادثة لأي طلب آخر.",
+  "msg.sub.customerAgreed":
+    "تم الاتفاق مع الأسرة ✓ أرجو موافقتكم من «الاشتراكات» في لوحة الأسرة، فيُحفظ عقد الاشتراك.",
+  "msg.chat.voice": "🎤 رسالة صوتية ({time})",
+  "msg.courier.pickupDefault": "الاستلام من «{family}»: يُتفق على الموقع معها",
   "alert.recipe.title": "طبخة جديدة بانتظار المراجعة",
   "msg.recipe.approved": "نُشرت طبختك في مكتبة الطبخات",
   "msg.recipe.rejected": "لم تُنشر طبختك",
@@ -1658,6 +1684,9 @@ export const siteTextDefaults = {
   ...extraAccount.texts,
   ...extraPages.texts,
   ...extraWidgets.texts,
+  ...extraErrorsA.texts,
+  ...extraErrorsB.texts,
+  ...extraMisc.texts,
 } as const;
 export type SiteTextKey = keyof typeof siteTextDefaults;
 export type SiteTexts = Record<SiteTextKey, string>;
@@ -2838,6 +2867,77 @@ export const siteTextLabels: Record<
     "مندوب جديد: النص ({name})",
   ],
   "alert.suggestion.title": ["تنبيهات الإدارة", "اقتراح جديد: العنوان"],
+  "msg.forYou.family": ["مقترحات لك", "سبب الاقتراح: منتج من أسرة طلبت منها"],
+  "msg.forYou.category": [
+    "مقترحات لك",
+    "سبب الاقتراح: من قسم تحبه ({category})",
+  ],
+  "msg.forYou.popular": ["مقترحات لك", "سبب الاقتراح: الأكثر طلبًا قربك"],
+  "msg.forYou.new": ["مقترحات لك", "سبب الاقتراح: منتج جديد قربك"],
+  "msg.sub.request.title": [
+    "الرسائل التلقائية في المحادثة",
+    "طلب اشتراك: أول سطر في رسالة الطلب للأسرة",
+  ],
+  "msg.sub.request.plan": [
+    "الرسائل التلقائية في المحادثة",
+    "طلب اشتراك: سطر نوع الاشتراك ({plan})",
+  ],
+  "msg.sub.request.days": [
+    "الرسائل التلقائية في المحادثة",
+    "طلب اشتراك: عدد الأيام بعد النوع للمدة المحددة ({days})",
+  ],
+  "msg.sub.request.start": [
+    "الرسائل التلقائية في المحادثة",
+    "طلب اشتراك: سطر تاريخ البداية ({date})",
+  ],
+  "msg.sub.request.meals": [
+    "الرسائل التلقائية في المحادثة",
+    "طلب اشتراك: سطر الوجبات ({meals})",
+  ],
+  "msg.sub.request.delivery": [
+    "الرسائل التلقائية في المحادثة",
+    "طلب اشتراك: سطر التوصيل ({delivery} نعم أو استلام)",
+  ],
+  "msg.sub.request.deliveryYes": [
+    "الرسائل التلقائية في المحادثة",
+    "طلب اشتراك: قيمة التوصيل بنعم",
+  ],
+  "msg.sub.request.pickup": [
+    "الرسائل التلقائية في المحادثة",
+    "طلب اشتراك: قيمة الاستلام من الأسرة",
+  ],
+  "msg.sub.request.location": [
+    "الرسائل التلقائية في المحادثة",
+    "طلب اشتراك: سطر موقع التوصيل ({location})",
+  ],
+  "msg.sub.request.notes": [
+    "الرسائل التلقائية في المحادثة",
+    "طلب اشتراك: سطر الملاحظات ({notes})",
+  ],
+  "msg.sub.request.end": [
+    "الرسائل التلقائية في المحادثة",
+    "طلب اشتراك: آخر سطر في رسالة الطلب",
+  ],
+  "msg.sub.familyAgreed": [
+    "الرسائل التلقائية في المحادثة",
+    "رسالة المحادثة حين توافق الأسرة على الاشتراك",
+  ],
+  "msg.sub.familyDeclined": [
+    "الرسائل التلقائية في المحادثة",
+    "رسالة المحادثة حين تعتذر الأسرة عن الاشتراك",
+  ],
+  "msg.sub.customerAgreed": [
+    "الرسائل التلقائية في المحادثة",
+    "رسالة المحادثة حين يضغط العميل «تم الاتفاق مع الأسرة»",
+  ],
+  "msg.chat.voice": [
+    "الرسائل التلقائية في المحادثة",
+    "نص الرسالة الصوتية في المحادثة والإشعار ({time} مدتها)",
+  ],
+  "msg.courier.pickupDefault": [
+    "الرسائل التلقائية في المحادثة",
+    "موقع الاستلام للمندوب إن لم تكتبه الأسرة ({family})",
+  ],
   "alert.recipe.title": [
     "تنبيهات الإدارة",
     "طبخة جديدة بانتظار المراجعة: العنوان",
@@ -3876,6 +3976,9 @@ export const siteTextLabels: Record<
   ...extraLabels(extraAccount),
   ...extraLabels(extraPages),
   ...extraLabels(extraWidgets),
+  ...extraLabels(extraErrorsA),
+  ...extraLabels(extraErrorsB),
+  ...extraLabels(extraMisc),
 };
 
 /** النصوص التي تظهر عنوانًا؛ خيار إخفائها «إخفاء العنوان» وغيرها «إخفاء النص». */
@@ -3932,6 +4035,7 @@ export const siteTextSections: readonly (readonly [
   [
     "الواجهة العامة",
     [
+      "نصوص متفرقة: الأسماء والعناوين",
       "الصفحات العامة",
       "مكوّنات الواجهة العامة",
       "أعلى وأسفل الموقع",
@@ -4003,6 +4107,9 @@ export const siteTextSections: readonly (readonly [
   [
     "الرسائل",
     [
+      "الرسائل التلقائية في المحادثة",
+      "رسائل الأخطاء: الطلبات والمحادثات والمندوبون",
+      "رسائل الأخطاء: الحساب والأسرة والعامة",
       "رسائل الطلبات",
       "رسائل المحادثات",
       "رسائل الطلب في المحادثة",

@@ -10,6 +10,22 @@ import {
 } from "./guide-content";
 import b from "./guide-book.module.css";
 import { safeDecode } from "@/lib/digits";
+import type { SiteTextKey } from "@/lib/site-texts";
+
+/** وسم «لمن هذا الفصل» ووصف لقطات دليل التسجيل من «نصوص الموقع»؛ النص في الفصول هو الأصلي. */
+const AUDIENCE_KEYS: Record<string, SiteTextKey> = {
+  الجميع: "x.misc.guide.audienceAll",
+  العملاء: "x.misc.guide.audienceCustomers",
+  "الأسر المنتجة": "x.misc.guide.audienceFamilies",
+  المندوبون: "x.misc.guide.audienceCouriers",
+};
+const SHOT_ALT_KEYS: Record<string, SiteTextKey> = {
+  "/guide/register-1.webp": "x.misc.guide.shot1Alt",
+  "/guide/register-2.webp": "x.misc.guide.shot2Alt",
+  "/guide/register-3.webp": "x.misc.guide.shot3Alt",
+  "/guide/register-4.webp": "x.misc.guide.shot4Alt",
+  "/guide/register-5.webp": "x.misc.guide.shot5Alt",
+};
 
 type Page =
   | { kind: "cover" }
@@ -319,6 +335,7 @@ function PageFace({
   copy: GuideCopy;
   flat?: boolean;
 }) {
+  const { txb } = useTx();
   if (page.kind === "cover")
     return (
       <div className={b.cover}>
@@ -420,7 +437,11 @@ function PageFace({
         <span className={b.chapterNo}>
           <T k="x.widgets.guideBook.chapterNo" vars={{ n: page.number }} />
         </span>
-        <span className={b.audience}>{c.audience}</span>
+        <span className={b.audience}>
+          {AUDIENCE_KEYS[c.audience]
+            ? txb(AUDIENCE_KEYS[c.audience])
+            : c.audience}
+        </span>
       </header>
       <h2 id={`guide-${c.id}`} className={b.chapterTitle}>
         {c.title}
@@ -430,7 +451,11 @@ function PageFace({
         <img
           className={b.shot}
           src={c.image.src}
-          alt={c.image.alt}
+          alt={
+            SHOT_ALT_KEYS[c.image.src]
+              ? txb(SHOT_ALT_KEYS[c.image.src])
+              : c.image.alt
+          }
           width={c.image.width}
           height={c.image.height}
           loading="lazy"

@@ -4,11 +4,14 @@ import type { Metadata } from "next";
 import { getCities, todayProducts } from "@/server/catalog";
 import { getSiteTexts } from "@/server/settings";
 import { TodayTable, regionsOf } from "@/components/public/today-table";
-export const metadata: Metadata = {
-  title: "مائدة اليوم",
-  description: "كل الأطباق المتوفرة اليوم من الأسر المنتجة في منطقتك.",
-  alternates: { canonical: "/table" },
-};
+import { pageTitle } from "@/app/page-title";
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: await pageTitle("x.misc.title.table"),
+    description: "كل الأطباق المتوفرة اليوم من الأسر المنتجة في منطقتك.",
+    alternates: { canonical: "/table" },
+  };
+}
 export const dynamic = "force-dynamic";
 export default async function TablePage({
   searchParams,
