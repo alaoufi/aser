@@ -32,7 +32,7 @@ test("uploaded media renders in cards while unsafe relative paths remain blocked
   } as Product;
   assert.match(
     renderToStaticMarkup(createElement(ProductCard, { product })),
-    new RegExp('src="' + path + '"'),
+    new RegExp('src="' + path + '\\?w=480"'),
   );
 });
 test("contact price stays an inquiry, distinct from a numeric zero", () => {

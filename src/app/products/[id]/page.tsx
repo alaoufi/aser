@@ -18,7 +18,12 @@ import Link from "next/link";
 import { FamilyTableLink } from "@/components/public/family-table-link";
 import { getProducer, getProducerProducts, getProduct } from "@/server/catalog";
 import { coverageNames, deliveryCoverage } from "@/server/delivery-coverage";
-import { phoneNumber, PriceText, safeMediaUrl } from "@/components/public/ui";
+import {
+  phoneNumber,
+  PriceText,
+  safeMediaUrl,
+  thumb,
+} from "@/components/public/ui";
 import { JsonLd } from "@/components/public/json-ld";
 import { ShareButton } from "@/components/public/share-button";
 import { ViewCount } from "@/components/public/visit-stats";
@@ -243,7 +248,7 @@ export default async function ProductDetail({
             </>
           )}
           {p.imageUrl && safeMediaUrl(p.imageUrl) ? (
-            <img src={p.imageUrl} alt={p.name} />
+            <img src={thumb(p.imageUrl, 960)} alt={p.name} />
           ) : (
             <div className="portrait-placeholder">
               <span aria-hidden="true">♧</span>

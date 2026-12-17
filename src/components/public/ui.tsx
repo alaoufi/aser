@@ -45,6 +45,13 @@ export function safeMediaUrl(url: string) {
     ? url
     : safeUrl(url);
 }
+/**
+ * رابط مصغّر لصورة من الموقع بعرض محدد (240 أو 480 أو 960)؛ الروابط الخارجية تبقى كما هي.
+ * البطاقات تعرض الصورة بعرض 120–300px، فلا داعي لتنزيل الأصل بعرض 2000px.
+ */
+export function thumb(url: string, width: 240 | 480 | 960) {
+  return url.startsWith("/api/media/") ? `${url}?w=${width}` : url;
+}
 export function phoneNumber(phone: string) {
   let n = phone.replace(/[\s()+-]/g, "");
   if (/^05\d{8}$/.test(n)) n = "966" + n.slice(1);
@@ -89,7 +96,12 @@ export function ProductCard({
     >
       <div className="card-image">
         {p.imageUrl && safeMediaUrl(p.imageUrl) ? (
-          <img src={p.imageUrl} alt={p.name} loading="lazy" />
+          <img
+            src={thumb(p.imageUrl, 480)}
+            alt={p.name}
+            loading="lazy"
+            decoding="async"
+          />
         ) : (
           <span aria-hidden="true">♧</span>
         )}

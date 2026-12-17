@@ -141,13 +141,16 @@ export async function productImage(id: string, user: SessionUser | null) {
         object_key: photo.objectKey,
         mime: photo.mime,
         status: "approved",
-        visible: true,
+        visible: photo.shared,
+        user_id: photo.userId,
       };
   }
+  // الصورة «عامة» إن كانت لمنتج ظاهر من أسرة معتمدة: تُخزَّن مؤقتًا في المتصفح ولا تحتاج جلسة.
+  const shared = Boolean(media && media.status === "approved" && media.visible);
   if (
     !media ||
     !(
-      (media.status === "approved" && media.visible) ||
+      shared ||
       user?.id === media.user_id ||
       can(user, "products") ||
       canAny(user, "approvals", "producers")
@@ -169,6 +172,38 @@ export async function productImage(id: string, user: SessionUser | null) {
       bytes,
       Buffer.from(process.env.DOCUMENT_ENCRYPTION_KEY!, "hex"),
     ),
-    mime: media.mime,
+    mime: media.mime as string,
+    shared,
   };
+}
+
+/** مقاسات المصغّرات المسموحة (عرضًا بالبكسل): البطاقات 480، والجداول 240، وصفحة المنتج 960. */
+export const THUMB_WIDTHS = [240, 480, 960] as const;
+const thumbs = new Map<string, Buffer>();
+let thumbBytes = 0;
+const THUMB_CACHE_BYTES = 48 * 1024 * 1024;
+/**
+ * مصغّر WebP لصورة عامة (مراجعة 2026-12-18: صور 2000px كانت تُعرض بعرض 120px).
+ * يُحفظ في ذاكرة محدودة (48MB، الأقدم يخرج أولًا) حتى لا يُعاد التصغير مع كل طلب.
+ */
+export async function thumbnail(id: string, width: number, data: Buffer) {
+  const key = id + ":" + width;
+  const hit = thumbs.get(key);
+  if (hit) {
+    thumbs.delete(key);
+    thumbs.set(key, hit);
+    return hit;
+  }
+  const out = await sharp(data, { limitInputPixels: 20_000_000 })
+    .resize({ width, withoutEnlargement: true })
+    .webp({ quality: 78 })
+    .toBuffer();
+  thumbs.set(key, out);
+  thumbBytes += out.length;
+  for (const [k, v] of thumbs) {
+    if (thumbBytes <= THUMB_CACHE_BYTES) break;
+    thumbs.delete(k);
+    thumbBytes -= v.length;
+  }
+  return out;
 }
