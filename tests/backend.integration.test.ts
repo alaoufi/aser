@@ -859,6 +859,26 @@ test(
                 (bytes) => !bytes.subarray(0, 4).equals(Buffer.from("RIFF")),
               ),
             );
+            // مراجعة 2026-12-18: الصورة العامة تُخزَّن مؤقتًا وتُرد مصغّرة عند الطلب، بلا جلسة.
+            assert.equal(publicImage.shared, true);
+            const { GET: mediaGet } =
+              await import("../src/app/api/media/[id]/route");
+            const fetchImage = (query = "") =>
+              mediaGet(
+                new Request(`http://127.0.0.1/api/media/${id}${query}`),
+                { params: Promise.resolve({ id }) },
+              );
+            const full = await fetchImage();
+            assert.equal(full.status, 200);
+            assert.equal(
+              full.headers.get("cache-control"),
+              "public, max-age=604800, immutable",
+            );
+            const sized = await fetchImage("?w=240");
+            assert.equal(sized.headers.get("content-type"), "image/webp");
+            assert.ok((await sized.arrayBuffer()).byteLength > 0);
+            // مقاس غير مسموح يرد الأصل، لا مصغّرًا بمقاس يختاره الطالب.
+            assert.equal((await fetchImage("?w=7")).status, 200);
             await moderateProduct(users[2], {
               id: product.id,
               visible: false,
@@ -866,7 +886,10 @@ test(
             });
             await assert.rejects(productImage(id, null), /غير موجودة/);
             await assert.rejects(productImage(id, users[1]), /غير موجودة/);
-            assert.ok((await productImage(id, users[0])).data.length > 0);
+            const own = await productImage(id, users[0]);
+            assert.ok(own.data.length > 0);
+            assert.equal(own.shared, false, "hidden image is never cached");
+            assert.equal((await fetchImage()).status, 404);
           } finally {
             S3Client.prototype.send = originalSend;
             for (const key of Object.keys(process.env))
