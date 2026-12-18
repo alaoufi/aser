@@ -100,6 +100,22 @@ test("a manager sends a message to chosen members with an image and a link", asy
   await expect.poll(() => asked.at(-1)).toBe("members|نو");
   await page.getByRole("checkbox", { name: "نورة — عضو" }).check();
   await expect(page.getByText(/^المختارون \(1\)/)).toContainText("نورة");
+  // كل عنوان فوق حقله، ونص الرسالة بعرض النموذج وواسع (ملاحظة المالك 2026-12-18).
+  const form = await page
+    .getByRole("form", { name: "رسالة جديدة" })
+    .boundingBox();
+  for (const name of ["عنوان الرسالة", "نص الرسالة"]) {
+    const field = await page.getByLabel(name).boundingBox();
+    const label = await page
+      .locator("label", { hasText: name })
+      .first()
+      .boundingBox();
+    expect(field!.y).toBeGreaterThan(label!.y + 10);
+    expect(field!.width).toBeGreaterThan(form!.width * 0.85);
+  }
+  expect(
+    (await page.getByLabel("نص الرسالة").boundingBox())!.height,
+  ).toBeGreaterThan(180);
   await page.getByLabel("عنوان الرسالة").fill("عرض الأسبوع");
   await page.getByLabel("نص الرسالة").fill("أسر جديدة انضمت هذا الأسبوع");
   await page.getByLabel(/^صورة/).setInputFiles({

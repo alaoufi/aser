@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, s } from "@/components/forms/shared";
+import css from "./messages-admin.module.css";
 
 /**
  * «مراسلة الأعضاء والأسر» (طلب المالك 2026-12-18): رسالة بعنوان ونص، وصورة ورابط اختياريين، لعضو أو
@@ -155,10 +156,10 @@ export function MessagesAdmin() {
           {done}
         </p>
       )}
-      <form onSubmit={send} className={s.form} aria-label="رسالة جديدة">
-        <fieldset>
+      <form onSubmit={send} className={css.form} aria-label="رسالة جديدة">
+        <fieldset className={css.box}>
           <legend>المستلمون</legend>
-          <label>
+          <label className={css.field}>
             الفئة
             <select
               value={audience}
@@ -169,27 +170,29 @@ export function MessagesAdmin() {
               <option value="families">الأسر المنتجة</option>
             </select>
           </label>
-          <label>
-            <input
-              type="radio"
-              name="target"
-              checked={target === "all"}
-              onChange={() => setTarget("all")}
-            />{" "}
-            الجميع ({found.total})
-          </label>
-          <label>
-            <input
-              type="radio"
-              name="target"
-              checked={target === "selected"}
-              onChange={() => setTarget("selected")}
-            />{" "}
-            أشخاص محددون
-          </label>
+          <div className={css.choices}>
+            <label className={css.choice}>
+              <input
+                type="radio"
+                name="target"
+                checked={target === "all"}
+                onChange={() => setTarget("all")}
+              />
+              الجميع ({found.total})
+            </label>
+            <label className={css.choice}>
+              <input
+                type="radio"
+                name="target"
+                checked={target === "selected"}
+                onChange={() => setTarget("selected")}
+              />
+              أشخاص محددون
+            </label>
+          </div>
           {target === "selected" && (
             <>
-              <label>
+              <label className={css.field}>
                 ابحث بالاسم أو اسم الأسرة أو الجوال
                 <input
                   type="search"
@@ -197,71 +200,74 @@ export function MessagesAdmin() {
                   onChange={(e) => setQ(e.target.value)}
                 />
               </label>
-              <ul
-                aria-label="نتائج البحث"
-                style={{ listStyle: "none", padding: 0 }}
-              >
+              <ul aria-label="نتائج البحث" className={css.people}>
                 {found.items.map((p) => (
                   <li key={p.id}>
-                    <label>
+                    <label className={css.choice}>
                       <input
                         type="checkbox"
                         checked={picked.some((x) => x.id === p.id)}
                         onChange={() => toggle(p)}
-                      />{" "}
+                      />
                       {who(p)} — {p.kind === "family" ? "أسرة" : "عضو"}
                     </label>
                   </li>
                 ))}
               </ul>
-              <p>
+              <p className={css.hint}>
                 المختارون ({picked.length}):{" "}
                 {picked.map((p) => who(p)).join("، ") || "لا أحد"}
               </p>
             </>
           )}
         </fieldset>
-        <label>
-          عنوان الرسالة
-          <input
-            value={title}
-            maxLength={120}
-            required
-            onChange={(e) => setTitle(e.target.value)}
-          />
-        </label>
-        <label>
-          نص الرسالة
-          <textarea
-            value={body}
-            maxLength={2000}
-            rows={6}
-            required
-            onChange={(e) => setBody(e.target.value)}
-          />
-        </label>
-        <label>
-          صورة (اختياري، JPEG أو PNG حتى 5 ميجابايت)
-          <input
-            type="file"
-            accept="image/jpeg,image/png"
-            onChange={(e) => setImage(e.target.files?.[0] ?? null)}
-          />
-        </label>
-        <label>
-          رابط (اختياري)
-          <input
-            type="url"
-            dir="ltr"
-            placeholder="https://"
-            value={link}
-            maxLength={500}
-            onChange={(e) => setLink(e.target.value)}
-          />
-        </label>
+        <fieldset className={css.box}>
+          <legend>الرسالة</legend>
+          <label className={css.field}>
+            عنوان الرسالة
+            <input
+              value={title}
+              maxLength={120}
+              required
+              onChange={(e) => setTitle(e.target.value)}
+            />
+            <span className={css.count}>{title.length} من 120</span>
+          </label>
+          <label className={css.field}>
+            نص الرسالة
+            <textarea
+              value={body}
+              maxLength={2000}
+              rows={9}
+              required
+              onChange={(e) => setBody(e.target.value)}
+            />
+            <span className={css.count}>{body.length} من 2000</span>
+          </label>
+          <label className={css.field}>
+            صورة (اختياري)
+            <span className={css.hint}>JPEG أو PNG حتى 5 ميجابايت</span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png"
+              onChange={(e) => setImage(e.target.files?.[0] ?? null)}
+            />
+          </label>
+          <label className={css.field}>
+            رابط (اختياري)
+            <input
+              type="url"
+              dir="ltr"
+              placeholder="https://"
+              value={link}
+              maxLength={500}
+              onChange={(e) => setLink(e.target.value)}
+            />
+          </label>
+        </fieldset>
         <button
           type="submit"
-          className="button"
+          className={`button ${css.send}`}
           disabled={busy || !count || !title.trim() || !body.trim()}
         >
           {busy ? "جارٍ الإرسال…" : `إرسال إلى ${count}`}
@@ -271,10 +277,7 @@ export function MessagesAdmin() {
       {!sent ? (
         <p role="status">جارٍ التحميل…</p>
       ) : sent.length ? (
-        <ul
-          aria-label="الرسائل المرسلة"
-          style={{ listStyle: "none", padding: 0 }}
-        >
+        <ul aria-label="الرسائل المرسلة" className={css.sent}>
           {sent.map((m) => (
             <li key={m.id} className={s.card}>
               <strong>{m.title}</strong>
