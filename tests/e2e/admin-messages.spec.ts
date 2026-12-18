@@ -148,7 +148,12 @@ test("a manager sends a message to chosen members with an image and a link", asy
     .selectOption({ label: "الأسر المنتجة" });
   await expect(send).toHaveText("إرسال إلى 1");
   await send.click();
-  await expect(page.getByRole("status")).toContainText("أُرسلت الرسالة إلى 1.");
+  await expect(page.getByRole("status")).toContainText(
+    "✓ تم الإرسال بنجاح إلى 1.",
+  );
+  await expect(page.getByRole("status").first()).toBeInViewport();
+  // لا «تم الحفظ» العامة مع الإرسال.
+  await expect(page.getByText("تم الحفظ", { exact: true })).toHaveCount(0);
   expect(posted).toEqual({
     data: {
       title: "عرض الأسبوع",
@@ -299,4 +304,52 @@ test("an unread admin message pops up on any page until it is read, and «later�
   await expect(
     page.getByRole("dialog", { name: "تنبيه من الإدارة" }),
   ).toHaveCount(0);
+});
+
+test("a failed send says why and keeps the message; a brief server outage is retried", async ({
+  page,
+}) => {
+  await as(page, "admin");
+  await page.route("**/api/admin/producers/pending", (r) =>
+    r.fulfill({ json: { count: 0 } }),
+  );
+  await page.route("**/api/admin/messages/recipients**", (r) =>
+    r.fulfill({ json: { items: [], total: 5 } }),
+  );
+  // أول قراءة للقائمة تصادف انقطاعًا لحظيًا (إعادة تشغيل عند النشر)، فتُعاد تلقائيًا بلا رسالة خطأ.
+  let reads = 0;
+  let posts = 0;
+  await page.route("**/api/admin/messages", (r) => {
+    if (r.request().method() === "POST") {
+      posts++;
+      return r.fulfill({ status: 502, body: "Bad Gateway" });
+    }
+    reads++;
+    return reads === 1
+      ? r.fulfill({ status: 503, body: "" })
+      : r.fulfill({ json: [] });
+  });
+  page.on("dialog", (d) => d.accept());
+  await page.goto("/admin/messages");
+  await expect(page.getByText("لم تُرسل رسالة بعد.")).toBeVisible();
+  expect(reads).toBe(2);
+  await expect(page.getByText(/تعذر إتمام الطلب/)).toHaveCount(0);
+  await page.getByLabel("عنوان الرسالة").fill("تنبيه");
+  await page.getByLabel("نص الرسالة").fill("نص مهم لا يضيع");
+  await page.getByRole("button", { name: /^إرسال إلى/ }).click();
+  await expect(page.getByRole("alert").first()).toContainText(
+    "تعذر الإرسال: الخادم لا يرد الآن",
+  );
+  await expect(page.getByRole("alert").first()).toContainText(
+    "رسالتك محفوظة في النموذج كما هي.",
+  );
+  await expect(page.getByRole("alert").first()).not.toContainText(
+    /حاول مرة ثانية.*حاول مرة ثانية/,
+  );
+  // تظهر بجوار زر الإرسال، فتُرى على الجوال دون تمرير.
+  await expect(page.getByRole("alert").first()).toBeInViewport();
+  // الحفظ لا يُعاد تلقائيًا حتى لا تتكرر الرسالة، والنص باقٍ لإعادة المحاولة.
+  expect(posts).toBe(1);
+  await expect(page.getByLabel("عنوان الرسالة")).toHaveValue("تنبيه");
+  await expect(page.getByLabel("نص الرسالة")).toHaveValue("نص مهم لا يضيع");
 });

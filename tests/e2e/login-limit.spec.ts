@@ -91,7 +91,9 @@ test.describe("login attempt limit", () => {
       .getByRole("button", { name: "لاستعادة كلمة المرور اضغط هنا" })
       .click();
     await expect(dialog).toBeHidden();
-    await expect(page.getByLabel("رمز التحقق")).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: "رمز التحقق" }),
+    ).toBeVisible();
     expect(sent).toEqual({ phone: local, purpose: "reset", channel: "sms" });
     await expect(
       page.getByRole("heading", { name: "نسيت كلمة المرور" }),

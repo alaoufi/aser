@@ -3,6 +3,8 @@ import type { texts } from "./misc";
 
 export const labels: Record<keyof typeof texts, string> = {
   "x.misc.toast.deleted": "رسالة أسفل الشاشة بعد حذف ناجح في أي مكان بالموقع",
+  "x.misc.api.busyError":
+    "رسالة الخطأ حين لا يرد الخادم لحظيًا (إعادة تشغيل عند النشر أو انشغال)، بعد إعادة المحاولة تلقائيًا",
   "x.misc.api.fallbackError":
     "رسالة خطأ عامة حين يفشل طلب ولا يذكر الخادم سببًا",
   "x.misc.certificate.issueDate":
