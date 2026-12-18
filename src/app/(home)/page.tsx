@@ -1,5 +1,6 @@
 import { FamilyMenu } from "@/components/public/family-menu";
 import { RecipesAd } from "@/components/public/recipes-ad";
+import { HomeIntro } from "@/components/public/home-intro";
 import { recipesTeaser } from "@/server/recipes";
 import { pageTitle } from "@/app/page-title";
 import { REGION_COOKIE } from "@/lib/region-cookie";
@@ -159,15 +160,38 @@ export default async function Home({
     Math.max(0, cardLimit - localCards.length),
   );
   const filtered = Boolean(region || city || askedCategory);
+  // مدن المقدمة (صدق النطاق): المدينة أو المنطقة المختارة، وإلا أكثر ثلاث مدن فيها أسر معروضة.
+  const introCities = (() => {
+    if (city) return [cities.find((c) => c.id === city)?.name ?? ""];
+    if (region) return [regions.find((r) => r.id === region)?.name ?? ""];
+    const count = new Map<string, number>();
+    for (const p of producers.local)
+      if (p.cityName) count.set(p.cityName, (count.get(p.cityName) ?? 0) + 1);
+    return [...count.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([name]) => name);
+  })().filter(Boolean);
   return (
     <>
       <PlatesProvider plates={plates}>
         {/* ترتيب الرئيسية (طلب المالك 2026-11-28): البوابة، ثم مائدة اليوم، ثم «اعرض لي» و«وش تطلب»
             و«منطقتي»، ثم الأسر المنتجة، ثم الأقسام، ثم المنتجات. */}
-        {/* عنوان الصفحة لقارئات الشاشة ومحركات البحث فقط؛ يبقى ولو أُخفيت البوابة. */}
-        <h1 className="sr-only">
-          <T k="p.home.t1" />
-        </h1>
+        {/* المقدمة (البند 2 من خطة التحسين) فيها عنوان الصفحة؛ وإن أُخفيت بقي العنوان لقارئات الشاشة. */}
+        {settings["home.intro"] ? (
+          <HomeIntro
+            dishes={plates
+              .filter((p) => p.image)
+              .slice(0, 5)
+              .map((p) => ({ ...p, href: p.href ?? "/browse" }))}
+            cities={introCities.slice(0, 3)}
+            more={introCities.length > 3}
+            stepsLabel={textOf(texts)("home.intro.stepsAria")}
+          />
+        ) : (
+          <h1 className="sr-only">
+            <T k="p.home.t1" />
+          </h1>
+        )}
         {(settings["home.gate"] || settings["home.availability"]) && (
           <section className="hero hero-gate wrap">
             {settings["home.gate"] && (

@@ -5803,3 +5803,211 @@ html[data-filtering] .search-results {
   opacity: 0.5;
   transition: opacity 0.12s;
 }
+
+/* مقدمة الرئيسية (البند 2 من خطة التحسين، 2026-12-18): عنوان ومدن وقيمة وزران، وصور أطباق، وثلاث خطوات. */
+.home-intro {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 20px 18px;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 12% 18%, rgb(184 100 31 / 14%), transparent 45%),
+    linear-gradient(160deg, #fffaf1, #f6e7cf);
+  border: 1px solid #ead6b4;
+  box-shadow: 0 6px 18px rgb(91 42 18 / 8%);
+}
+.home-intro h1 {
+  margin: 0;
+  font-size: clamp(1.45rem, 5.6vw, 2.2rem);
+  line-height: 1.35;
+  color: var(--ink);
+}
+.home-intro-where {
+  margin: 4px 0 0;
+  font-weight: 800;
+  color: #8a3d12;
+  font-size: 1.05rem;
+}
+.home-intro-sub {
+  margin: 6px 0 0;
+  color: #5c4a3c;
+  line-height: 1.7;
+}
+.home-intro-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+.home-intro-actions .button {
+  flex: 1;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-weight: 800;
+}
+.home-intro-actions .button.secondary {
+  background: #fff;
+}
+.home-intro-dishes {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+.home-intro-dishes li + li {
+  margin-inline-start: -14px;
+}
+.home-intro-dishes a {
+  display: block;
+  border-radius: 50%;
+  transition: transform 0.2s ease;
+}
+.home-intro-dishes a:hover,
+.home-intro-dishes a:focus-visible {
+  transform: translateY(-4px);
+}
+.home-intro-dishes img {
+  display: block;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #fff;
+  box-shadow: 0 4px 10px rgb(56 41 31 / 22%);
+  background: #f1e3cc;
+}
+.home-intro-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-intro-steps li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 70%);
+  text-align: center;
+}
+.home-intro-steps strong {
+  display: block;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+.home-intro-steps small {
+  display: block;
+  color: #7a6656;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+.home-intro-num {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--olive);
+  color: #fff;
+  font-weight: 800;
+}
+@media (min-width: 900px) {
+  .home-intro {
+    grid-template-columns: 1.3fr 1fr;
+    align-items: center;
+    padding: 28px 32px;
+    gap: 18px 28px;
+  }
+  .home-intro-actions {
+    max-width: 440px;
+  }
+  .home-intro-dishes img {
+    width: 104px;
+    height: 104px;
+  }
+  .home-intro-dishes li + li {
+    margin-inline-start: -22px;
+  }
+  .home-intro-steps {
+    grid-column: 1 / -1;
+  }
+  .home-intro-steps li {
+    flex-direction: row;
+    justify-content: center;
+    text-align: start;
+    gap: 12px;
+    padding: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-intro-dishes a {
+    transition: none;
+  }
+}
+/* الجوال: المقدمة مختصرة حتى تظهر بطاقات الأسر بعدها سريعًا (الأسر هي الأساس، قرار المالك 2026-12-13). */
+@media (max-width: 899px) {
+  .home-intro {
+    gap: 10px;
+    padding: 14px 14px 12px;
+  }
+  .home-intro-dishes {
+    order: -1;
+  }
+  .home-intro-dishes img {
+    width: 54px;
+    height: 54px;
+    border-width: 2px;
+  }
+  .home-intro-dishes li + li {
+    margin-inline-start: -10px;
+  }
+  .home-intro h1 {
+    font-size: 1.3rem;
+    text-align: center;
+  }
+  .home-intro-where,
+  .home-intro-sub {
+    text-align: center;
+  }
+  .home-intro-where {
+    font-size: 0.95rem;
+    margin-top: 2px;
+  }
+  .home-intro-sub {
+    font-size: 0.86rem;
+    line-height: 1.6;
+    margin-top: 4px;
+  }
+  .home-intro-actions {
+    margin-top: 10px;
+  }
+  .home-intro-actions .button {
+    min-height: 42px;
+    font-size: 0.95rem;
+  }
+  .home-intro-steps {
+    gap: 6px;
+  }
+  .home-intro-steps li {
+    gap: 3px;
+    padding: 7px 4px;
+    border-radius: 12px;
+  }
+  .home-intro-num {
+    width: 22px;
+    height: 22px;
+    font-size: 0.8rem;
+  }
+  .home-intro-steps strong {
+    font-size: 0.8rem;
+  }
+  .home-intro-steps small {
+    font-size: 0.68rem;
+  }
+}
