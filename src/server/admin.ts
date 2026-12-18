@@ -88,7 +88,7 @@ export async function adminProducts(user: SessionUser) {
   assertAdmin(user, "products");
   return (
     await db().query(
-      `SELECT x.id,x.product_no::int AS "productNo",x.name,x.status,x.visible,x.hidden_by AS "hiddenBy",x.featured,x.producer_id AS "producerId",p.name AS "producerName",p.slug AS "producerSlug",c.name AS "cityName",p.status AS "producerStatus",ARRAY(SELECT category_id FROM jdatna.product_categories WHERE product_id=x.id) AS "categoryIds" FROM jdatna.products x JOIN jdatna.producer_profiles p ON p.id=x.producer_id JOIN jdatna.cities c ON c.id=p.city_id WHERE x.deleted_at IS NULL ORDER BY x.created_at DESC LIMIT 200`,
+      `SELECT x.id,x.product_no::int AS "productNo",x.name,x.status,x.visible,x.hidden_by AS "hiddenBy",x.featured,x.producer_id AS "producerId",COALESCE(p.trade_name,p.name) AS "producerName",p.slug AS "producerSlug",c.name AS "cityName",p.status AS "producerStatus",ARRAY(SELECT category_id FROM jdatna.product_categories WHERE product_id=x.id) AS "categoryIds" FROM jdatna.products x JOIN jdatna.producer_profiles p ON p.id=x.producer_id JOIN jdatna.cities c ON c.id=p.city_id WHERE x.deleted_at IS NULL ORDER BY x.created_at DESC LIMIT 200`,
     )
   ).rows;
 }
@@ -417,7 +417,7 @@ export async function adminReports(user: SessionUser) {
   assertAdmin(user, "reports");
   return (
     await db().query(
-      `SELECT r.id,r.product_id AS "productId",r.producer_id AS "producerId",x.name AS "productName",p.name AS "producerName",r.reason,r.status,r.resolution_reason AS "reviewReason",r.created_at AS "createdAt",ru.name AS "reporterName",tu.name AS "reportedName",(tu.id=p.user_id) AS "reportedIsFamily" FROM jdatna.reports r LEFT JOIN jdatna.products x ON x.id=r.product_id LEFT JOIN jdatna.producer_profiles p ON p.id=COALESCE(r.producer_id,x.producer_id) LEFT JOIN jdatna.users ru ON ru.id=r.reporter_id LEFT JOIN jdatna.users tu ON tu.id=r.reported_user_id ORDER BY r.created_at DESC LIMIT 200`,
+      `SELECT r.id,r.product_id AS "productId",r.producer_id AS "producerId",x.name AS "productName",COALESCE(p.trade_name,p.name) AS "producerName",r.reason,r.status,r.resolution_reason AS "reviewReason",r.created_at AS "createdAt",ru.name AS "reporterName",tu.name AS "reportedName",(tu.id=p.user_id) AS "reportedIsFamily" FROM jdatna.reports r LEFT JOIN jdatna.products x ON x.id=r.product_id LEFT JOIN jdatna.producer_profiles p ON p.id=COALESCE(r.producer_id,x.producer_id) LEFT JOIN jdatna.users ru ON ru.id=r.reporter_id LEFT JOIN jdatna.users tu ON tu.id=r.reported_user_id ORDER BY r.created_at DESC LIMIT 200`,
     )
   ).rows;
 }

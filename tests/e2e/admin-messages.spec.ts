@@ -37,7 +37,7 @@ test("a manager sends a message to chosen members with an image and a link", asy
     },
     {
       id: "22222222-2222-4222-8222-222222222222",
-      name: "أم سالم",
+      name: "عضو جديد",
       family: "أكلات نجدية",
       kind: "family",
     },
@@ -90,6 +90,16 @@ test("a manager sends a message to chosen members with an image and a link", asy
   await expect(page.getByText("لم تُرسل رسالة بعد.")).toBeVisible();
   // الافتراضي: الأعضاء والأسر، للجميع.
   await expect(page.getByRole("radio", { name: "الجميع (20)" })).toBeChecked();
+  // الأسرة باسمها المعلن وحده، بلا الاسم المؤقت «عضو جديد» (قرار المالك 2026-12-18).
+  await page.getByRole("radio", { name: "أشخاص محددون" }).check();
+  await expect(
+    page.getByRole("checkbox", {
+      name: "أكلات نجدية — أسرة",
+    }),
+  ).toBeVisible();
+  await expect(page.getByText("عضو جديد")).toHaveCount(0);
+  await expect(page.getByText("أم سالم")).toHaveCount(0);
+  await page.getByRole("radio", { name: /^الجميع/ }).check();
   await page.getByLabel("الفئة").selectOption("members");
   await expect(page.getByRole("radio", { name: "الجميع (10)" })).toBeVisible();
   await page.getByRole("radio", { name: "أشخاص محددون" }).check();

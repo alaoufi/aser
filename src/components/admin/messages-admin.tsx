@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { api, s } from "@/components/forms/shared";
 import css from "./messages-admin.module.css";
+import { knownName } from "@/lib/member-name";
 import { Linkify } from "@/components/public/linkify";
 
 /**
@@ -56,8 +57,14 @@ const when = (at: string) =>
     timeStyle: "short",
     timeZone: "Asia/Riyadh",
   }).format(new Date(at));
+/**
+ * الأسرة باسمها المعلن (قرار المالك 2026-12-18: «الدارج في كل مكان هو الاسم المعلن، وفي المستخدمين بالإدارة
+ * يظهر الاثنان»)، والعضو باسمه، و«عضو بلا اسم» لمن سجّل بلا اسم (الاسم المؤقت «عضو جديد» لا يُعرض).
+ */
 const who = (p: Person) =>
-  p.kind === "family" && p.family ? `${p.family} (${p.name})` : p.name;
+  p.kind === "family" && p.family
+    ? p.family
+    : knownName(p.name) || "عضو بلا اسم";
 
 export function MessagesAdmin() {
   const [audience, setAudience] = useState<Audience>("both");

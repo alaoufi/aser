@@ -56,7 +56,7 @@ export async function adminChats(user: SessionUser, query: unknown) {
        LEFT JOIN jdatna.producer_profiles p ON p.id=c.producer_id
        LEFT JOIN jdatna.courier_profiles kp ON kp.user_id=c.courier_id
        LEFT JOIN jdatna.users ku ON ku.id=c.courier_id
-       WHERE $1='' OR u.name ILIKE '%'||$1||'%' OR p.name ILIKE '%'||$1||'%'
+       WHERE $1='' OR u.name ILIKE '%'||$1||'%' OR p.name ILIKE '%'||$1||'%' OR p.trade_name ILIKE '%'||$1||'%'
          OR p.trade_name ILIKE '%'||$1||'%' OR kp.name ILIKE '%'||$1||'%'
        ORDER BY c.last_message_at DESC NULLS LAST LIMIT 200`,
       [q.replace(/[\\%_]/g, (x) => `\\${x}`)],

@@ -1,5 +1,6 @@
 "use client";
 import { PasswordField } from "./password-field";
+import { knownName } from "@/lib/member-name";
 import { adminCache, fetchAdmin } from "./admin-cache";
 import { useEffect, useState } from "react";
 import { adminPermissions, type AdminPermission } from "@/lib/permissions";
@@ -18,6 +19,10 @@ type Member = {
   permissions: string[];
   suspended: boolean;
   familyName: string | null;
+  /** الاسم الداخلي للأسرة: يظهر هنا وحده في الموقع مع المعلن (قرار المالك 2026-12-18). */
+  familyInternalName?: string | null;
+  familySlug?: string | null;
+  familyCity?: string | null;
   /** حالة ملف الأسرة إن وُجد ('closed': تحوّلت إلى عميل). */
   familyStatus?: string | null;
   /** حالة اعتماد المندوب إن كان مندوبًا. */
@@ -27,6 +32,15 @@ type Member = {
   createdAt?: string;
 };
 type Access = { fullAdmin: boolean; permissions: string[] };
+
+/**
+ * اسم الصف (ملاحظة المالك 2026-12-18: «كلها عضو جديد، بدل عضو جديد الاسم المعلن»): الأسرة باسمها المعلن،
+ * والعضو باسمه، و«عضو بلا اسم» لمن سجّل بلا اسم (الاسم المؤقت «عضو جديد» لا يُعرض).
+ */
+function displayName(m: Member) {
+  if (m.familyName && m.familyStatus !== "closed") return m.familyName;
+  return knownName(m.name) || "عضو بلا اسم";
+}
 
 function accessLabel(m: Member) {
   const type = m.role === "producer" ? "أسرة منتجة" : "عضو";
@@ -237,6 +251,24 @@ export function MembersAdmin() {
   );
   const [counts, setCounts] = useState<Partial<Record<MemberTab, number>>>({});
   const [open, setOpen] = useState<{ id: string; mode: "details" | "edit" }>();
+  // التفاصيل تُغلق بلمس أي مكان خارج صفها أو بـ Esc (ملاحظة المالك 2026-12-18). التعديل لا يُغلق هكذا
+  // حتى لا يضيع ما كُتب.
+  useEffect(() => {
+    if (open?.mode !== "details") return;
+    const row = () => document.getElementById(`member-row-${open.id}`);
+    const outside = (e: PointerEvent) => {
+      if (!row()?.contains(e.target as Node)) setOpen(undefined);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(undefined);
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
   const [confirm, setConfirm] = useState("");
   // حذف عضو موقوف: يُكتب «حذف نهائي» للتأكيد (طلب المالك 2026-11-28).
   const [removing, setRemoving] = useState("");
@@ -253,7 +285,7 @@ export function MembersAdmin() {
       setRemoving("");
       setTyped("");
       await load();
-      setSuccess(tx("members.deleted", { name: m.name }));
+      setSuccess(tx("members.deleted", { name: displayName(m) }));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -388,12 +420,15 @@ export function MembersAdmin() {
                       <div className="family-row-line">
                         <span className="family-row-name">
                           <strong>
-                            {m.name}
+                            {displayName(m)}
                             {self ? ` ${tx("members.you")}` : ""}
                           </strong>
                           <small>
                             {tx("members.no")} <bdi dir="ltr">{m.memberNo}</bdi>
-                            {m.familyName ? ` — ${m.familyName}` : ""}
+                            {m.familyInternalName &&
+                            m.familyInternalName !== displayName(m)
+                              ? ` — ${m.familyInternalName}`
+                              : ""}
                           </small>
                         </span>
                         <span className="family-row-tags">
@@ -414,7 +449,9 @@ export function MembersAdmin() {
                         </span>
                         <details className="family-row-menu">
                           <summary
-                            aria-label={tx("members.menu", { name: m.name })}
+                            aria-label={tx("members.menu", {
+                              name: displayName(m),
+                            })}
                           >
                             ⋮
                           </summary>
@@ -495,7 +532,7 @@ export function MembersAdmin() {
                               m.suspended
                                 ? "members.confirm.unsuspend"
                                 : "members.confirm.suspend",
-                              { name: m.name },
+                              { name: displayName(m) },
                             )}
                           </p>
                           <div className="family-row-confirm-actions">
@@ -513,8 +550,8 @@ export function MembersAdmin() {
                                       id: m.id,
                                     },
                                     m.suspended
-                                      ? `تم تفعيل ${m.name}.`
-                                      : `تم إيقاف ${m.name}.`,
+                                      ? `تم تفعيل ${displayName(m)}.`
+                                      : `تم إيقاف ${displayName(m)}.`,
                                   )
                                 )
                                   setConfirm("");
@@ -539,7 +576,9 @@ export function MembersAdmin() {
                           aria-label={tx("members.delete")}
                         >
                           <p>
-                            {tx("members.confirm.delete", { name: m.name })}
+                            {tx("members.confirm.delete", {
+                              name: displayName(m),
+                            })}
                           </p>
                           <label className={s.field}>
                             {tx("members.confirm.deleteType")}
@@ -572,19 +611,54 @@ export function MembersAdmin() {
                         </div>
                       )}
                       {shown === "details" && (
-                        <dl className="member-details">
+                        <dl
+                          className="member-details"
+                          data-member-details={m.id}
+                        >
+                          {m.familyName && (
+                            <>
+                              <dt>الاسم المعلن للأسرة</dt>
+                              <dd>{m.familyName}</dd>
+                            </>
+                          )}
+                          {m.familyInternalName && (
+                            <>
+                              <dt>الاسم الحقيقي للأسرة</dt>
+                              <dd>{m.familyInternalName}</dd>
+                            </>
+                          )}
+                          <dt>اسم الحساب</dt>
+                          <dd>{knownName(m.name) || "لم يكتب اسمه"}</dd>
+                          <dt>{tx("members.no")}</dt>
+                          <dd>
+                            <bdi dir="ltr">{m.memberNo}</bdi>
+                          </dd>
+                          {m.familyCity && (
+                            <>
+                              <dt>مدينة الأسرة</dt>
+                              <dd>{m.familyCity}</dd>
+                            </>
+                          )}
+                          {m.familySlug && m.familyStatus === "approved" && (
+                            <>
+                              <dt>صفحة الأسرة</dt>
+                              <dd>
+                                <a
+                                  href={`/producers/${m.familySlug}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  فتح صفحة الأسرة ↗
+                                </a>
+                              </dd>
+                            </>
+                          )}
                           <dt>{tx("members.d.phone")}</dt>
                           <dd>
                             <bdi dir="ltr">{m.phone}</bdi>
                           </dd>
                           <dt>{tx("members.d.type")}</dt>
                           <dd>{accountType(m, tx)}</dd>
-                          {m.familyName && (
-                            <>
-                              <dt>{tx("members.d.family")}</dt>
-                              <dd>{m.familyName}</dd>
-                            </>
-                          )}
                           {m.courierFamily && (
                             <>
                               <dt>{tx("members.d.courierFamily")}</dt>
@@ -732,7 +806,7 @@ function MemberEditor({
         onClick={() =>
           onSave(
             { action: "access", id: m.id, ...access },
-            `تم حفظ صلاحيات ${m.name}.`,
+            `تم حفظ صلاحيات ${displayName(m)}.`,
           )
         }
       >
@@ -773,7 +847,7 @@ function MemberContact({
           e.preventDefault();
           void onSave(
             { action: "phone", id: m.id, phone },
-            tx("members.phoneSaved", { name: m.name }),
+            tx("members.phoneSaved", { name: displayName(m) }),
           );
         }}
       >
@@ -830,7 +904,7 @@ function MemberContact({
               word={tx("members.confirmWord")}
               prompt={tx("members.typeToConfirm", {
                 word: tx("members.confirmWord"),
-                name: m.name,
+                name: displayName(m),
               })}
               confirmLabel={txb("members.typeSave")}
               cancelLabel={txb("asCustomer.cancel")}
@@ -840,7 +914,7 @@ function MemberContact({
                 if (
                   await onSave(
                     { action: "type", id: m.id, type },
-                    tx("members.typeSaved", { name: m.name }),
+                    tx("members.typeSaved", { name: displayName(m) }),
                   )
                 )
                   setConfirming(false);
@@ -872,14 +946,14 @@ function MemberPassword({
         if (
           await onSave(
             { action: "password", id: m.id, password },
-            `تم تعيين كلمة مرور ${m.name}، وخرج من أجهزته.`,
+            `تم تعيين كلمة مرور ${displayName(m)}، وخرج من أجهزته.`,
           )
         )
           setPassword("");
       }}
     >
       <PasswordField
-        label={`تعيين كلمة مرور جديدة لـ${m.name}`}
+        label={`تعيين كلمة مرور جديدة لـ${displayName(m)}`}
         autoComplete="new-password"
         minLength={4}
         required
@@ -919,7 +993,7 @@ function MemberNumber({
         e.preventDefault();
         onSave(
           { action: "number", id: m.id, memberNo: clean },
-          `صار رقم ${m.name}: ${clean}.`,
+          `صار رقم ${displayName(m)}: ${clean}.`,
         );
       }}
     >

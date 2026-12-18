@@ -51,6 +51,7 @@ test("admin adds a member and grants permissions to members and families", async
       permissions: [],
       suspended: false,
       familyName: "مطبخ أم محمد",
+      familyInternalName: "نورة المحمد",
     },
   ];
   const sent: unknown[] = [];
@@ -91,7 +92,20 @@ test("admin adds a member and grants permissions to members and families", async
   ]);
   // سطر لكل عضو: الاسم والرقم ونوع الحساب.
   const row = (id: string) => page.locator(`#member-row-${id}`);
-  await expect(row("f")).toContainText("أم محمد");
+  // الأسرة باسمها المعلن عنوانًا، والحقيقي تحته (قرار المالك 2026-12-18).
+  await expect(row("f").locator("strong").first()).toHaveText("مطبخ أم محمد");
+  await expect(row("f")).toContainText("نورة المحمد");
+  // التفاصيل: الاسم المعلن والحقيقي واسم الحساب، وتُغلق بلمس أي مكان خارجها.
+  await page.getByLabel("خيارات مطبخ أم محمد").click();
+  await page.getByRole("button", { name: "تفاصيل", exact: true }).click();
+  const details = row("f").locator(".member-details");
+  await expect(details).toContainText("الاسم المعلن للأسرة");
+  await expect(details).toContainText("مطبخ أم محمد");
+  await expect(details).toContainText("الاسم الحقيقي للأسرة");
+  await expect(details).toContainText("نورة المحمد");
+  await expect(details).toContainText("اسم الحساب");
+  await row("m").locator("strong").first().click();
+  await expect(details).toHaveCount(0);
   await expect(row("f")).toContainText("رقم العضو");
   await expect(row("f")).toContainText("أسرة منتجة");
   await expect(row("m")).toContainText("عميل");
@@ -152,7 +166,7 @@ test("admin adds a member and grants permissions to members and families", async
     permissions: ["orders", "reports"],
   });
   // الأسرة المنتجة: صلاحيات محددة متاحة، والمدير الكامل غير متاح، ويمكن إيقافها.
-  await menu("أم محمد", "تعديل");
+  await menu("مطبخ أم محمد", "تعديل");
   await expect(
     page.getByRole("radio", {
       name: "مدير عام (كل الأقسام والأعضاء والصلاحيات)",
@@ -171,9 +185,9 @@ test("admin adds a member and grants permissions to members and families", async
     permissions: ["products"],
   });
   // الإيقاف من ⋮ برسالة تأكيد.
-  await menu("أم محمد", "إيقاف");
+  await menu("مطبخ أم محمد", "إيقاف");
   const confirm = row("f").getByRole("alertdialog");
-  await expect(confirm).toContainText("إيقاف حساب «أم محمد»؟");
+  await expect(confirm).toContainText("إيقاف حساب «مطبخ أم محمد»؟");
   await page.screenshot({ path: "test-results/members-rows.png" });
   await confirm.getByRole("button", { name: "نعم، تأكيد" }).click();
   await expect.poll(() => sent.length).toBe(4);

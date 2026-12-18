@@ -194,9 +194,11 @@ test(
       ).rows[0];
       assert.equal(after.status, "approved");
       assert.ok(after.docs_late_notified_at);
+      // الإشعارات تُرسل في الخلفية: يُنتظر وصول ما أُرسل قبل العدّ، حتى لا يُحسب متأخرٌ تكرارًا.
+      await new Promise((r) => setTimeout(r, 500));
       const before = sent.filter((x) => x.body.includes(name3)).length;
       await notifyLateDocuments(500);
-      await new Promise((r) => setTimeout(r, 100));
+      await new Promise((r) => setTimeout(r, 500));
       assert.equal(
         sent.filter((x) => x.body.includes(name3)).length,
         before,

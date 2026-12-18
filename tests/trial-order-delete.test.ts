@@ -41,10 +41,11 @@ test(
       buyer,
       realFamilyUser,
     ];
+    // الحساب «مدير» في الذاكرة فقط؛ في القاعدة عضو عادي، حتى لا يغيّر عدد المدراء لاختبار «آخر مدير» المتزامن.
     try {
       await pool.query(
         `INSERT INTO jdatna.users(id,name,phone,role,permissions,phone_verified_at,review_account) VALUES
-         ($1,'مدير',$7,'admin','{}',now(),false),($2,'مشرف',$8,'customer','{orders}',now(),false),
+         ($1,'مدير',$7,'customer','{}',now(),false),($2,'مشرف',$8,'customer','{orders}',now(),false),
          ($3,'مراجع',$9,'customer','{}',now(),true),($4,'أسرة مراجعة',$10,'producer','{}',now(),true),
          ($5,'عميل',$11,'customer','{}',now(),false),($6,'أسرة',$12,'producer','{}',now(),false)`,
         [...users, ph(), ph(), ph(), ph(), ph(), ph()],
