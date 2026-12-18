@@ -84,7 +84,7 @@ export async function listMembers(
   return (
     await db().query(
       `SELECT u.id,u.name,u.phone,u.role,u.member_no AS "memberNo",u.permissions,(u.suspended_at IS NOT NULL) AS suspended,
-        COALESCE(p.trade_name,p.name) AS "familyName",p.status AS "familyStatus",u.created_at AS "createdAt",
+        COALESCE(p.trade_name,p.name) AS "familyName",p.name AS "familyInternalName",p.status AS "familyStatus",u.created_at AS "createdAt",
         (SELECT k.status FROM jdatna.courier_profiles k WHERE k.user_id=u.id) AS "courierStatus",
         (SELECT COALESCE(fp.trade_name,fp.name) FROM jdatna.courier_profiles k JOIN jdatna.producer_profiles fp ON fp.id=k.family_id
           WHERE k.user_id=u.id) AS "courierFamily"

@@ -15,7 +15,6 @@ type Person = {
   id: string;
   name: string;
   family: string | null;
-  familyInternal: string | null;
   kind: "member" | "family";
 };
 type Sent = {
@@ -59,16 +58,13 @@ const when = (at: string) =>
     timeZone: "Asia/Riyadh",
   }).format(new Date(at));
 /**
- * الأسرة باسمها الظاهر للزوار، ثم اسمها الداخلي إن اختلف؛ والعضو باسمه، و«عضو بلا اسم» لمن سجّل بلا اسم
- * (الاسم المؤقت «عضو جديد» لا يُعرض اسمًا).
+ * الأسرة باسمها المعلن (قرار المالك 2026-12-18: «الدارج في كل مكان هو الاسم المعلن، وفي المستخدمين بالإدارة
+ * يظهر الاثنان»)، والعضو باسمه، و«عضو بلا اسم» لمن سجّل بلا اسم (الاسم المؤقت «عضو جديد» لا يُعرض).
  */
-const who = (p: Person) => {
-  if (p.kind === "family" && p.family)
-    return p.familyInternal && p.familyInternal !== p.family
-      ? `${p.family} (الاسم الداخلي: ${p.familyInternal})`
-      : p.family;
-  return knownName(p.name) || "عضو بلا اسم";
-};
+const who = (p: Person) =>
+  p.kind === "family" && p.family
+    ? p.family
+    : knownName(p.name) || "عضو بلا اسم";
 
 export function MessagesAdmin() {
   const [audience, setAudience] = useState<Audience>("both");
@@ -222,7 +218,7 @@ export function MessagesAdmin() {
           {target === "selected" && (
             <>
               <label className={css.field}>
-                ابحث بالاسم أو اسم الأسرة (الظاهر أو الداخلي) أو الجوال
+                ابحث بالاسم أو اسم الأسرة أو الجوال
                 <input
                   type="search"
                   value={q}

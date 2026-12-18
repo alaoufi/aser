@@ -18,6 +18,8 @@ type Member = {
   permissions: string[];
   suspended: boolean;
   familyName: string | null;
+  /** الاسم الداخلي للأسرة: يظهر هنا وحده في الموقع مع المعلن (قرار المالك 2026-12-18). */
+  familyInternalName?: string | null;
   /** حالة ملف الأسرة إن وُجد ('closed': تحوّلت إلى عميل). */
   familyStatus?: string | null;
   /** حالة اعتماد المندوب إن كان مندوبًا. */
@@ -394,6 +396,10 @@ export function MembersAdmin() {
                           <small>
                             {tx("members.no")} <bdi dir="ltr">{m.memberNo}</bdi>
                             {m.familyName ? ` — ${m.familyName}` : ""}
+                            {m.familyInternalName &&
+                            m.familyInternalName !== m.familyName
+                              ? ` (${m.familyInternalName})`
+                              : ""}
                           </small>
                         </span>
                         <span className="family-row-tags">
@@ -585,6 +591,13 @@ export function MembersAdmin() {
                               <dd>{m.familyName}</dd>
                             </>
                           )}
+                          {m.familyInternalName &&
+                            m.familyInternalName !== m.familyName && (
+                              <>
+                                <dt>الاسم الحقيقي للأسرة</dt>
+                                <dd>{m.familyInternalName}</dd>
+                              </>
+                            )}
                           {m.courierFamily && (
                             <>
                               <dt>{tx("members.d.courierFamily")}</dt>

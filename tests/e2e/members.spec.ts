@@ -51,6 +51,7 @@ test("admin adds a member and grants permissions to members and families", async
       permissions: [],
       suspended: false,
       familyName: "مطبخ أم محمد",
+      familyInternalName: "نورة المحمد",
     },
   ];
   const sent: unknown[] = [];
@@ -92,6 +93,8 @@ test("admin adds a member and grants permissions to members and families", async
   // سطر لكل عضو: الاسم والرقم ونوع الحساب.
   const row = (id: string) => page.locator(`#member-row-${id}`);
   await expect(row("f")).toContainText("أم محمد");
+  // صفحة المستخدمين وحدها تعرض الاسمين: المعلن والحقيقي (قرار المالك 2026-12-18).
+  await expect(row("f")).toContainText("مطبخ أم محمد (نورة المحمد)");
   await expect(row("f")).toContainText("رقم العضو");
   await expect(row("f")).toContainText("أسرة منتجة");
   await expect(row("m")).toContainText("عميل");

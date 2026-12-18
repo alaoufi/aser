@@ -339,7 +339,7 @@ export async function participant(
       `SELECT c.id,c.customer_id,COALESCE(p.user_id,c.courier_id) AS producer_user,c.blocked_by,c.producer_id,
         c.customer_read_at,c.producer_read_at,c.customer_delivered_at,c.producer_delivered_at,
         ${TITLE_SQL} AS title,${KIND_SQL} AS kind,
-        p.slug AS "producerSlug",p.name AS "familyName",COALESCE(c.visible_from,'-infinity') AS visible_from
+        p.slug AS "producerSlug",COALESCE(p.trade_name,p.name) AS "familyName",COALESCE(c.visible_from,'-infinity') AS visible_from
        FROM jdatna.conversations c
        ${COUNTERPART_JOINS}
        WHERE c.id=$2 AND c.deleted_at IS NULL AND (c.customer_id=$1 OR p.user_id=$1 OR c.courier_id=$1)${lock ? " FOR UPDATE OF c" : ""}`,

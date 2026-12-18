@@ -135,15 +135,22 @@ test(
         q: tag,
       });
       assert.deepEqual(
-        fam.items.map((p) => [p.id, p.family, p.familyInternal]),
-        [[owner, publicName, internal]],
+        fam.items.map((p) => [p.id, p.family]),
+        [[owner, publicName]],
       );
       const members = await findRecipients(manager, {
         audience: "members",
         q: tag,
       });
       assert.ok(!members.items.some((p) => p.id === owner));
-      // البحث في المراسلة بالاسم الظاهر يجدها أيضًا.
+      // البحث في المراسلة بالاسم الداخلي يجدها، وتُعرض بالمعلن.
+      assert.deepEqual(
+        (
+          await findRecipients(manager, { audience: "families", q: internal })
+        ).items.map((p) => p.family),
+        [publicName],
+      );
+      // والبحث بالاسم الظاهر يجدها أيضًا.
       assert.deepEqual(
         (
           await findRecipients(manager, { audience: "families", q: publicName })
