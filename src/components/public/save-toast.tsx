@@ -17,7 +17,8 @@ export function SaveToast() {
   const deleted = txb("x.misc.toast.deleted");
   const failed = txb("x.misc.api.fallbackError");
   // رسالة الخطأ العامة لطلبات api() من «نصوص الموقع» (هذا المكوّن حاضر في كل صفحة).
-  useEffect(() => setApiFallbackError(failed), [failed]);
+  const flood = txb("x.err.flood.api");
+  useEffect(() => setApiFallbackError(failed, flood), [failed, flood]);
   useEffect(() => {
     const on = (e: Event) => {
       const detail = (e as CustomEvent<string>).detail;

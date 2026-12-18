@@ -17,7 +17,7 @@ import { NajdiDoor } from "@/components/public/najdi-door";
 import { getSiteTexts, visitorTemplate } from "@/server/settings";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { SITE_DESCRIPTION, openGraph } from "@/lib/seo";
+import { openGraph } from "@/lib/seo";
 // الرئيسية: عنوان ووصف بكلمات البحث الأكثر طلبًا، ورابطها المعتمد.
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -25,8 +25,8 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: { canonical: "/" },
     openGraph: openGraph({
       url: "/",
-      title: "أكلات جدتنا | أكلات شعبية وطبخ بيت من الأسر المنتجة",
-      description: SITE_DESCRIPTION,
+      title: await pageTitle("seo.home.shareTitle"),
+      description: await pageTitle("seo.site.description"),
     }),
   };
 }

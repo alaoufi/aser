@@ -15,6 +15,8 @@ import * as extraFamilyProfile from "./site-texts-extra/familyProfile.labels";
 import * as extraAccount from "./site-texts-extra/account.labels";
 import * as extraPages from "./site-texts-extra/pages.labels";
 import * as extraWidgets from "./site-texts-extra/widgets.labels";
+import * as extraDishes from "./site-texts-extra/dishes.labels";
+import * as extraSeo from "./site-texts-extra/seo.labels";
 import type { SiteTextKey } from "./site-texts";
 
 /** وصف نصوص ملف من site-texts-extra بمجموعته. */
@@ -282,6 +284,7 @@ export const siteTextLabels: Record<
   "guide.browse.step16": ["دليل المستخدم", "تصفّح الطبخات: الخطوة 16"],
   "guide.browse.step17": ["دليل المستخدم", "تصفّح الطبخات: الخطوة 17"],
   "guide.browse.step18": ["دليل المستخدم", "تصفّح الطبخات: الخطوة 18"],
+  "guide.browse.step19": ["دليل المستخدم", "تصفّح الطبخات: الخطوة 19"],
   "guide.browse.link1": [
     "دليل المستخدم",
     "تصفّح الطبخات واختيار منطقتك: الرابط 1",
@@ -2394,6 +2397,8 @@ export const siteTextLabels: Record<
   ...extraLabels(extraErrorsA),
   ...extraLabels(extraErrorsB),
   ...extraLabels(extraMisc),
+  ...extraLabels(extraDishes),
+  ...extraLabels(extraSeo),
 };
 
 /**
@@ -2409,6 +2414,8 @@ export const siteTextSections: readonly (readonly [
     [
       "نصوص متفرقة: الأسماء والعناوين",
       "الصفحات العامة",
+      "الأكلات الشعبية",
+      "محركات البحث والمشاركة والتطبيق",
       "مكوّنات الواجهة العامة",
       "أعلى وأسفل الموقع",
       "أعلى الموقع",

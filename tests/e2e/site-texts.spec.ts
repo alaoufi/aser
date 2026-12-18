@@ -47,6 +47,13 @@ test("admin edits, deletes and restores visible site texts", async ({
       hidden: false,
     },
     {
+      key: "x.subs.family.menuAdd",
+      value: "إضافة لـ{meal}",
+      original: "إضافة لـ{meal}",
+      edited: false,
+      hidden: false,
+    },
+    {
       key: "footer.made",
       value: "",
       original: "صُنع ليقرّب أهل الدار",
@@ -139,4 +146,10 @@ test("admin edits, deletes and restores visible site texts", async ({
   await choose("إخفاء النص").click();
   await expect.poll(() => sent.length).toBe(6);
   expect(sent[5]).toEqual({ key: "about.p1", hidden: true });
+
+  // البحث بالنص كما يظهر في الموقع يجد النص بمتغيّره (ملاحظة المالك 2026-12-18:
+  // «إضافة لـفطور» لم يجد «إضافة لـ{meal}»).
+  await page.getByPlaceholder(/اكتب كلمة من النص/).fill("إضافة لـفطور");
+  await expect(page.getByText("إضافة لـ{meal}")).toBeVisible();
+  await expect(page.getByLabel(/^المائدة الفارغة/)).toHaveCount(0);
 });

@@ -473,11 +473,69 @@ export async function adminOrders(user: SessionUser) {
   return (
     await db().query(
       `SELECT o.id,o.status,o.snapshot->>'productName' AS "productName",COALESCE(p.trade_name,p.name) AS "producerName",p.slug AS "producerSlug",o.customer_name AS "customerName",o.phone,o.quantity,o.meal,o.start_date::text AS "startDate",o.created_at AS "createdAt",o.updated_at AS "updatedAt",
-        (o.status='pending' AND o.created_at < now()-interval '24 hours') AS stale
+        (o.status='pending' AND o.created_at < now()-interval '24 hours') AS stale,p.review_only AS trial
        FROM jdatna.order_requests o JOIN jdatna.producer_profiles p ON p.id=o.producer_id
        ORDER BY (o.status='pending') DESC,o.created_at DESC LIMIT 200`,
     )
   ).rows;
+}
+
+/**
+ * حذف طلب تجريبي لحسابات مراجعة المتجر ومتعلقاته (طلب المالك 2026-12-18). كان ترحيلًا فرفضته بوابة النشر
+ * («لا يغيّر ترحيلٌ الطلبات القائمة»)، فصار زرًا يضغطه المدير العام بنفسه. لا يقبل إلا طلبات أسرة
+ * «مراجعة المتجر» (review_only)، ويحذف تقييماته وإشعاراته وما يخصه في صندوق الإدارة ومحادثته، ويُسجَّل.
+ */
+export async function deleteTrialOrder(user: SessionUser, input: unknown) {
+  if (user.role !== "admin")
+    throw new HttpError(403, "حذف الطلب التجريبي للمدير العام فقط");
+  const { id } = z.object({ id: z.uuid() }).strict().parse(input);
+  return transaction(async (client) => {
+    const order = (
+      await client.query(
+        `SELECT o.id,o.user_id,o.producer_id,o.snapshot->>'productName' AS product
+         FROM jdatna.order_requests o JOIN jdatna.producer_profiles p ON p.id=o.producer_id
+         WHERE o.id=$1 AND p.review_only FOR UPDATE OF o`,
+        [id],
+      )
+    ).rows[0] as
+      | { id: string; user_id: string; producer_id: string; product: string }
+      | undefined;
+    if (!order)
+      throw new HttpError(404, "الطلب ليس طلبًا تجريبيًا لمراجعة المتجر");
+    const conversations = (
+      await client.query(
+        "SELECT id::text FROM jdatna.conversations WHERE customer_id=$1 AND producer_id=$2",
+        [order.user_id, order.producer_id],
+      )
+    ).rows.map((r) => r.id as string);
+    const ids = [order.id, ...conversations];
+    for (const table of ["notifications", "admin_inbox"])
+      await client.query(
+        `DELETE FROM jdatna.${table} t WHERE EXISTS (SELECT 1 FROM unnest($1::text[]) r(id)
+           WHERE coalesce(t.tag,'') LIKE '%'||r.id||'%' OR coalesce(t.url,'') LIKE '%'||r.id||'%')`,
+        [ids],
+      );
+    await client.query("DELETE FROM jdatna.ratings WHERE order_id=$1", [id]);
+    // التنفيذ والمندوب والاستلام وبطاقات الطلب في المحادثة تُحذف معه (ON DELETE CASCADE).
+    await client.query("DELETE FROM jdatna.order_requests WHERE id=$1", [id]);
+    await client.query(
+      "DELETE FROM jdatna.conversation_deletions WHERE conversation_id::text=ANY($1)",
+      [conversations],
+    );
+    await client.query(
+      "DELETE FROM jdatna.messages WHERE conversation_id::text=ANY($1)",
+      [conversations],
+    );
+    await client.query(
+      "DELETE FROM jdatna.conversations WHERE id::text=ANY($1)",
+      [conversations],
+    );
+    await audit(client, user, "order.trial-delete", id, {
+      product: order.product,
+      conversations: conversations.length,
+    });
+    return { ok: true };
+  });
 }
 
 /** إخفاء القسم أو إظهاره للزوار وللأسر، دون حذفه ولا فصل منتجاته. */

@@ -1032,6 +1032,8 @@ type AdminOrder = {
   startDate: string;
   createdAt: string;
   stale: boolean;
+  /** طلب أسرة «مراجعة المتجر» التجريبية. */
+  trial?: boolean;
 };
 export function OrdersAdmin() {
   const r = useResource<{ orders: AdminOrder[] }>("/api/admin/orders");
@@ -1105,6 +1107,30 @@ export function OrdersAdmin() {
                 {new Date(o.createdAt).toLocaleString("ar-SA-u-nu-latn")}
               </bdi>
             </p>
+            {o.trial && (
+              // طلب تجريبي لحسابات مراجعة المتجر: يحذفه المدير العام بمتعلقاته (طلب المالك 2026-12-18).
+              <p>
+                <button
+                  type="button"
+                  className={s.buttonSecondary}
+                  disabled={r.busy}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `حذف الطلب التجريبي «${o.productName}» نهائيًا مع محادثته وتقييماته وإشعاراته؟ لا يمكن التراجع.`,
+                      )
+                    )
+                      void r.write(
+                        "DELETE",
+                        { id: o.id },
+                        "حُذف الطلب التجريبي",
+                      );
+                  }}
+                >
+                  حذف الطلب التجريبي
+                </button>
+              </p>
+            )}
           </article>
         ))
       ) : (
@@ -1171,6 +1197,17 @@ function normalizeSearch(v: string) {
     .replace(/ى/g, "ي")
     .trim();
 }
+/**
+ * النص بمتغيّر مثل «إضافة لـ{meal}» يظهر في الموقع «إضافة لـفطور» (ملاحظة المالك 2026-12-18: بحث عنه
+ * بصيغته الظاهرة فلم يجده). يطابق إن احتوى البحث جزءًا ثابتًا من النص (3 أحرف فأكثر) بين المتغيرات.
+ */
+function templateMatch(text: string, q: string) {
+  if (!q || !text.includes("{")) return false;
+  return normalizeSearch(text)
+    .split(/\{\w+\}/)
+    .map((part) => part.trim())
+    .some((part) => part.length >= 3 && q.includes(part));
+}
 type AdminText = {
   key: string;
   value: string;
@@ -1205,8 +1242,8 @@ export function TextsAdmin() {
       "أخرى",
       t.key,
     ];
-    return [group, label, t.value, t.original].some((v) =>
-      normalizeSearch(v).includes(q),
+    return [group, label, t.value, t.original].some(
+      (v) => normalizeSearch(v).includes(q) || templateMatch(v, q),
     );
   };
   const shown = new Set(

@@ -4,8 +4,7 @@ import { pageTitle } from "@/app/page-title";
 export async function generateMetadata(): Promise<Metadata> {
   return {
     title: await pageTitle("x.misc.title.terms"),
-    description:
-      "شروط استخدام منصة أكلات جدتنا: التزامات العملاء والأسر المنتجة والمندوبين، وحدود مسؤولية المنصة.",
+    description: await pageTitle("seo.terms.description"),
     alternates: { canonical: "/terms" },
   };
 }

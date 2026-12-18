@@ -8,11 +8,10 @@ import { pageTitle } from "@/app/page-title";
 export async function generateMetadata(): Promise<Metadata> {
   return {
     title: await pageTitle("x.misc.title.guide"),
-    description:
-      "دليل أكلات جدتنا خطوة بخطوة: الحساب، والطلب، والمحادثات والرسائل الصوتية، والحظر، والاشتراكات، ولوحة الأسرة المنتجة، والمندوبين.",
+    description: await pageTitle("seo.guide.description"),
     alternates: { canonical: "/guide" },
     openGraph: openGraph({
-      title: "دليل المستخدم — أكلات جدتنا",
+      title: await pageTitle("seo.guide.shareTitle"),
       url: "/guide",
     }),
   };

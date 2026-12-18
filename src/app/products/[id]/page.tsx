@@ -44,11 +44,18 @@ export async function generateMetadata({
       robots: { index: false },
     };
   // العنوان والوصف بما يبحث به الناس: اسم الطبق + «أكل بيت» + الأسرة والمدينة.
-  const title = `${p.name} من ${p.producerName} في ${p.cityName}`;
+  const vars = { name: p.name, family: p.producerName, city: p.cityName };
+  const title = await pageTitle("seo.product.share", vars);
+  const price =
+    p.price !== null
+      ? " " +
+        (await pageTitle("seo.product.price", {
+          price: p.price,
+          unit: p.unit,
+        }))
+      : "";
   const description = excerpt(
-    `${p.name} أكل بيت من الأسرة المنتجة ${p.producerName} في ${p.cityName}` +
-      (p.price !== null ? ` بسعر ${p.price} ريال لكل ${p.unit}` : "") +
-      `. ${p.description}`,
+    `${await pageTitle("seo.product.description", { ...vars, price })} ${p.description}`,
   );
   const image = p.imageUrl && safeMediaUrl(p.imageUrl);
   return {
@@ -162,7 +169,7 @@ export default async function ProductDetail({
             {
               "@type": "ListItem",
               position: 2,
-              name: "طبخات اليوم",
+              name: txb("p.layout.t3"),
               item: absoluteUrl("/browse"),
             },
             {

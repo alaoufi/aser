@@ -6,8 +6,7 @@ import { pageTitle } from "@/app/page-title";
 export async function generateMetadata(): Promise<Metadata> {
   return {
     title: await pageTitle("x.misc.title.login"),
-    description:
-      "ادخل إلى أكلات جدتنا باسم المستخدم أو الجوال وكلمة المرور، أو أنشئ حسابًا بعد التحقق من الجوال.",
+    description: await pageTitle("seo.login.description"),
   };
 }
 export default function Login() {

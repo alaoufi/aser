@@ -54,22 +54,6 @@ export const SITE_KEYWORDS = [
   "productive families Saudi Arabia",
 ];
 
-/** عمليات بحث شائعة تظهر روابط حقيقية في تذييل كل صفحة (روابط داخلية تساعد الأرشفة). */
-export const POPULAR_SEARCHES = [
-  "جريش",
-  "قرصان",
-  "مرقوق",
-  "مطازيز",
-  "كبسة",
-  "معصوب",
-  "حنيني",
-  "كليجا",
-  "معمول",
-  "سمبوسة",
-  "حلويات",
-  "خبز",
-];
-
 /** نص قصير لوصف الصفحة (يقطع عند حد كلمة، بلا مسافات زائدة). */
 export function excerpt(text: string | null | undefined, max = 155) {
   const clean = (text ?? "").replace(/\s+/g, " ").trim();

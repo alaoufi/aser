@@ -6,7 +6,7 @@ import { pageTitle } from "@/app/page-title";
 export async function generateMetadata(): Promise<Metadata> {
   return {
     title: await pageTitle("x.misc.title.accountDelete"),
-    description: "احذف حسابك في أكلات جدتنا وبياناتك الشخصية نهائيًا.",
+    description: await pageTitle("seo.accountDelete.description"),
   };
 }
 

@@ -5,16 +5,15 @@ import { getSiteTexts } from "@/server/settings";
 import type { Metadata } from "next";
 import { AdSlot } from "@/components/public/ad-slot";
 import Link from "next/link";
-import { DISHES, dishPath } from "@/lib/dishes";
+import { dishesWith, dishPath } from "@/lib/dishes";
 import { absoluteUrl, openGraph } from "@/lib/seo";
 import { JsonLd } from "@/components/public/json-ld";
 import { publicCategories } from "@/server/catalog";
 
 export const dynamic = "force-dynamic";
-const title = "الأكلات الشعبية السعودية — جريش ومرقوق وقرصان وكبسة";
-const description =
-  "دليل الأكلات الشعبية السعودية: جريش، قرصان، مرقوق، مطازيز، كبسة، معصوب، حنيني، كليجا، معمول وسمبوسة. تعرّف على كل أكلة واطلبها طبخ بيت من الأسر المنتجة.";
 export async function generateMetadata(): Promise<Metadata> {
+  const title = await pageTitle("seo.akalat.share");
+  const description = await pageTitle("seo.akalat.description");
   return {
     title: await pageTitle("x.misc.title.akalat"),
     description,
@@ -27,14 +26,15 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Dishes() {
   const categories = (await publicCategories()).filter((c) => !c.parentId);
   const txb = textOf(await getSiteTexts());
+  const dishes = dishesWith(txb);
   return (
     <article className="wrap prose page-space dish-page">
       <JsonLd
         data={{
           "@context": "https://schema.org",
           "@type": "ItemList",
-          name: "الأكلات الشعبية السعودية",
-          itemListElement: DISHES.map((d, index) => ({
+          name: txb("p.akalat.t2"),
+          itemListElement: dishes.map((d, index) => ({
             "@type": "ListItem",
             position: index + 1,
             name: d.name,
@@ -53,7 +53,7 @@ export default async function Dishes() {
       </p>
       <AdSlot placement="akalat_top" />
       <ul className="dish-list">
-        {DISHES.map((d) => (
+        {dishes.map((d) => (
           <li key={d.slug}>
             <Link href={dishPath(d)}>
               <span className="dish-list-kind">{d.kind}</span>
