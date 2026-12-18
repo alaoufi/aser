@@ -42,12 +42,14 @@ export async function findRecipients(user: SessionUser, input: unknown) {
   const like = `%${v.q.replace(/[\\%_]/g, (c) => "\\" + c)}%`;
   const [rows, total] = await Promise.all([
     db().query(
-      `SELECT u.id,u.name,p.name AS family,
+      // اسم الأسرة كما يراه الزوار (الاسم التجاري)، والاسم الداخلي للتعرف عليها (ملاحظة المالك 2026-12-18:
+      // «ظهروا في المراسلة كأسرة ولم يظهروا مع الأسر» لأن القائمة كانت تعرض الاسم الداخلي وحده).
+      `SELECT u.id,u.name,COALESCE(p.trade_name,p.name) AS family,p.name AS "familyInternal",
           CASE WHEN p.id IS NULL THEN 'member' ELSE 'family' END AS kind
          FROM jdatna.users u
          LEFT JOIN jdatna.producer_profiles p ON p.user_id=u.id AND p.status='approved'
         WHERE ${audienceSql(v.audience)} AND u.id<>$2
-          AND ($1='%%' OR u.name ILIKE $1 OR p.name ILIKE $1 OR u.phone LIKE $1)
+          AND ($1='%%' OR u.name ILIKE $1 OR p.name ILIKE $1 OR p.trade_name ILIKE $1 OR u.phone LIKE $1)
         ORDER BY u.created_at DESC LIMIT 30`,
       [like, user.id],
     ),
@@ -61,6 +63,7 @@ export async function findRecipients(user: SessionUser, input: unknown) {
       id: string;
       name: string;
       family: string | null;
+      familyInternal: string | null;
       kind: "member" | "family";
     }[],
     total: total.rows[0].n as number,

@@ -37,8 +37,9 @@ test("a manager sends a message to chosen members with an image and a link", asy
     },
     {
       id: "22222222-2222-4222-8222-222222222222",
-      name: "أم سالم",
+      name: "عضو جديد",
       family: "أكلات نجدية",
+      familyInternal: "أم سالم",
       kind: "family",
     },
   ];
@@ -90,12 +91,23 @@ test("a manager sends a message to chosen members with an image and a link", asy
   await expect(page.getByText("لم تُرسل رسالة بعد.")).toBeVisible();
   // الافتراضي: الأعضاء والأسر، للجميع.
   await expect(page.getByRole("radio", { name: "الجميع (20)" })).toBeChecked();
+  // الأسرة باسمها الظاهر للزوار ثم الداخلي، بلا الاسم المؤقت «عضو جديد».
+  await page.getByRole("radio", { name: "أشخاص محددون" }).check();
+  await expect(
+    page.getByRole("checkbox", {
+      name: "أكلات نجدية (الاسم الداخلي: أم سالم) — أسرة",
+    }),
+  ).toBeVisible();
+  await expect(page.getByText("عضو جديد")).toHaveCount(0);
+  await page.getByRole("radio", { name: /^الجميع/ }).check();
   await page.getByLabel("الفئة").selectOption("members");
   await expect(page.getByRole("radio", { name: "الجميع (10)" })).toBeVisible();
   await page.getByRole("radio", { name: "أشخاص محددون" }).check();
   const send = page.getByRole("button", { name: /^إرسال إلى/ });
   await expect(send).toBeDisabled();
-  await page.getByLabel("ابحث بالاسم أو اسم الأسرة أو الجوال").fill("نو");
+  await page
+    .getByLabel("ابحث بالاسم أو اسم الأسرة (الظاهر أو الداخلي) أو الجوال")
+    .fill("نو");
   await expect.poll(() => asked.at(-1)).toBe("members|نو");
   await page.getByRole("checkbox", { name: "نورة — عضو" }).check();
   await expect(page.getByText(/^المختارون \(1\)/)).toContainText("نورة");

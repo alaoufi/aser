@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { api, s } from "@/components/forms/shared";
 import css from "./messages-admin.module.css";
+import { knownName } from "@/lib/member-name";
 import { Linkify } from "@/components/public/linkify";
 
 /**
@@ -14,6 +15,7 @@ type Person = {
   id: string;
   name: string;
   family: string | null;
+  familyInternal: string | null;
   kind: "member" | "family";
 };
 type Sent = {
@@ -56,8 +58,17 @@ const when = (at: string) =>
     timeStyle: "short",
     timeZone: "Asia/Riyadh",
   }).format(new Date(at));
-const who = (p: Person) =>
-  p.kind === "family" && p.family ? `${p.family} (${p.name})` : p.name;
+/**
+ * الأسرة باسمها الظاهر للزوار، ثم اسمها الداخلي إن اختلف؛ والعضو باسمه، و«عضو بلا اسم» لمن سجّل بلا اسم
+ * (الاسم المؤقت «عضو جديد» لا يُعرض اسمًا).
+ */
+const who = (p: Person) => {
+  if (p.kind === "family" && p.family)
+    return p.familyInternal && p.familyInternal !== p.family
+      ? `${p.family} (الاسم الداخلي: ${p.familyInternal})`
+      : p.family;
+  return knownName(p.name) || "عضو بلا اسم";
+};
 
 export function MessagesAdmin() {
   const [audience, setAudience] = useState<Audience>("both");
@@ -211,7 +222,7 @@ export function MessagesAdmin() {
           {target === "selected" && (
             <>
               <label className={css.field}>
-                ابحث بالاسم أو اسم الأسرة أو الجوال
+                ابحث بالاسم أو اسم الأسرة (الظاهر أو الداخلي) أو الجوال
                 <input
                   type="search"
                   value={q}
