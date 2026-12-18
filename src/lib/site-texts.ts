@@ -1391,9 +1391,14 @@ export const siteTextDefaults = {
   "interest.joined": "✓ في {list} مع أسرة {family}",
   "interest.hint": "تصلك منتجاتها الجديدة وعروضها، وتخرج متى شئت.",
   "interest.leaveConfirm":
-    "الخروج من {list} مع أسرة {family}؟ لن تصلك رسائلها بعد الآن.",
+    "تخرج من {list} مع أسرة {family}؟ لن تصلك منتجاتها الجديدة وعروضها بعد الآن.",
   "interest.invited":
     "تدعوك أسرة {family} للانضمام ل{list} معها: تصلك منتجاتها الجديدة وعروضها.",
+  "interest.added": "تمت إضافتك في {list} مع أسرة {family}",
+  "interest.left": "خرجت من {list} مع أسرة {family}",
+  "interest.declinedNote": "لن تصلك رسائل {list} من أسرة {family}",
+  "interest.leave": "نعم، أخرجني",
+  "interest.stay": "أبقى في القائمة",
   "interest.accept": "انضم",
   "interest.decline": "لا شكرًا",
   "interest.login": "سجّل الدخول لتنضم ل{list} مع أسرة {family}",
