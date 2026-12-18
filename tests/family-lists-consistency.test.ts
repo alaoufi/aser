@@ -39,10 +39,11 @@ test(
       role: "admin",
       permissions: [],
     } as unknown as SessionUser;
+    // الحساب «مدير» في الذاكرة فقط؛ في القاعدة عضو عادي، حتى لا يغيّر عدد المدراء لاختبار «آخر مدير» المتزامن.
     try {
       await pool.query(
         `INSERT INTO jdatna.users(id,name,phone,role,phone_verified_at) VALUES
-         ($1,'مدير',$4,'admin',now()),($2,'عضو جديد',$5,'producer',now()),($3,'عضو جديد',$6,'producer',now())`,
+         ($1,'مدير',$4,'customer',now()),($2,'عضو جديد',$5,'producer',now()),($3,'عضو جديد',$6,'producer',now())`,
         [boss, owner, waiting, ph(), ph(), ph()],
       );
       const place = (
