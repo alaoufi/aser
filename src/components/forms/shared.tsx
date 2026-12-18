@@ -166,6 +166,8 @@ export const FAMILY_TABS: FolderTab[] = [
   { id: "views", label: "المشاهدات", href: "/dashboard/views" },
   // «المعجبون والمتابعون» (طلب المالك 2026-12-18): الأسماء وإيقاف إشعارات التقييم والإعجاب والمتابعة.
   { id: "fans", label: "المعجبون والمتابعون", href: "/dashboard/fans" },
+  // «قائمة المهتمين مع أسرة …» (طلب المالك 2026-12-18).
+  { id: "interest", label: "قائمة المهتمين", href: "/dashboard/interest" },
   { id: "coverage", label: "التغطية", href: "/dashboard/coverage" },
   // مندوب الأسرة الخاص: تسجّله بنفسها بتعهّد، دون اعتماد الإدارة.
   { id: "couriers", label: "مندوبي الخاص", href: "/dashboard/couriers" },
@@ -181,6 +183,7 @@ const FAMILY_TAB_KEYS: Record<string, SiteTextKey | undefined> = {
   library: "x.account.familyTabs.library",
   views: "x.account.familyTabs.views",
   fans: "x.familyProfile.fans.tab",
+  interest: "x.familyProfile.interest.tab",
   coverage: "x.account.familyTabs.coverage",
   couriers: "x.account.familyTabs.couriers",
 };
@@ -198,7 +201,9 @@ function FamilyTabs({ children }: { children: React.ReactNode }) {
         : FAMILY_TABS
       ).map((t) => {
         const key = FAMILY_TAB_KEYS[t.id];
-        return key ? { ...t, label: txb(key) } : t;
+        return key
+          ? { ...t, label: txb(key, { list: txb("interest.name") }) }
+          : t;
       })}
       active={tab.id}
     >
