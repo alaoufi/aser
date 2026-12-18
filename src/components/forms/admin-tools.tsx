@@ -1032,6 +1032,8 @@ type AdminOrder = {
   startDate: string;
   createdAt: string;
   stale: boolean;
+  /** طلب أسرة «مراجعة المتجر» التجريبية. */
+  trial?: boolean;
 };
 export function OrdersAdmin() {
   const r = useResource<{ orders: AdminOrder[] }>("/api/admin/orders");
@@ -1105,6 +1107,30 @@ export function OrdersAdmin() {
                 {new Date(o.createdAt).toLocaleString("ar-SA-u-nu-latn")}
               </bdi>
             </p>
+            {o.trial && (
+              // طلب تجريبي لحسابات مراجعة المتجر: يحذفه المدير العام بمتعلقاته (طلب المالك 2026-12-18).
+              <p>
+                <button
+                  type="button"
+                  className={s.buttonSecondary}
+                  disabled={r.busy}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `حذف الطلب التجريبي «${o.productName}» نهائيًا مع محادثته وتقييماته وإشعاراته؟ لا يمكن التراجع.`,
+                      )
+                    )
+                      void r.write(
+                        "DELETE",
+                        { id: o.id },
+                        "حُذف الطلب التجريبي",
+                      );
+                  }}
+                >
+                  حذف الطلب التجريبي
+                </button>
+              </p>
+            )}
           </article>
         ))
       ) : (

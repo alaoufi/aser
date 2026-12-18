@@ -47,6 +47,7 @@ export const ACTION_LABELS: Record<string, string> = {
   "product.delete": "حذف منتج",
   "product.field": "تعديل حقول نموذج المنتج",
   "category.create": "إضافة قسم",
+  "order.trial-delete": "حذف طلب تجريبي لمراجعة المتجر",
   "category.update": "تعديل قسم",
   "category.delete": "حذف قسم",
   "category.hide": "إخفاء قسم",
