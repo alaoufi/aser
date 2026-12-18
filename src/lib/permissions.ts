@@ -40,6 +40,8 @@ export const adminPermissions = {
   traffic: "مصادر الزوار والمناطق",
   // «مكتبة الطبخات» (طلب المالك 2026-12-16): مراجعة طبخات الأعضاء قبل نشرها.
   recipes: "مراجعة مكتبة الطبخات",
+  // «مراسلة الأعضاء والأسر» (طلب المالك 2026-12-18): رسالة بعنوان ونص وصورة ورابط لواحد أو أكثر أو للجميع.
+  messages: "مراسلة الأعضاء والأسر",
 } as const;
 export type AdminPermission = keyof typeof adminPermissions;
 export const ADMIN_PERMISSION_IDS = Object.keys(

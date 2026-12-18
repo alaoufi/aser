@@ -10,9 +10,9 @@ import { siteTextDefaults } from "../src/lib/site-texts";
  * بقرار المالك (2026-12-17: «بدون لوحة الإدارة»)، وهي في الملفات والمسارات الإدارية أدناه.
  */
 const ADMIN_ONLY =
-  /^(app\/api\/admin\/|app\/api\/auth\/admin|server\/(admin|admin-inbox|admin-settings|ads|backups|brand|certificates|coverage|dialect|insights|members|menu-layout|moderation|referrals|security-events|settings|sms-account|sms-health|suggestions|support|views|subscriptions|couriers|recipes|account|auth|management|store-review)\.ts)/;
+  /^(app\/api\/admin\/|app\/api\/auth\/admin|server\/(admin|admin-inbox|admin-messages|admin-settings|ads|backups|brand|certificates|coverage|dialect|insights|members|menu-layout|moderation|referrals|security-events|settings|sms-account|sms-health|suggestions|support|views|subscriptions|couriers|recipes|account|auth|management|store-review)\.ts)/;
 const ADMIN_MESSAGES =
-  /سبب الرفض ليعرفه الكاتب|منصة المركز السعودي للأعمال|صلاحية|للمدير|للإدارة فقط|لمن أُعطي قسمها|ليست ضمن|مراجعة ملف أسرتك بنفسك|مراجعة حسابك بنفسك|المراجعة|التوثيق للأسرة|الإخفاء للأسرة|ليست مخفية|لم تتعهد|المدير الوحيد|حذف الأعضاء|لا تحذف حسابك من هنا|أوقف العضو|حساب إداري|لوحة الإدارة|رمز دخول الإدارة/;
+  /سبب الرفض ليعرفه الكاتب|منصة المركز السعودي للأعمال|صلاحية|للمدير|للإدارة فقط|لمن أُعطي قسمها|ليست ضمن|مراجعة ملف أسرتك بنفسك|مراجعة حسابك بنفسك|المراجعة|التوثيق للأسرة|الإخفاء للأسرة|ليست مخفية|لم تتعهد|المدير الوحيد|حذف الأعضاء|لا تحذف حسابك من هنا|أوقف العضو|حساب إداري|لوحة الإدارة|رمز دخول الإدارة|مستلم|لمن له صلاحيتها/;
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
