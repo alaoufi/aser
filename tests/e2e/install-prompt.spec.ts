@@ -27,7 +27,7 @@ test.describe("on iPhone Safari", () => {
     await expect(card).toBeVisible();
     await expect(
       card.getByRole("link", { name: "حمّل من App Store" }),
-    ).toHaveAttribute("href", /apps\.apple\.com\/sa\/app\/id6833382132/);
+    ).toHaveAttribute("href", "https://apps.apple.com/sa/app/id6833382132");
     await card.getByRole("button", { name: "لاحقًا" }).click();
     await expect(card).toBeHidden();
     await page.goto("/guide");
