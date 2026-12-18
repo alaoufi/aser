@@ -5,6 +5,8 @@
 export const texts = {
   "x.misc.toast.deleted": "تم الحذف",
   "x.misc.api.fallbackError": "تعذر إتمام الطلب. يرجى المحاولة مجددًا.",
+  "x.misc.api.busyError":
+    "الخادم لا يرد الآن (قد يكون يُحدَّث). انتظر لحظات ثم حاول مرة ثانية.",
   "x.misc.certificate.issueDate": "تاريخ الإصدار",
   "x.misc.certificate.sealName": "أكلات جدتنا",
   "x.misc.certificate.management": "الإدارة",

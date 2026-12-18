@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, s } from "@/components/forms/shared";
 import css from "./messages-admin.module.css";
 import { knownName } from "@/lib/member-name";
@@ -82,6 +82,12 @@ export function MessagesAdmin() {
   const [sent, setSent] = useState<Sent[] | null>(null);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
+  // نتيجة الإرسال (نجاح أو تعذر) تُعرض بجوار الزر وتُجلب إلى الشاشة حتى لا تفوت المرسل.
+  const result = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (done || error)
+      result.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [done, error]);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
 
@@ -149,8 +155,10 @@ export function MessagesAdmin() {
       const r = await api<{ recipients: number }>("/api/admin/messages", {
         method: "POST",
         body: form,
+        // رسالة صريحة بدل «تم الحفظ» (ملاحظة المالك 2026-12-18).
+        saved: false,
       });
-      setDone(`أُرسلت الرسالة إلى ${r.recipients}.`);
+      setDone(`✓ تم الإرسال بنجاح إلى ${r.recipients}.`);
       setTitle("");
       setBody("");
       setLink("");
@@ -158,7 +166,11 @@ export function MessagesAdmin() {
       setPicked([]);
       void loadSent();
     } catch (e) {
-      setError((e as Error).message);
+      // الرسالة تبقى في النموذج كما كُتبت، والسبب ظاهر.
+      const reason = (e as Error).message;
+      setError(
+        `تعذر الإرسال: ${reason} رسالتك محفوظة في النموذج كما هي${reason.includes("حاول") ? "." : "، حاول مرة ثانية."}`,
+      );
     } finally {
       setBusy(false);
     }
@@ -171,16 +183,6 @@ export function MessagesAdmin() {
         رسالة تصل إشعارًا في الجرس والجوال، ويفتحها المستلم في صفحتها بالصورة
         والرابط.
       </p>
-      {error && (
-        <p className={s.error} role="alert">
-          {error}
-        </p>
-      )}
-      {done && (
-        <p className={s.notice} role="status">
-          {done}
-        </p>
-      )}
       <form onSubmit={send} className={css.form} aria-label="رسالة جديدة">
         <fieldset className={css.box}>
           <legend>المستلمون</legend>
@@ -314,6 +316,18 @@ export function MessagesAdmin() {
         >
           {busy ? "جارٍ الإرسال…" : `إرسال إلى ${count}`}
         </button>
+        <div ref={result}>
+          {error && (
+            <p className={s.error} role="alert">
+              {error}
+            </p>
+          )}
+          {done && (
+            <p className={s.notice} role="status">
+              {done}
+            </p>
+          )}
+        </div>
       </form>
       <h2>الرسائل المرسلة</h2>
       {!sent ? (

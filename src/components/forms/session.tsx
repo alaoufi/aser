@@ -51,15 +51,39 @@ export function api<T>(url: string, options?: ApiOptions): Promise<T> {
   } else if (options.method && options.method !== "GET") warm.clear();
   return request<T>(url, options);
 }
+/** انقطاع لحظي من الخادم (إعادة تشغيل عند النشر، أو انشغال البوابة): يُعاد طلب القراءة تلقائيًا. */
+const BUSY_STATUS = new Set([502, 503, 504]);
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function request<T>(url: string, opts?: ApiOptions): Promise<T> {
   const { saved, ...options } = opts ?? {};
-  const r = await fetch(url, {
-    ...options,
-    headers:
-      options?.body instanceof FormData
-        ? options.headers
-        : { "Content-Type": "application/json", ...options?.headers },
-  });
+  const read = !options.method || options.method.toUpperCase() === "GET";
+  const send = () =>
+    fetch(url, {
+      ...options,
+      headers:
+        options?.body instanceof FormData
+          ? options.headers
+          : { "Content-Type": "application/json", ...options?.headers },
+    });
+  // القراءة تُعاد مرتين عند الانقطاع اللحظي (ملاحظة المالك 2026-12-18: «تعذر إتمام الطلب» مرتين في لوحة
+  // التحكم بعد الحفظ). الحفظ لا يُعاد تلقائيًا حتى لا يتكرر، ويُبلَّغ صاحبه برسالة واضحة.
+  let r: Response | null = null;
+  for (let attempt = 0; attempt < (read ? 3 : 1); attempt++) {
+    if (attempt) await pause(1200 * attempt);
+    try {
+      r = await send();
+      // ردّ التطبيق نفسه (JSON بسبب الخطأ) نهائي ولا يُعاد؛ الإعادة لردّ البوابة حين لا يرد التطبيق.
+      if (
+        !BUSY_STATUS.has(r.status) ||
+        r.headers.get("content-type")?.includes("json")
+      )
+        break;
+    } catch {
+      if (attempt === (read ? 2 : 0))
+        throw Object.assign(new Error(apiBusyError), { status: 0, data: {} });
+    }
+  }
+  if (!r) throw Object.assign(new Error(apiBusyError), { status: 0, data: {} });
   const data = await r.json().catch(() => ({}));
   // الدخول والخروج وحذف الحساب تغيّر الجلسة: تُنسى الجلسة المحفوظة.
   if (
@@ -85,7 +109,7 @@ async function request<T>(url: string, opts?: ApiOptions): Promise<T> {
       new Error(
         (data.textKey === "x.err.flood.api" && apiFloodError) ||
           data.error ||
-          apiFallbackError,
+          (BUSY_STATUS.has(r.status) ? apiBusyError : apiFallbackError),
       ),
       {
         status: r.status,
@@ -98,9 +122,18 @@ async function request<T>(url: string, opts?: ApiOptions): Promise<T> {
 /** رسالة الخطأ حين لا يذكر الخادم سببًا؛ SaveToast يضع النص المعدَّل من «نصوص الموقع». */
 export const API_FALLBACK_ERROR = "تعذر إتمام الطلب. يرجى المحاولة مجددًا.";
 let apiFallbackError = API_FALLBACK_ERROR;
-export function setApiFallbackError(text: string, flood?: string) {
+/** الخادم لا يرد لحظيًا (يُحدَّث أو مشغول): رسالة تقول ذلك بدل الرسالة العامة. */
+export const API_BUSY_ERROR =
+  "الخادم لا يرد الآن (قد يكون يُحدَّث). انتظر لحظات ثم حاول مرة ثانية.";
+let apiBusyError = API_BUSY_ERROR;
+export function setApiFallbackError(
+  text: string,
+  flood?: string,
+  busy?: string,
+) {
   apiFallbackError = text || API_FALLBACK_ERROR;
   if (flood) apiFloodError = flood;
+  if (busy) apiBusyError = busy;
 }
 /** رسالة «طلبات كثيرة» من حارس الطلبات (proxy) لا تمر بالخادم، فيضع نصها المعدَّل SaveToast. */
 let apiFloodError = "";
