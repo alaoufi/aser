@@ -28,6 +28,23 @@ type Sent = {
   recipients: number;
   reads: number;
 };
+/** صفحات الموقع الجاهزة لخانة الرابط (طلب المالك 2026-12-18)، بدل نسخ الرابط ولصقه. */
+const SITE = "https://jdtna.sa";
+const SITE_LINKS = [
+  { name: "مكتبة أكلات جدتنا", url: `${SITE}/recipes` },
+  { name: "إضافة طبخة للمكتبة", url: `${SITE}/recipes/new` },
+  { name: "الأسر المنتجة", url: `${SITE}/producers` },
+  { name: "طبخات اليوم", url: `${SITE}/browse` },
+  { name: "مائدة اليوم", url: `${SITE}/table` },
+  { name: "الأكلات الشعبية", url: `${SITE}/akalat` },
+  { name: "العروض الخاصة", url: `${SITE}/offers` },
+  { name: "الاشتراكات", url: `${SITE}/subscriptions` },
+  { name: "تسجيل أسرة منتجة", url: `${SITE}/register` },
+  { name: "دليل المستخدم", url: `${SITE}/guide` },
+  { name: "حكايتنا", url: `${SITE}/about` },
+  { name: "تواصل معنا", url: `${SITE}/support` },
+  { name: "الصفحة الرئيسية", url: `${SITE}/` },
+];
 const AUDIENCE: Record<Audience, string> = {
   members: "الأعضاء",
   families: "الأسر المنتجة",
@@ -255,7 +272,24 @@ export function MessagesAdmin() {
             />
           </label>
           <label className={css.field}>
+            اختر صفحة من الموقع للرابط
+            <select
+              value={SITE_LINKS.some((l) => l.url === link) ? link : ""}
+              onChange={(e) => setLink(e.target.value)}
+            >
+              <option value="">— رابط آخر أو بلا رابط —</option>
+              {SITE_LINKS.map((l) => (
+                <option key={l.url} value={l.url}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={css.field}>
             رابط (اختياري)
+            <span className={css.hint}>
+              يُملأ من القائمة أعلاه، أو الصق أي رابط يبدأ بـ https://
+            </span>
             <input
               type="url"
               dir="ltr"
