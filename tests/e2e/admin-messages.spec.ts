@@ -125,7 +125,17 @@ test("a manager sends a message to chosen members with an image and a link", asy
       "base64",
     ),
   });
+  // قائمة صفحات الموقع تملأ خانة الرابط، ويمكن الكتابة فيها بعدها.
+  await page
+    .getByLabel("اختر صفحة من الموقع للرابط")
+    .selectOption({ label: "مكتبة أكلات جدتنا" });
+  await expect(page.getByLabel(/^رابط/)).toHaveValue(
+    "https://jdtna.sa/recipes",
+  );
   await page.getByLabel(/^رابط/).fill("https://jdtna.sa/producers");
+  await page
+    .getByLabel("اختر صفحة من الموقع للرابط")
+    .selectOption({ label: "الأسر المنتجة" });
   await expect(send).toHaveText("إرسال إلى 1");
   await send.click();
   await expect(page.getByRole("status")).toContainText("أُرسلت الرسالة إلى 1.");
