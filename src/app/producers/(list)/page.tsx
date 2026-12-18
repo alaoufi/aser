@@ -12,8 +12,7 @@ import { pageTitle } from "@/app/page-title";
 export async function generateMetadata(): Promise<Metadata> {
   return {
     title: await pageTitle("x.misc.title.producers"),
-    description:
-      "الأسر المنتجة السعودية في أكلات جدتنا: أسر منتجة قريبة منك في الرياض وجدة ومكة والمدينة والدمام والقصيم وكل المملكة، تطبخ أكلات شعبية وطبخ بيت وتوصلها لك.",
+    description: await pageTitle("seo.producers.description"),
     alternates: { canonical: "/producers" },
   };
 }

@@ -61,7 +61,6 @@ import { ManagersOnly } from "@/components/public/managers-only";
 import { VisitTracker } from "@/components/public/visit-tracker";
 import { JsonLd } from "@/components/public/json-ld";
 import {
-  POPULAR_SEARCHES,
   SITE_DESCRIPTION,
   SITE_KEYWORDS,
   SITE_NAME,
@@ -155,10 +154,32 @@ export async function generateMetadata(): Promise<Metadata> {
       ? template
       : siteTextDefaults["x.misc.title.template"],
   };
-  if (!codes.length) return { ...siteMetadata, title };
-  return {
+  // الوصف وعنوان المشاركة ووصف صورتها من «نصوص الموقع» (طلب المالك 2026-12-18).
+  const t = textOf(texts ?? {});
+  const description = t("seo.site.description");
+  const shareTitle = t("seo.home.shareTitle");
+  const shared = {
     ...siteMetadata,
     title,
+    description,
+    openGraph: {
+      ...siteMetadata.openGraph,
+      title: shareTitle,
+      description,
+      images: [
+        {
+          url: "/brand/og-image.jpg",
+          width: 1200,
+          height: 630,
+          alt: t("seo.site.imageAlt"),
+        },
+      ],
+    },
+    twitter: { ...siteMetadata.twitter, title: shareTitle, description },
+  };
+  if (!codes.length) return shared;
+  return {
+    ...shared,
     verification: {
       ...siteMetadata.verification,
       other: {
@@ -536,22 +557,27 @@ export default async function RootLayout({
                 </h3>
                 <p>
                   {/* كل كلمة تفتح صفحة أكلتها في الدليل (محتوى حقيقي)، وما لا صفحة له يفتح البحث. */}
-                  {POPULAR_SEARCHES.map((q) => {
-                    const dish = findDish(q);
-                    return (
-                      <Link
-                        key={q}
-                        href={
-                          dish
-                            ? dishPath(dish)
-                            : `/browse?q=${encodeURIComponent(q)}`
-                        }
-                        prefetch={false}
-                      >
-                        {q}
-                      </Link>
-                    );
-                  })}
+                  {/* الكلمات من «نصوص الموقع» مفصولة بفاصلة (طلب المالك 2026-12-18). */}
+                  {txb("footer.popularSearches")
+                    .split(/[،,]/)
+                    .map((q) => q.trim())
+                    .filter(Boolean)
+                    .map((q) => {
+                      const dish = findDish(q);
+                      return (
+                        <Link
+                          key={q}
+                          href={
+                            dish
+                              ? dishPath(dish)
+                              : `/browse?q=${encodeURIComponent(q)}`
+                          }
+                          prefetch={false}
+                        >
+                          {q}
+                        </Link>
+                      );
+                    })}
                   <Link href="/akalat" prefetch={false}>
                     <T k="p.layout.t20" />
                   </Link>

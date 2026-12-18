@@ -22,11 +22,10 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   return {
     title: await pageTitle("x.misc.title.subscriptions"),
-    description:
-      "اشترك في أكل البيت من الأسر المنتجة القريبة منك: اشتراك يومي أو أسبوعي أو شهري أو لمدة محددة، فطور وغداء وعشاء مع التوصيل.",
+    description: await pageTitle("seo.subscriptions.description"),
     alternates: { canonical: "/subscriptions" },
     openGraph: openGraph({
-      title: "الاشتراكات — أكل بيت يومي وأسبوعي وشهري",
+      title: await pageTitle("seo.subscriptions.shareTitle"),
       url: "/subscriptions",
     }),
   };

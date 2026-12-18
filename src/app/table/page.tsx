@@ -8,7 +8,7 @@ import { pageTitle } from "@/app/page-title";
 export async function generateMetadata(): Promise<Metadata> {
   return {
     title: await pageTitle("x.misc.title.table"),
-    description: "كل الأطباق المتوفرة اليوم من الأسر المنتجة في منطقتك.",
+    description: await pageTitle("seo.table.description"),
     alternates: { canonical: "/table" },
   };
 }

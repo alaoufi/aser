@@ -8,8 +8,7 @@ import { pageTitle } from "@/app/page-title";
 export async function generateMetadata(): Promise<Metadata> {
   return {
     title: await pageTitle("x.misc.title.recipes"),
-    description:
-      "طبخات يكتبها أعضاء أكلات جدتنا بمكوناتها ومقاديرها وطريقتها، تراجعها الإدارة قبل نشرها.",
+    description: await pageTitle("seo.recipes.description"),
     alternates: { canonical: "/recipes" },
   };
 }

@@ -1,13 +1,16 @@
 import type { MetadataRoute } from "next";
+import { textOf } from "@/app/text-of";
+import { getSiteTexts } from "@/server/settings";
 
 /** تعريف التطبيق: يُثبَّت الموقع على الجوال كتطبيق بأيقونة ويفتح بلا شريط المتصفح. */
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  // الاسم والوصف والاختصارات من «نصوص الموقع» (طلب المالك 2026-12-18).
+  const t = textOf(await getSiteTexts().catch(() => ({})));
   return {
     id: "/",
-    name: "أكلات جدتنا",
-    short_name: "أكلات جدتنا",
-    description:
-      "طبخات تراثية ومنتجات غذائية من الأسر المنتجة السعودية، وتواصل مع الأسرة المنتجة مباشرة.",
+    name: t("app.manifest.name"),
+    short_name: t("app.manifest.name"),
+    description: t("app.manifest.description"),
     lang: "ar",
     dir: "rtl",
     start_url: "/?source=app",
@@ -44,9 +47,9 @@ export default function manifest(): MetadataRoute.Manifest {
       },
     ],
     shortcuts: [
-      { name: "مائدة اليوم", url: "/table" },
-      { name: "المحادثات", url: "/messages" },
-      { name: "طلباتي", url: "/orders" },
+      { name: t("app.manifest.table"), url: "/table" },
+      { name: t("app.manifest.chats"), url: "/messages" },
+      { name: t("app.manifest.orders"), url: "/orders" },
     ],
   };
 }

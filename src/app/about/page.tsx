@@ -7,8 +7,7 @@ import { pageTitle } from "@/app/page-title";
 export async function generateMetadata(): Promise<Metadata> {
   return {
     title: await pageTitle("x.misc.title.about"),
-    description:
-      "حكاية أكلات جدتنا: منصة سعودية تجمع الأسر المنتجة وأكلاتهم الشعبية وطبخ البيت مع الناس، ليطلبوا من الأسرة مباشرة.",
+    description: await pageTitle("seo.about.description"),
     alternates: { canonical: "/about" },
   };
 }

@@ -63,8 +63,8 @@ export async function generateMetadata({
     const found = (await getCategories()).find((c) => c.id === category);
     if (found)
       return page(
-        `${found.name} — أكل بيت من الأسر المنتجة`,
-        `${found.name} من بيوت الأسر المنتجة السعودية: أكلات شعبية وطبخ بيت بالتوصيل أو الاستلام. اطلب ${found.name} من الأسرة مباشرة في أكلات جدتنا.`,
+        await pageTitle("seo.browse.categoryShare", { name: found.name }),
+        await pageTitle("seo.browse.categoryDescription", { name: found.name }),
         `/browse?category=${encodeURIComponent(found.id)}`,
         await pageTitle("x.misc.title.browseCategory", { name: found.name }),
       );
@@ -73,8 +73,11 @@ export async function generateMetadata({
     const found = await getProducer(producer);
     if (found)
       return page(
-        `منتجات ${found.name}`,
-        `أكلات ${found.name}، أسرة منتجة في ${found.cityName}: أكل بيت وأكلات شعبية تطلبها من الأسرة مباشرة.`,
+        await pageTitle("seo.browse.familyShare", { name: found.name }),
+        await pageTitle("seo.browse.familyDescription", {
+          name: found.name,
+          city: found.cityName,
+        }),
         `/browse?producer=${encodeURIComponent(found.slug)}`,
         await pageTitle("x.misc.title.browseFamily", { name: found.name }),
       );
@@ -83,8 +86,10 @@ export async function generateMetadata({
     const found = (await getCities()).find((c) => c.regionId === region);
     if (found)
       return page(
-        `أكلات شعبية وأسر منتجة في ${found.regionName}`,
-        `أكل بيت وأكلات شعبية من الأسر المنتجة في ${found.regionName}: جريش وقرصان ومرقوق وكبسة وحلويات شعبية بالتوصيل أو الاستلام.`,
+        await pageTitle("seo.browse.regionShare", { region: found.regionName }),
+        await pageTitle("seo.browse.regionDescription", {
+          region: found.regionName,
+        }),
         `/browse?region=${encodeURIComponent(region)}`,
         await pageTitle("x.misc.title.browseRegion", {
           region: found.regionName,
@@ -95,15 +100,15 @@ export async function generateMetadata({
     // البحث باسم أكلة لها صفحة في الدليل: الرابط المعتمد صفحتها، فلا تتنافس صفحتان على الكلمة نفسها.
     const dish = findDish(q);
     return page(
-      `${q} — أكل بيت من الأسر المنتجة`,
-      `اطلب ${q} أكل بيت من الأسر المنتجة السعودية في أكلات جدتنا، بالتوصيل أو الاستلام من الأسرة مباشرة.`,
+      await pageTitle("seo.browse.queryShare", { q }),
+      await pageTitle("seo.browse.queryDescription", { q }),
       dish ? dishPath(dish) : `/browse?q=${encodeURIComponent(q)}`,
       await pageTitle("x.misc.title.browseQuery", { q }),
     );
   }
   return page(
-    "طبخات اليوم — أكلات شعبية وطبخ بيت",
-    "طبخات اليوم من الأسر المنتجة السعودية: أكلات شعبية وطبخ بيت متاح الآن قريب منك، تطلبه من الأسرة مباشرة.",
+    await pageTitle("seo.browse.share"),
+    await pageTitle("seo.browse.description"),
     "/browse",
     await pageTitle("x.misc.title.browse"),
   );

@@ -10,8 +10,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   return {
     title: await pageTitle("x.misc.title.app"),
-    description:
-      "حمّل تطبيق أكلات جدتنا على الآيفون من App Store أو على أندرويد من Google Play.",
+    description: await pageTitle("seo.app.description"),
     alternates: { canonical: "/app" },
   };
 }

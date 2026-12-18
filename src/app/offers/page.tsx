@@ -14,8 +14,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   return {
     title: await pageTitle("x.misc.title.offers"),
-    description:
-      "عروض الأسر المنتجة على الأكلات الشعبية وطبخ البيت: عروض الفطور والغداء والعشاء والمناسبات في منطقتك.",
+    description: await pageTitle("seo.offers.description"),
     alternates: { canonical: "/offers" },
   };
 }

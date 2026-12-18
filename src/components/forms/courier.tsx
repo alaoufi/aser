@@ -496,9 +496,10 @@ function NationalityField({ defaultValue = "" }: { defaultValue?: string }) {
         <option value="" disabled>
           {tx("courier.nationality.choose")}
         </option>
-        {NATIONALITIES.map((n) => (
+        {/* القيمة المحفوظة ثابتة، والاسم الظاهر من «نصوص الموقع» (2026-12-18). */}
+        {NATIONALITIES.map((n, i) => (
           <option key={n} value={n}>
-            {n}
+            {tx(`courier.nationality.option${i + 1}` as SiteTextKey) || n}
           </option>
         ))}
       </select>

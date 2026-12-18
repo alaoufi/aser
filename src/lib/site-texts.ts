@@ -9,6 +9,8 @@ import { texts as extraFamilyProfile } from "./site-texts-extra/familyProfile";
 import { texts as extraAccount } from "./site-texts-extra/account";
 import { texts as extraPages } from "./site-texts-extra/pages";
 import { texts as extraWidgets } from "./site-texts-extra/widgets";
+import { texts as extraDishes } from "./site-texts-extra/dishes";
+import { texts as extraSeo } from "./site-texts-extra/seo";
 
 /**
  * نصوص الواجهة القابلة للتعديل من الإدارة. القيمة الفارغة تعني «محذوف» فلا يُعرض النص،
@@ -552,6 +554,8 @@ export const siteTextDefaults = {
     "البحث يتجاوز الحروف المتشابهة: «أ إ آ ا» واحدة، و«ي ى» واحدة، و«ة ه» واحدة، ومثلها الهمزات والتشكيل والأرقام العربية والإنجليزية؛ فـ«كبسه» تجد «كبسة» و«ايدام» تجد «إيدام». ويبحث أيضًا في مكونات الطبق.",
   "guide.browse.step18":
     "في صفحة «البحث» تتغير النتائج مع كل حرف تكتبه دون ضغط «ابحث»، وإذا مسحت الكلمة تعود كل الأسر المنتجة. وتحت بطاقات الأسر في الرئيسية إعلان «مكتبة أكلات جدتنا»: اضغطه لتصفح الطبخات، أو «أضف طبختك».",
+  "guide.browse.step19":
+    "لكل أكلة شعبية في صفحات «الأكلات الشعبية» اسمها وتعريفها ومكوناتها في «نصوص الموقع» تحت «الأكلات الشعبية»، وكلمات «يبحث الناس عن» أسفل الصفحة في نص واحد مفصول بفاصلة. وفي بحث «نصوص الموقع» اكتب النص كما يظهر (مثل «إضافة لـفطور») فيجد النص بمتغيّره.",
   "guide.browse.link1": "طبخات اليوم",
   "guide.browse.link2": "الأسر المنتجة",
   "guide.browse.link3": "العروض الخاصة",
@@ -1731,6 +1735,8 @@ export const siteTextDefaults = {
   ...extraErrorsA,
   ...extraErrorsB,
   ...extraMisc,
+  ...extraDishes,
+  ...extraSeo,
 } as const;
 export type SiteTextKey = keyof typeof siteTextDefaults;
 export type SiteTexts = Record<SiteTextKey, string>;

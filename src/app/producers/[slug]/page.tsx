@@ -53,12 +53,27 @@ export async function generateMetadata({
       title: await pageTitle("x.misc.title.familyMissing"),
       robots: { index: false },
     };
-  const title = `${p.name} — أسرة منتجة في ${p.cityName}`;
+  const title = await pageTitle("seo.family.share", {
+    name: p.name,
+    city: p.cityName,
+  });
+  const part = async (
+    on: unknown,
+    key: Parameters<typeof pageTitle>[0],
+    vars?: Record<string, string>,
+  ) => (on ? " " + (await pageTitle(key, vars)) : "");
   const description = excerpt(
-    `${p.name} أسرة منتجة في ${p.cityName}${p.neighborhood ? " حي " + p.neighborhood : ""}، ${p.regionName}: أكل بيت وأكلات شعبية` +
-      (p.delivery ? " بالتوصيل" : "") +
-      (p.pickup ? " والاستلام" : "") +
-      `. ${p.description}`,
+    `${await pageTitle("seo.family.description", {
+      name: p.name,
+      city: p.cityName,
+      district: await part(p.neighborhood, "seo.family.district", {
+        name: p.neighborhood ?? "",
+      }),
+      region: p.regionName ?? "",
+      ways:
+        (await part(p.delivery, "seo.family.delivery")) +
+        (await part(p.pickup, "seo.family.pickup")),
+    })} ${p.description}`,
   );
   const image = p.logoUrl && safeMediaUrl(p.logoUrl);
   return {

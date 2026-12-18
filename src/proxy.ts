@@ -76,7 +76,11 @@ export function proxy(request: NextRequest) {
   };
   return path.startsWith("/api/")
     ? NextResponse.json(
-        { error: "طلبات كثيرة جدًا، انتظر قليلًا ثم حاول مجددًا" },
+        // النص المعدَّل من «نصوص الموقع» يضعه المتصفح بالمفتاح (الحارس لا يقرأ قاعدة البيانات).
+        {
+          error: "طلبات كثيرة جدًا، انتظر قليلًا ثم حاول مجددًا",
+          textKey: "x.err.flood.api",
+        },
         { status: 429, headers },
       )
     : new NextResponse(

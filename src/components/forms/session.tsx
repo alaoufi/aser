@@ -81,19 +81,29 @@ async function request<T>(url: string, opts?: ApiOptions): Promise<T> {
   }
   if (!r.ok)
     // البيانات مع الخطأ: الخادم قد يطلب تأكيدًا (confirm) قبل إجراء له أثر.
-    throw Object.assign(new Error(data.error || apiFallbackError), {
-      status: r.status,
-      data,
-    });
+    throw Object.assign(
+      new Error(
+        (data.textKey === "x.err.flood.api" && apiFloodError) ||
+          data.error ||
+          apiFallbackError,
+      ),
+      {
+        status: r.status,
+        data,
+      },
+    );
   announceSaved(url, options?.method, saved);
   return data as T;
 }
 /** رسالة الخطأ حين لا يذكر الخادم سببًا؛ SaveToast يضع النص المعدَّل من «نصوص الموقع». */
 export const API_FALLBACK_ERROR = "تعذر إتمام الطلب. يرجى المحاولة مجددًا.";
 let apiFallbackError = API_FALLBACK_ERROR;
-export function setApiFallbackError(text: string) {
+export function setApiFallbackError(text: string, flood?: string) {
   apiFallbackError = text || API_FALLBACK_ERROR;
+  if (flood) apiFloodError = flood;
 }
+/** رسالة «طلبات كثيرة» من حارس الطلبات (proxy) لا تمر بالخادم، فيضع نصها المعدَّل SaveToast. */
+let apiFloodError = "";
 /** نصا رسالة الحفظ الأصليان؛ SaveToast يعرض المعدَّل منهما من «نصوص الموقع». */
 export const SAVED_DEFAULT = "تم الحفظ";
 export const DELETED_DEFAULT = "تم الحذف";

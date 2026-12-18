@@ -4,7 +4,7 @@ import { textOf } from "@/app/text-of";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DISHES, dishPath, findDish } from "@/lib/dishes";
+import { dishesWith, dishPath, findDish } from "@/lib/dishes";
 import { absoluteUrl, excerpt, openGraph } from "@/lib/seo";
 import { JsonLd } from "@/components/public/json-ld";
 import { ProductCard } from "@/components/public/ui";
@@ -16,11 +16,17 @@ export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const dish = findDish((await params).slug);
-  if (!dish) return { title: await pageTitle("x.misc.title.dishMissing") };
-  const title = `${dish.name} — أكلة شعبية من بيوت الأسر المنتجة`;
+  const found = findDish((await params).slug);
+  if (!found) return { title: await pageTitle("x.misc.title.dishMissing") };
+  const dish = dishesWith(textOf(await getSiteTexts())).find(
+    (d) => d.slug === found.slug,
+  )!;
+  const title = await pageTitle("seo.dish.share", { name: dish.name });
   const description = excerpt(
-    `${dish.lead} اطلب ${dish.name} من الأسر المنتجة السعودية في أكلات جدتنا.`,
+    await pageTitle("seo.dish.description", {
+      lead: dish.lead,
+      name: dish.name,
+    }),
   );
   return {
     title: await pageTitle("x.misc.title.dish", { name: dish.name }),
@@ -32,14 +38,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /** صفحة أكلة شعبية: تعريفها ومكوناتها ومناسبتها، ثم منتجات الأسر المنتجة منها. */
 export default async function DishPage({ params }: Props) {
-  const dish = findDish((await params).slug);
-  if (!dish) notFound();
+  const found = findDish((await params).slug);
+  if (!found) notFound();
   const [products, texts] = await Promise.all([
-    searchProducts({ q: dish.search }),
+    searchProducts({ q: found.search }),
     getSiteTexts(),
   ]);
-  const others = DISHES.filter((d) => d.slug !== dish.slug);
   const txb = textOf(texts);
+  // نصوص الأكلات من «نصوص الموقع» (طلب المالك 2026-12-18).
+  const all = dishesWith(txb);
+  const dish = all.find((d) => d.slug === found.slug)!;
+  const others = all.filter((d) => d.slug !== dish.slug);
   return (
     <article className="wrap prose page-space dish-page">
       <JsonLd
@@ -47,8 +56,8 @@ export default async function DishPage({ params }: Props) {
           "@context": "https://schema.org",
           "@type": "BreadcrumbList",
           itemListElement: [
-            { name: "الرئيسية", path: "/" },
-            { name: "الأكلات الشعبية", path: "/akalat" },
+            { name: txb("p.layout.t2"), path: "/" },
+            { name: txb("p.akalatOne.t2"), path: "/akalat" },
             { name: dish.name, path: dishPath(dish) },
           ].map((item, index) => ({
             "@type": "ListItem",

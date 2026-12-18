@@ -1,7 +1,7 @@
 import { T } from "@/components/site-texts";
 import Link from "next/link";
 import { describeFood, type FoodIntent } from "@/lib/food-intent";
-import { DISHES, dishPath } from "@/lib/dishes";
+import { DISHES, dishKey, dishPath } from "@/lib/dishes";
 
 /**
  * «فهمنا طلبك»: ما فهمه الموقع من جملة العميل، وسؤال واحد عن أول ما ينقص الطلب
@@ -50,7 +50,7 @@ export function UnderstoodRequest({
                 href={`/browse?q=${encodeURIComponent(`${d.search} ${asked}`)}`}
                 prefetch={false}
               >
-                {d.name}
+                <T k={dishKey(d.id, "name")} />
               </Link>
             ))}
           </p>
@@ -98,7 +98,7 @@ export function UnderstoodRequest({
             <span key={d.slug}>
               {i > 0 && "، "}
               <Link href={dishPath(d)} prefetch={false}>
-                {d.name}
+                <T k={dishKey(d.id, "name")} />
               </Link>
             </span>
           ))}
