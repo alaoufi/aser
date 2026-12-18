@@ -72,7 +72,12 @@ async function request<T>(url: string, opts?: ApiOptions): Promise<T> {
     if (attempt) await pause(1200 * attempt);
     try {
       r = await send();
-      if (!BUSY_STATUS.has(r.status)) break;
+      // ردّ التطبيق نفسه (JSON بسبب الخطأ) نهائي ولا يُعاد؛ الإعادة لردّ البوابة حين لا يرد التطبيق.
+      if (
+        !BUSY_STATUS.has(r.status) ||
+        r.headers.get("content-type")?.includes("json")
+      )
+        break;
     } catch {
       if (attempt === (read ? 2 : 0))
         throw Object.assign(new Error(apiBusyError), { status: 0, data: {} });
