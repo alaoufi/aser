@@ -14,7 +14,10 @@ test(
     const { db } = await import("../src/server/db");
     const m = await import("../src/server/admin-messages");
     const { setPushTransport } = await import("../src/server/push");
-    setPushTransport(async () => {});
+    const pushed: string[] = [];
+    setPushTransport(async (_sub, data) => {
+      pushed.push(data);
+    });
     const pool = db();
     assert.match(
       (await pool.query("SELECT current_database() AS n")).rows[0].n,
@@ -110,6 +113,11 @@ test(
       assert.ok(!got.includes(member) && !got.includes(reviewer));
       assert.ok(!got.includes(boss));
 
+      const { subscribePush } = await import("../src/server/push");
+      await subscribePush(as(member, "customer"), {
+        endpoint: `https://push.invalid/admin-msg-${member}`,
+        keys: { p256dh: "p".repeat(40), auth: "a".repeat(16) },
+      });
       // لمحدد: العضو وحده، ولو أُرسل معه معرّف أسرة خارج الفئة.
       const one = await m.sendAdminMessage(
         manager,
@@ -126,10 +134,24 @@ test(
       assert.equal(one.recipients, 1);
       for (let i = 0; i < 60 && (await titles(member)).length < 1; i++)
         await new Promise((r) => setTimeout(r, 50));
+      // المتصفح: إشعار يبقى ظاهرًا حتى يُفتح، ومدة بقائه لا تُرسل في محتواه.
+      for (let i = 0; i < 60 && !pushed.length; i++)
+        await new Promise((r) => setTimeout(r, 50));
+      const web = JSON.parse(pushed.at(-1) ?? "{}");
+      assert.equal(web.title, "لك وحدك");
+      assert.equal(web.sticky, true);
+      assert.equal(web.ttl, undefined);
       assert.deepEqual(await titles(member), [
         { title: "لك وحدك", url: `/notifications/m/${one.id}` },
       ]);
 
+      // نافذة الموقع: أحدث غير المقروء للمستلم، ولا شيء لغيره.
+      const pending = await m.unreadAdminMessage(as(member, "customer"));
+      assert.equal(pending.message?.id, one.id);
+      assert.equal(
+        (await m.unreadAdminMessage(as(plain, "customer"))).message,
+        null,
+      );
       // يقرؤها مستلمها فتُعلَّم مقروءة؛ وغيره لا يراها.
       const read = await m.readAdminMessage(as(member, "customer"), one.id);
       assert.equal(read.title, "لك وحدك");
@@ -137,6 +159,11 @@ test(
       await assert.rejects(
         m.readAdminMessage(as(familyUser, "producer"), one.id),
         { status: 404 },
+      );
+      // بعد القراءة لا تعود النافذة.
+      assert.equal(
+        (await m.unreadAdminMessage(as(member, "customer"))).message,
+        null,
       );
       const sent = await m.adminMessages(manager);
       const row = sent.find((s) => s.id === one.id);
@@ -175,6 +202,10 @@ test(
       );
     } finally {
       setPushTransport(null);
+      await pool.query(
+        "DELETE FROM jdatna.push_subscriptions WHERE user_id=ANY($1)",
+        [users],
+      );
       // رسالة «للجميع» وصلت لكل حسابات قاعدة الاختبار: تُحذف إشعاراتها كلها.
       await pool.query("DELETE FROM jdatna.notifications WHERE tag=ANY($1)", [
         ids.map((id) => `admin-message-${id}`),

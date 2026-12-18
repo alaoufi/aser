@@ -1321,6 +1321,8 @@ export const siteTextDefaults = {
   "adminMsg.loading": "جارٍ فتح الرسالة…",
   "adminMsg.openLink": "فتح الرابط ↗",
   "adminMsg.back": "← كل الإشعارات",
+  "adminMsg.popupRead": "اقرأ الرسالة",
+  "adminMsg.popupLater": "لاحقًا",
   "adocs.title": "مستندات الأسر",
   "adocs.note":
     "كل ما رفعته الأسر من مستندات، الأحدث أولًا. «عرض» يفتح الصورة أو PDF، وكل فتح يُسجَّل في سجل الإدارة.",
