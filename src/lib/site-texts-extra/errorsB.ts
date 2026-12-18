@@ -131,4 +131,10 @@ export const texts = {
   "x.err.family.pickupLocation":
     "حدد موقع التسليم المباشر: العنوان أو رابط الخرائط",
   "x.err.family.location": "اكتب موقع الأسرة كاملًا: العنوان أو رابط الخرائط",
+  "x.err.interest.familyOnly": "قائمة المهتمين للأسرة المعتمدة صاحبة الحساب",
+  "x.err.interest.ownFamily": "لا تنضم لقائمة أسرتك من حسابك نفسه",
+  "x.err.interest.contactsOnly": "تدعو لقائمتك من تعامل مع أسرتك فقط",
+  "x.err.interest.already": "العميل في قائمتك",
+  "x.err.interest.dailyLimit": "وصلت حد رسائل اليوم لقائمة المهتمين، أرسل غدًا",
+  "x.err.interest.empty": "لا أحد في قائمة المهتمين بعد",
 } as const;

@@ -382,6 +382,31 @@ export const labels: Record<keyof typeof texts, string> = {
   "x.familyProfile.fans.notify.follow":
     "المعجبون والمتابعون: خيار إشعار المتابعة",
   "x.familyProfile.fans.saved": "المعجبون والمتابعون: رسالة حفظ خيار الإشعار",
+  "x.familyProfile.interest.tab": "تبويب لوحة الأسرة «قائمة المهتمين»",
+  "x.familyProfile.interest.title": "قائمة المهتمين: عنوان الصفحة",
+  "x.familyProfile.interest.intro": "قائمة المهتمين: الشرح أعلى الصفحة",
+  "x.familyProfile.interest.loading": "قائمة المهتمين: رسالة التحميل",
+  "x.familyProfile.interest.compose": "قائمة المهتمين: عنوان نموذج الرسالة",
+  "x.familyProfile.interest.titleLabel": "قائمة المهتمين: حقل العنوان",
+  "x.familyProfile.interest.bodyLabel": "قائمة المهتمين: حقل النص",
+  "x.familyProfile.interest.productLabel":
+    "قائمة المهتمين: اختيار منتج للرسالة",
+  "x.familyProfile.interest.productNone":
+    "قائمة المهتمين: الخيار الأول في قائمة المنتجات",
+  "x.familyProfile.interest.send":
+    "قائمة المهتمين: زر الإرسال ({n} عدد المنضمين)",
+  "x.familyProfile.interest.remaining":
+    "قائمة المهتمين: الرسائل المتبقية اليوم",
+  "x.familyProfile.interest.delivered": "قائمة المهتمين: رسالة نجاح الإرسال",
+  "x.familyProfile.interest.members": "قائمة المهتمين: عنوان قائمة المنضمين",
+  "x.familyProfile.interest.invited": "قائمة المهتمين: عنوان قائمة المدعوين",
+  "x.familyProfile.interest.contacts":
+    "قائمة المهتمين: عنوان من طلب أو حادث أو تابع أو أعجب",
+  "x.familyProfile.interest.invite": "قائمة المهتمين: زر دعوة عميل",
+  "x.familyProfile.interest.none": "قائمة المهتمين: قائمة فارغة",
+  "x.familyProfile.interest.noName": "قائمة المهتمين: من سجّل بلا اسم",
+  "x.familyProfile.interest.history": "قائمة المهتمين: عنوان الرسائل السابقة",
+  "x.familyProfile.interest.historyLine": "قائمة المهتمين: سطر الرسالة السابقة",
 };
 
 export const group = "لوحة الأسرة: الملف والإعدادات";

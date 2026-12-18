@@ -5870,3 +5870,31 @@ html[data-filtering] .search-results {
   justify-content: flex-end;
   margin: 4px 0 10px;
 }
+
+/* «قائمة المهتمين مع أسرة …» في صفحة الأسرة (2026-12-18). */
+.interest-box {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 12px 14px;
+  border: 1px solid #ead6b4;
+  border-radius: 14px;
+  background: #fffaf1;
+}
+.interest-box p {
+  margin: 0;
+  line-height: 1.7;
+}
+.interest-box small {
+  color: #74634f;
+}
+.interest-box[data-status="invited"] {
+  border-color: var(--olive);
+}
+.interest-actions {
+  display: flex;
+  gap: 8px;
+}
+.interest-actions .button {
+  flex: 1;
+}

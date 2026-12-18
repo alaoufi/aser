@@ -294,6 +294,7 @@ export async function submitOrder(user: SessionUser | null, input: unknown) {
     return {
       id,
       status: "pending",
+      producerId: product.producerId as string,
       notify: {
         to: (product as unknown as { producerUser: string }).producerUser,
         title: await msg("msg.order.new.title", { product: product.name }),
@@ -314,6 +315,11 @@ export async function submitOrder(user: SessionUser | null, input: unknown) {
       url: "/dashboard/orders",
       tag: `order-${result.id}`,
     });
+    // مع كل طلب منتج: دعوة العميل لـ«قائمة المهتمين مع أسرة …» إن لم يكن فيها ولم يرفضها (2026-12-18).
+    if ("producerId" in result && result.producerId) {
+      const { inviteAfterOrder } = await import("./interest");
+      void inviteAfterOrder(user.id, result.producerId);
+    }
   }
   return { id: result.id, status: result.status };
 }

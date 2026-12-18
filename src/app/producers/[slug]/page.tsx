@@ -10,6 +10,7 @@ import { identityProps } from "@/lib/brand";
 import { ReportButton } from "@/components/public/report-button";
 import { getPublicCoverage } from "@/server/coverage";
 import { FamilySocial } from "@/components/public/family-social";
+import { InterestButton } from "@/components/public/interest-button";
 import { ShareButton } from "@/components/public/share-button";
 import { FamilyViews, ProductViewBadge } from "@/components/public/visit-stats";
 import { ChatButton } from "@/components/forms/chat";
@@ -216,6 +217,7 @@ export default async function ProducerDetail({
               orders={p.orderCount ?? 0}
               joined={p.createdAt ? siteDate(p.createdAt) : undefined}
             />
+            <InterestButton producerId={p.id} />
             {p.notCookingToday && (
               <p role="status" className="muted">
                 <T k="p.family.t2" />

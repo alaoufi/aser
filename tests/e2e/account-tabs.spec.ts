@@ -39,6 +39,7 @@ test("the family dashboard sections are 3D tabs, and the current one is marked",
     "مكتبة الصور",
     "المشاهدات",
     "المعجبون والمتابعون",
+    "قائمة المهتمين",
     "التغطية",
     "مندوبي الخاص",
   ]);
