@@ -1,4 +1,5 @@
 import { createOtp } from "./otp";
+import { DEFAULT_MEMBER_NAME } from "../lib/member-name";
 import { z } from "zod";
 import { smsTransportConfigured } from "./sms";
 import {
@@ -422,7 +423,7 @@ export async function verifyOtp(
             [
               randomUUID(),
               challenge.phone,
-              name?.trim() || "عضو جديد",
+              name?.trim() || DEFAULT_MEMBER_NAME,
               (await import("./store-review")).isReviewPhone(challenge.phone),
             ],
           )

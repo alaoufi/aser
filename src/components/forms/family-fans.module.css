@@ -1,0 +1,61 @@
+/* لوحة الأسرة ← المعجبون والمتابعون */
+.notify {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border: 1px solid #ead9bd;
+  border-radius: 14px;
+  background: #fff;
+}
+.notify legend {
+  padding: 0 6px;
+  font-weight: 800;
+}
+.notify p {
+  margin: 0;
+}
+.notify label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-weight: 700;
+}
+.notify input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--olive);
+}
+.group {
+  margin: 0 0 18px;
+}
+.group h2 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+.list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 10px 14px;
+  border: 1px solid #ead9bd;
+  border-radius: 12px;
+  background: #fff;
+}
+.list time {
+  margin-inline-start: auto;
+  font-size: 13px;
+  color: #74634f;
+}
+.list a {
+  font-size: 14px;
+}

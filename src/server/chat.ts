@@ -8,6 +8,7 @@ import { HttpError } from "./security";
 import { notifyUser } from "./push";
 import { publishLive } from "./live";
 import { can } from "../lib/permissions";
+import { knownName } from "../lib/member-name";
 import { prepareReceipt, type PreparedReceipt } from "./chat-receipt";
 import {
   dropChatMedia,
@@ -338,7 +339,7 @@ export async function participant(
       `SELECT c.id,c.customer_id,COALESCE(p.user_id,c.courier_id) AS producer_user,c.blocked_by,c.producer_id,
         c.customer_read_at,c.producer_read_at,c.customer_delivered_at,c.producer_delivered_at,
         ${TITLE_SQL} AS title,${KIND_SQL} AS kind,
-        p.slug AS "producerSlug",COALESCE(c.visible_from,'-infinity') AS visible_from
+        p.slug AS "producerSlug",p.name AS "familyName",COALESCE(c.visible_from,'-infinity') AS visible_from
        FROM jdatna.conversations c
        ${COUNTERPART_JOINS}
        WHERE c.id=$2 AND c.deleted_at IS NULL AND (c.customer_id=$1 OR p.user_id=$1 OR c.courier_id=$1)${lock ? " FOR UPDATE OF c" : ""}`,
@@ -598,6 +599,8 @@ async function deliverMessage(
       message,
       to: c.side === "customer" ? raw.producer_user : raw.customer_id,
       conversation: c.id,
+      side: c.side,
+      familyName: (c as unknown as { familyName: string | null }).familyName,
     };
   });
   // «مراقبة المحادثات» (2026-12-04): فحص آلي يعلّم الرسالة المشبوهة للإدارة، دون انتظار.
@@ -610,8 +613,16 @@ async function deliverMessage(
     c: sent.conversation,
   });
   // إشعار الجوال للطرف الآخر بعد حفظ الرسالة، دون انتظار يؤخر المرسل.
+  // اسم المرسل في الإشعار (ملاحظة المالك 2026-12-18): الأسرة باسمها، والعضو باسمه إن كان معروفًا؛
+  // والاسم المؤقت «عضو جديد» لا يُعرض، فيكون العنوان «رسالة جديدة» فقط.
+  const sender =
+    sent.side === "producer" && sent.familyName
+      ? sent.familyName
+      : knownName(user.name);
   void notifyUser(sent.to, {
-    title: await msg("msg.chat.title", { name: user.name }),
+    title: sender
+      ? await msg("msg.chat.title", { name: sender })
+      : await msg("msg.chat.titleNoName"),
     body: body.length > 140 ? `${body.slice(0, 140)}…` : body,
     url: `/messages?c=${sent.conversation}`,
     tag: `chat-${sent.conversation}`,

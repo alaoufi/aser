@@ -360,6 +360,28 @@ export const labels: Record<keyof typeof texts, string> = {
   "x.familyProfile.scope.shippingFee": "نطاق التوصيل: عنوان حقل رسوم الشحن",
   "x.familyProfile.scope.shippingFeePlaceholder":
     "نطاق التوصيل: النص التوضيحي داخل حقل رسوم الشحن",
+  "x.familyProfile.fans.tab": "تبويب لوحة الأسرة «المعجبون والمتابعون»",
+  "x.familyProfile.fans.title": "المعجبون والمتابعون: عنوان الصفحة",
+  "x.familyProfile.fans.loading": "المعجبون والمتابعون: رسالة التحميل",
+  "x.familyProfile.fans.followers":
+    "المعجبون والمتابعون: عنوان قائمة المتابعين ({n} العدد)",
+  "x.familyProfile.fans.likes":
+    "المعجبون والمتابعون: عنوان قائمة المعجبين بالأسرة ({n} العدد)",
+  "x.familyProfile.fans.productLikes":
+    "المعجبون والمتابعون: عنوان قائمة المعجبين بالمنتجات ({n} العدد)",
+  "x.familyProfile.fans.none": "المعجبون والمتابعون: قائمة فارغة",
+  "x.familyProfile.fans.onProduct":
+    "المعجبون والمتابعون: المنتج الذي أعجب العضو ({product})",
+  "x.familyProfile.fans.notifyTitle":
+    "المعجبون والمتابعون: عنوان خيارات الإشعارات",
+  "x.familyProfile.fans.notifyHint":
+    "المعجبون والمتابعون: شرح خيارات الإشعارات",
+  "x.familyProfile.fans.notify.rating":
+    "المعجبون والمتابعون: خيار إشعار التقييم",
+  "x.familyProfile.fans.notify.like": "المعجبون والمتابعون: خيار إشعار الإعجاب",
+  "x.familyProfile.fans.notify.follow":
+    "المعجبون والمتابعون: خيار إشعار المتابعة",
+  "x.familyProfile.fans.saved": "المعجبون والمتابعون: رسالة حفظ خيار الإشعار",
 };
 
 export const group = "لوحة الأسرة: الملف والإعدادات";
