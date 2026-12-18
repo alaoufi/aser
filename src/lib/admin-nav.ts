@@ -130,6 +130,14 @@ export const NAV_GROUPS: AdminNavGroup[] = [
         perm: "support",
         data: ["/api/admin/support?status=open"],
       },
+      {
+        // «مراسلة الأعضاء والأسر» (طلب المالك 2026-12-18): رسالة لواحد أو أكثر أو للجميع.
+        to: "/admin/messages",
+        icon: "broadcast",
+        labelKey: "مراسلة الأعضاء والأسر",
+        perm: "messages",
+        data: ["/api/admin/messages"],
+      },
     ],
   },
   {

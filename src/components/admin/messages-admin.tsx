@@ -1,0 +1,299 @@
+"use client";
+import { useEffect, useState } from "react";
+import { api, s } from "@/components/forms/shared";
+
+/**
+ * «مراسلة الأعضاء والأسر» (طلب المالك 2026-12-18): رسالة بعنوان ونص، وصورة ورابط اختياريين، لعضو أو
+ * أكثر أو للجميع، والفئة: الأعضاء أو الأسر المنتجة أو الاثنان. تصل إشعارًا، وتُفتح في صفحتها.
+ * نصوص الإدارة بالعربية في الكود (قرار المالك 2026-12-17: «بدون لوحة الإدارة»).
+ */
+type Audience = "members" | "families" | "both";
+type Person = {
+  id: string;
+  name: string;
+  family: string | null;
+  kind: "member" | "family";
+};
+type Sent = {
+  id: string;
+  title: string;
+  body: string;
+  link: string | null;
+  image: boolean;
+  audience: Audience;
+  target: "all" | "selected";
+  createdAt: string;
+  sentBy: string | null;
+  recipients: number;
+  reads: number;
+};
+const AUDIENCE: Record<Audience, string> = {
+  members: "الأعضاء",
+  families: "الأسر المنتجة",
+  both: "الأعضاء والأسر",
+};
+const when = (at: string) =>
+  new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Riyadh",
+  }).format(new Date(at));
+const who = (p: Person) =>
+  p.kind === "family" && p.family ? `${p.family} (${p.name})` : p.name;
+
+export function MessagesAdmin() {
+  const [audience, setAudience] = useState<Audience>("both");
+  const [target, setTarget] = useState<"all" | "selected">("all");
+  const [q, setQ] = useState("");
+  const [found, setFound] = useState<{ items: Person[]; total: number }>({
+    items: [],
+    total: 0,
+  });
+  const [picked, setPicked] = useState<Person[]>([]);
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [link, setLink] = useState("");
+  const [image, setImage] = useState<File | null>(null);
+  const [sent, setSent] = useState<Sent[] | null>(null);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const loadSent = () =>
+    api<Sent[]>("/api/admin/messages")
+      .then(setSent)
+      .catch((e) => setError((e as Error).message));
+  useEffect(() => {
+    void loadSent();
+  }, []);
+  // البحث مع الكتابة (بعد توقف قصير)، وعدد الفئة كلها لخيار «الجميع».
+  useEffect(() => {
+    const t = setTimeout(() => {
+      api<{ items: Person[]; total: number }>(
+        `/api/admin/messages/recipients?audience=${audience}&q=${encodeURIComponent(q)}`,
+      )
+        .then(setFound)
+        .catch((e) => setError((e as Error).message));
+    }, 250);
+    return () => clearTimeout(t);
+  }, [audience, q]);
+
+  function changeAudience(a: Audience) {
+    setAudience(a);
+    // من اختير لا يبقى إن لم يعد من الفئة.
+    setPicked((list) =>
+      a === "both"
+        ? list
+        : list.filter((p) => (a === "families") === (p.kind === "family")),
+    );
+  }
+  const toggle = (p: Person) =>
+    setPicked((list) =>
+      list.some((x) => x.id === p.id)
+        ? list.filter((x) => x.id !== p.id)
+        : [...list, p],
+    );
+  const count = target === "all" ? found.total : picked.length;
+
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setDone("");
+    if (
+      !window.confirm(
+        `إرسال «${title.trim()}» إلى ${count} ${target === "all" ? `(كل ${AUDIENCE[audience]})` : "مستلم"}؟`,
+      )
+    )
+      return;
+    setBusy(true);
+    try {
+      const form = new FormData();
+      form.set(
+        "data",
+        JSON.stringify({
+          title,
+          body,
+          link,
+          audience,
+          target,
+          ids: target === "selected" ? picked.map((p) => p.id) : [],
+        }),
+      );
+      if (image) form.set("image", image);
+      const r = await api<{ recipients: number }>("/api/admin/messages", {
+        method: "POST",
+        body: form,
+      });
+      setDone(`أُرسلت الرسالة إلى ${r.recipients}.`);
+      setTitle("");
+      setBody("");
+      setLink("");
+      setImage(null);
+      setPicked([]);
+      void loadSent();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section>
+      <h1>مراسلة الأعضاء والأسر</h1>
+      <p className={s.muted}>
+        رسالة تصل إشعارًا في الجرس والجوال، ويفتحها المستلم في صفحتها بالصورة
+        والرابط.
+      </p>
+      {error && (
+        <p className={s.error} role="alert">
+          {error}
+        </p>
+      )}
+      {done && (
+        <p className={s.notice} role="status">
+          {done}
+        </p>
+      )}
+      <form onSubmit={send} className={s.form} aria-label="رسالة جديدة">
+        <fieldset>
+          <legend>المستلمون</legend>
+          <label>
+            الفئة
+            <select
+              value={audience}
+              onChange={(e) => changeAudience(e.target.value as Audience)}
+            >
+              <option value="both">الأعضاء والأسر</option>
+              <option value="members">الأعضاء</option>
+              <option value="families">الأسر المنتجة</option>
+            </select>
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="target"
+              checked={target === "all"}
+              onChange={() => setTarget("all")}
+            />{" "}
+            الجميع ({found.total})
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="target"
+              checked={target === "selected"}
+              onChange={() => setTarget("selected")}
+            />{" "}
+            أشخاص محددون
+          </label>
+          {target === "selected" && (
+            <>
+              <label>
+                ابحث بالاسم أو اسم الأسرة أو الجوال
+                <input
+                  type="search"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                />
+              </label>
+              <ul
+                aria-label="نتائج البحث"
+                style={{ listStyle: "none", padding: 0 }}
+              >
+                {found.items.map((p) => (
+                  <li key={p.id}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={picked.some((x) => x.id === p.id)}
+                        onChange={() => toggle(p)}
+                      />{" "}
+                      {who(p)} — {p.kind === "family" ? "أسرة" : "عضو"}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <p>
+                المختارون ({picked.length}):{" "}
+                {picked.map((p) => who(p)).join("، ") || "لا أحد"}
+              </p>
+            </>
+          )}
+        </fieldset>
+        <label>
+          عنوان الرسالة
+          <input
+            value={title}
+            maxLength={120}
+            required
+            onChange={(e) => setTitle(e.target.value)}
+          />
+        </label>
+        <label>
+          نص الرسالة
+          <textarea
+            value={body}
+            maxLength={2000}
+            rows={6}
+            required
+            onChange={(e) => setBody(e.target.value)}
+          />
+        </label>
+        <label>
+          صورة (اختياري، JPEG أو PNG حتى 5 ميجابايت)
+          <input
+            type="file"
+            accept="image/jpeg,image/png"
+            onChange={(e) => setImage(e.target.files?.[0] ?? null)}
+          />
+        </label>
+        <label>
+          رابط (اختياري)
+          <input
+            type="url"
+            dir="ltr"
+            placeholder="https://"
+            value={link}
+            maxLength={500}
+            onChange={(e) => setLink(e.target.value)}
+          />
+        </label>
+        <button
+          type="submit"
+          className="button"
+          disabled={busy || !count || !title.trim() || !body.trim()}
+        >
+          {busy ? "جارٍ الإرسال…" : `إرسال إلى ${count}`}
+        </button>
+      </form>
+      <h2>الرسائل المرسلة</h2>
+      {!sent ? (
+        <p role="status">جارٍ التحميل…</p>
+      ) : sent.length ? (
+        <ul
+          aria-label="الرسائل المرسلة"
+          style={{ listStyle: "none", padding: 0 }}
+        >
+          {sent.map((m) => (
+            <li key={m.id} className={s.card}>
+              <strong>{m.title}</strong>
+              <p style={{ whiteSpace: "pre-wrap" }}>{m.body}</p>
+              <small>
+                {AUDIENCE[m.audience]} ·{" "}
+                {m.target === "all" ? "الجميع" : "محددون"} · وصلت {m.recipients}{" "}
+                · قرأها {m.reads}
+                {m.image ? " · بصورة" : ""}
+                {m.link ? " · برابط" : ""} · {when(m.createdAt)}
+                {m.sentBy ? ` · ${m.sentBy}` : ""}
+              </small>{" "}
+              <a href={`/notifications/m/${m.id}`}>عرض</a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className={s.muted}>لم تُرسل رسالة بعد.</p>
+      )}
+    </section>
+  );
+}
