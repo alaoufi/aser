@@ -1,4 +1,5 @@
 import { REGION_COOKIE } from "@/lib/region-cookie";
+import { PageShare } from "@/components/public/page-share";
 import { cookies } from "next/headers";
 import type { Metadata } from "next";
 import { getCities, todayProducts } from "@/server/catalog";
@@ -28,6 +29,9 @@ export default async function TablePage({
   const products = await todayProducts({ region });
   return (
     <div className="page-space">
+      <div className="wrap">
+        <PageShare page="table" />
+      </div>
       <TodayTable
         products={products}
         regions={regions}

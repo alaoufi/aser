@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { PageShare } from "./page-share";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { T, useTx } from "@/components/site-texts";
@@ -207,7 +208,6 @@ export function RecipeForm() {
 /** الطباعة والمشاركة: تظهر فقط إن سمح الكاتب. */
 export function RecipeShare({ title }: { title: string }) {
   const { txb } = useTx();
-  const [copied, setCopied] = useState(false);
   return (
     <div className="recipe-actions no-print">
       <button
@@ -217,29 +217,7 @@ export function RecipeShare({ title }: { title: string }) {
       >
         {txb("recipes.print")}
       </button>
-      <button
-        type="button"
-        className="button secondary"
-        onClick={async () => {
-          const url = location.href.split("?")[0];
-          const text = txb("recipes.shareText", { title });
-          try {
-            if (navigator.share) {
-              await navigator.share({ title, text, url });
-              return;
-            }
-            await navigator.clipboard.writeText(`${text}\n${url}`);
-            setCopied(true);
-          } catch {}
-        }}
-      >
-        {txb("recipes.share")}
-      </button>
-      {copied && (
-        <span role="status">
-          <T k="recipes.copied" />
-        </span>
-      )}
+      <PageShare page="recipe" title={title} />
     </div>
   );
 }

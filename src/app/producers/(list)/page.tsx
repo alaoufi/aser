@@ -1,4 +1,5 @@
 import { REGION_COOKIE } from "@/lib/region-cookie";
+import { PageShare } from "@/components/public/page-share";
 import { T } from "@/components/site-texts";
 import { textOf } from "@/app/text-of";
 import { getSiteTexts } from "@/server/settings";
@@ -47,6 +48,7 @@ export default async function Producers({
         <h1>
           <T k="p.producers.t2" />
         </h1>
+        <PageShare page="producers" />
         <p>
           <T k="p.producers.t3" />
         </p>

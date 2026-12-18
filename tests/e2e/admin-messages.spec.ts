@@ -75,7 +75,6 @@ test("a manager sends a message to chosen members with an image and a link", asy
         audience: data.audience,
         target: data.target,
         createdAt: "2026-12-18T10:00:00Z",
-        sentBy: "المدير",
         recipients: 1,
         reads: 0,
       });
@@ -146,6 +145,27 @@ test("a manager sends a message to chosen members with an image and a link", asy
   const list = page.getByRole("list", { name: "الرسائل المرسلة" });
   await expect(list).toContainText("عرض الأسبوع");
   await expect(list).toContainText("وصلت 1");
+  // لا يظهر اسم المرسل، والرابط الاختياري ظاهر (ملاحظة المالك 2026-12-18).
+  await expect(list).not.toContainText("المدير");
+  await expect(
+    list.getByRole("link", { name: "https://jdtna.sa/producers" }),
+  ).toHaveAttribute("href", "https://jdtna.sa/producers");
+  // «عرض» يفتح الرسالة كما تصل في الصفحة نفسها: الصورة والنص والروابط تعمل.
+  await page.route("**/api/admin/messages/*/image", (r) =>
+    r.fulfill({
+      contentType: "image/png",
+      body: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+        "base64",
+      ),
+    }),
+  );
+  await list.getByRole("button", { name: "عرض الرسالة كما تصل" }).click();
+  await expect(list.locator("img")).toBeVisible();
+  await expect(
+    list.getByRole("link", { name: "فتح الرابط ↗" }),
+  ).toHaveAttribute("href", "https://jdtna.sa/producers");
+  await expect(page).toHaveURL(/\/admin\/messages$/);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -162,7 +182,7 @@ test("a recipient opens the message page with its image and link", async ({
       json: {
         id: "33333333-3333-4333-8333-333333333333",
         title: "عرض الأسبوع",
-        body: "أسر جديدة انضمت\nهذا الأسبوع",
+        body: "أسر جديدة انضمت\nزوروا المكتبة https://jdtna.sa/recipes.",
         link: "https://jdtna.sa/producers",
         image:
           "/api/notifications/messages/33333333-3333-4333-8333-333333333333/image",
@@ -186,6 +206,10 @@ test("a recipient opens the message page with its image and link", async ({
   await expect(page.getByText("رسالة من إدارة أكلات جدتنا")).toBeVisible();
   await expect(page.getByText("18 ديسمبر 2026")).toBeVisible();
   await expect(page.locator("article img")).toBeVisible();
+  // الرابط المكتوب داخل النص رابط يُضغط، بلا النقطة بعده.
+  await expect(
+    page.getByRole("link", { name: "https://jdtna.sa/recipes", exact: true }),
+  ).toHaveAttribute("href", "https://jdtna.sa/recipes");
   const link = page.getByRole("link", { name: "فتح الرابط ↗" });
   await expect(link).toHaveAttribute("href", "https://jdtna.sa/producers");
   await expect(link).toHaveAttribute("target", "_blank");

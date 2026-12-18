@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, useSession } from "@/components/forms/session";
 import { useTx } from "@/components/site-texts";
+import { Linkify } from "./linkify";
 
 /**
  * نافذة «رسالة من الإدارة» في الموقع (طلب المالك 2026-12-18: «اهتم بنشره على المتصفحات بشكل قوي»):
@@ -103,7 +104,9 @@ export function AdminMessageAlert() {
               }}
             />
           )}
-          <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.7 }}>{m.body}</p>
+          <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.7 }}>
+            <Linkify text={m.body} />
+          </p>
           <div className="order-alert-actions">
             <Link
               href={`/notifications/m/${m.id}`}
