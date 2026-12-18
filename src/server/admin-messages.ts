@@ -184,10 +184,10 @@ export async function adminMessages(user: SessionUser) {
   return (
     await db().query(
       `SELECT m.id,m.title,m.body,m.link_url AS link,(m.image_key IS NOT NULL) AS image,m.audience,m.target,
-          m.created_at AS "createdAt",s.name AS "sentBy",
+          m.created_at AS "createdAt",
           (SELECT count(*)::int FROM jdatna.admin_message_recipients r WHERE r.message_id=m.id) AS recipients,
           (SELECT count(*)::int FROM jdatna.admin_message_recipients r WHERE r.message_id=m.id AND r.read_at IS NOT NULL) AS reads
-         FROM jdatna.admin_messages m LEFT JOIN jdatna.users s ON s.id=m.sent_by
+         FROM jdatna.admin_messages m
         ORDER BY m.created_at DESC LIMIT 100`,
     )
   ).rows;

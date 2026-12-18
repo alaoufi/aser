@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { api, s } from "@/components/forms/shared";
 import css from "./messages-admin.module.css";
+import { Linkify } from "@/components/public/linkify";
 
 /**
  * «مراسلة الأعضاء والأسر» (طلب المالك 2026-12-18): رسالة بعنوان ونص، وصورة ورابط اختياريين، لعضو أو
@@ -24,7 +25,6 @@ type Sent = {
   audience: Audience;
   target: "all" | "selected";
   createdAt: string;
-  sentBy: string | null;
   recipients: number;
   reads: number;
 };
@@ -59,6 +59,7 @@ export function MessagesAdmin() {
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
 
   const loadSent = () =>
     api<Sent[]>("/api/admin/messages")
@@ -281,16 +282,61 @@ export function MessagesAdmin() {
           {sent.map((m) => (
             <li key={m.id} className={s.card}>
               <strong>{m.title}</strong>
-              <p style={{ whiteSpace: "pre-wrap" }}>{m.body}</p>
-              <small>
+              <small className={css.hint}>
                 {AUDIENCE[m.audience]} ·{" "}
                 {m.target === "all" ? "الجميع" : "محددون"} · وصلت {m.recipients}{" "}
-                · قرأها {m.reads}
-                {m.image ? " · بصورة" : ""}
-                {m.link ? " · برابط" : ""} · {when(m.createdAt)}
-                {m.sentBy ? ` · ${m.sentBy}` : ""}
-              </small>{" "}
-              <a href={`/notifications/m/${m.id}`}>عرض</a>
+                · قرأها {m.reads} · {when(m.createdAt)}
+              </small>
+              {open === m.id ? (
+                <div className={css.preview}>
+                  {m.image && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={`/api/admin/messages/${m.id}/image`}
+                      alt=""
+                      className={css.previewImage}
+                    />
+                  )}
+                  <p className={css.previewBody}>
+                    <Linkify text={m.body} />
+                  </p>
+                  {m.link && (
+                    <a
+                      className="button secondary"
+                      href={m.link}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow"
+                    >
+                      فتح الرابط ↗
+                    </a>
+                  )}
+                </div>
+              ) : (
+                <p className={css.previewBody}>
+                  {m.body.length > 140 ? `${m.body.slice(0, 140)}…` : m.body}
+                </p>
+              )}
+              {m.link && open !== m.id && (
+                <p className={css.hint}>
+                  الرابط:{" "}
+                  <a
+                    href={m.link}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    dir="ltr"
+                  >
+                    {m.link}
+                  </a>
+                </p>
+              )}
+              <button
+                type="button"
+                className="button light"
+                aria-expanded={open === m.id}
+                onClick={() => setOpen(open === m.id ? null : m.id)}
+              >
+                {open === m.id ? "إخفاء" : "عرض الرسالة كما تصل"}
+              </button>
             </li>
           ))}
         </ul>

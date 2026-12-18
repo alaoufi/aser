@@ -5,6 +5,7 @@ import { api, useSession } from "@/components/forms/session";
 import { useTx } from "@/components/site-texts";
 import { siteDateTime } from "@/lib/site-dates";
 import css from "./notifications-box.module.css";
+import { Linkify } from "./linkify";
 
 /**
  * رسالة من الإدارة لمستلمها (طلب المالك 2026-12-18): العنوان والتاريخ والصورة والنص والرابط.
@@ -57,7 +58,7 @@ export function AdminMessage({ id }: { id: string }) {
             />
           )}
           <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.8, margin: 0 }}>
-            {m.body}
+            <Linkify text={m.body} />
           </p>
           {m.link && (
             <p>
