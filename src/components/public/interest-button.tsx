@@ -21,6 +21,8 @@ export function InterestButton({ producerId }: { producerId: string }) {
   const [state, setState] = useState<State | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // تأكيد الخروج داخل الصفحة بتصميم الموقع، لا نافذة المتصفح (ملاحظة المالك 2026-12-18).
+  const [confirming, setConfirming] = useState(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: يُعاد الجلب عند تغيّر الحساب
   useEffect(() => {
     api<State>(`/api/interest?producer=${encodeURIComponent(producerId)}`)
@@ -30,13 +32,25 @@ export function InterestButton({ producerId }: { producerId: string }) {
   async function set(join: boolean) {
     setBusy(true);
     setError("");
+    const vars = {
+      family: state?.family ?? "",
+      list: txb("interest.name"),
+    };
+    // رسالة أسفل الشاشة بمعناها، لا «تم الحفظ» (ملاحظة المالك 2026-12-18).
+    const saved = join
+      ? txb("interest.added", vars)
+      : state?.status === "invited"
+        ? txb("interest.declinedNote", vars)
+        : txb("interest.left", vars);
     try {
       setState(
         await api<State>("/api/interest", {
           method: "POST",
           body: JSON.stringify({ producer: producerId, join }),
+          saved,
         }),
       );
+      setConfirming(false);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -75,15 +89,35 @@ export function InterestButton({ producerId }: { producerId: string }) {
             </button>
           </div>
         </>
+      ) : state.status === "member" && confirming ? (
+        <>
+          <p role="alert">{txb("interest.leaveConfirm", vars)}</p>
+          <div className="interest-actions">
+            <button
+              type="button"
+              className="button"
+              disabled={busy}
+              onClick={() => set(false)}
+            >
+              {txb("interest.leave")}
+            </button>
+            <button
+              type="button"
+              className="button light"
+              disabled={busy}
+              onClick={() => setConfirming(false)}
+            >
+              {txb("interest.stay")}
+            </button>
+          </div>
+        </>
       ) : state.status === "member" ? (
         <button
           type="button"
           className="button secondary"
           disabled={busy}
           aria-pressed="true"
-          onClick={() => {
-            if (window.confirm(txb("interest.leaveConfirm", vars))) set(false);
-          }}
+          onClick={() => setConfirming(true)}
         >
           {txb("interest.joined", vars)}
         </button>
