@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
+import { siteTextDefaults } from "../src/lib/site-texts";
 import {
-  siteTextDefaults,
   siteTextLabels,
   siteTextSection,
   siteTextSections,
-} from "../src/lib/site-texts";
+} from "../src/lib/site-text-labels";
 
 /**
  * طلب المالك 2026-11-28: كل نص أو رسالة أو تنبيه في «نصوص الموقع»، مفهرسة بقائمة منسدلة

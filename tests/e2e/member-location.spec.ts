@@ -1,7 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
-import { pickDate } from "./date-parts";
 
 /**
  * موقع العميل المحفوظ (قرار المالك 2026-12-13): صفحة المنتج تفحص التوصيل تلقائيًا به بلا خريطة،

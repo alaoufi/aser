@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import { z } from "zod";
 import type { SessionUser } from "../lib/types";
-import { can, canAny } from "../lib/permissions";
+import { canAny } from "../lib/permissions";
 import { db, transaction } from "./db";
 import {
   HttpError,

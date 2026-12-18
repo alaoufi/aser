@@ -10,7 +10,6 @@ import { textOf } from "@/app/text-of";
 import { productStatusLabels, siteTextDefaults } from "@/lib/site-texts";
 import { pageMemberScope } from "@/server/page-member";
 import { AdSlot } from "@/components/public/ad-slot";
-import { identityProps } from "@/lib/brand";
 import { FoodPhotos, PlatesProvider } from "@/components/public/food-photos";
 import { SITE_PLATES, type Plate } from "@/lib/site-plates";
 import type { SiteTextKey } from "@/lib/site-texts";
