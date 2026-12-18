@@ -179,9 +179,8 @@ test.describe("recipes library", () => {
       0,
     );
     await expect(guest.getByRole("button", { name: "🖨️ طباعة" })).toBeVisible();
-    await expect(
-      guest.getByRole("button", { name: "مشاركة الطبخة" }),
-    ).toBeVisible();
+    // زر المشاركة الكامل (2026-12-18): واتساب ونسخ الرابط وغيرها.
+    await expect(guest.locator(".page-share summary")).toBeVisible();
     expect(
       await guest.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -204,9 +203,7 @@ test.describe("recipes library", () => {
     await expect(page.getByText(`بقلم: نورة ${tag}`)).toBeVisible();
     await expect(page.getByText("اسم مستعار")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "🖨️ طباعة" })).toHaveCount(0);
-    await expect(
-      page.getByRole("button", { name: "مشاركة الطبخة" }),
-    ).toHaveCount(0);
+    await expect(page.locator(".page-share")).toHaveCount(0);
     // الإضافة تحتاج حسابًا.
     expect(
       (

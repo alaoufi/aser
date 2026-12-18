@@ -5863,3 +5863,10 @@ html[data-filtering] .search-results {
     animation: none;
   }
 }
+
+/* زر المشاركة أعلى كل صفحة عامة (2026-12-18): في الطرف، لا يدفع العنوان. */
+.page-share {
+  display: flex;
+  justify-content: flex-end;
+  margin: 4px 0 10px;
+}

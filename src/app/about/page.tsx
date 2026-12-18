@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageShare } from "@/components/public/page-share";
 import Image from "next/image";
 import { Lines } from "@/components/public/ui";
 import { getSiteTexts } from "@/server/settings";
@@ -28,6 +29,7 @@ export default async function About() {
       <h1 className={t["about.title"] ? undefined : "sr-only"}>
         <Lines text={t["about.title"] || "حكايتنا"} />
       </h1>
+      <PageShare page="about" />
       {t["about.lead"] && (
         <p className="lead">
           <Lines text={t["about.lead"]} />

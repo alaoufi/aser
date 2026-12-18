@@ -1,4 +1,5 @@
 import { T } from "@/components/site-texts";
+import { PageShare } from "@/components/public/page-share";
 import { pageTitle } from "@/app/page-title";
 import { textOf } from "@/app/text-of";
 import type { Metadata } from "next";
@@ -85,6 +86,7 @@ export default async function DishPage({ params }: Props) {
         {dish.kind} · {dish.home}
       </p>
       <h1>{dish.name}</h1>
+      <PageShare page="dish" title={dish.name} />
       <p className="lead">{dish.lead}</p>
       <section>
         <h2>

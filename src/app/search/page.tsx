@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageShare } from "@/components/public/page-share";
 import Link from "next/link";
 import { T } from "@/components/site-texts";
 import { SiteSearch } from "@/components/public/site-search";
@@ -111,6 +112,7 @@ export default async function SearchPage({
       <h1>
         <T k="search.title" />
       </h1>
+      <PageShare page="search" />
       <SiteSearch
         regions={regions}
         cities={cities}

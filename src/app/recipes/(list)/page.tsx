@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageShare } from "@/components/public/page-share";
 import Link from "next/link";
 import { getSiteTexts } from "@/server/settings";
 import { publicRecipes } from "@/server/recipes";
@@ -29,6 +30,7 @@ export default async function RecipesPage({
   return (
     <article className="wrap page-space recipes-page">
       <h1>{texts["recipes.title"] || "مكتبة أكلات جدتنا"}</h1>
+      <PageShare page="recipes" />
       {texts["recipes.intro"] && <p>{texts["recipes.intro"]}</p>}
       <RecipesMine />
       <form action="/recipes" className="recipes-search" role="search">

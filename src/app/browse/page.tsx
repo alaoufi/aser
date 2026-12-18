@@ -1,4 +1,5 @@
 import { REGION_COOKIE } from "@/lib/region-cookie";
+import { PageShare } from "@/components/public/page-share";
 import { T } from "@/components/site-texts";
 import { textOf } from "@/app/text-of";
 import { productStatusLabels } from "@/lib/site-texts";
@@ -322,6 +323,7 @@ export default async function Browse({
                 : txb("x.pages.browse.categoryEyebrow")}
             </p>
             <h1>{currentCategory.name}</h1>
+            <PageShare page="browse" title={currentCategory.name} />
             <p>
               {available
                 ? txb(
@@ -358,6 +360,7 @@ export default async function Browse({
               />
             </p>
             <h1>{family.name}</h1>
+            <PageShare page="browse" title={family.name} />
             <p>
               {filters.include
                 ? txb("x.pages.browse.familyAllProducts")
@@ -378,6 +381,7 @@ export default async function Browse({
         ) : (
           <div className="page-intro">
             <h1>{texts["browse.title"] || "طبخات اليوم"}</h1>
+            <PageShare page="browse" />
             {texts["browse.subtitle"] && <p>{texts["browse.subtitle"]}</p>}
           </div>
         )}

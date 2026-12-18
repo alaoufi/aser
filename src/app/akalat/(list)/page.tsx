@@ -1,4 +1,5 @@
 import { T } from "@/components/site-texts";
+import { PageShare } from "@/components/public/page-share";
 import { pageTitle } from "@/app/page-title";
 import { textOf } from "@/app/text-of";
 import { getSiteTexts } from "@/server/settings";
@@ -48,6 +49,7 @@ export default async function Dishes() {
       <h1>
         <T k="p.akalat.t2" />
       </h1>
+      <PageShare page="akalat" />
       <p className="lead">
         <T k="p.akalat.t3" />
       </p>

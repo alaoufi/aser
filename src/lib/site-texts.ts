@@ -1381,6 +1381,24 @@ export const siteTextDefaults = {
   "msg.items.total": "الإجمالي: {total}",
   "msg.items.end": "أودّ الاستفسار وإكمال الاتفاق هنا.",
   "share.familyText": "منتجات {name} في أكلات جدتنا — أكل بيت من {city}",
+  "share.page.recipes":
+    "مكتبة أكلات جدتنا: طبخات بيوتنا بمقاديرها وطريقتها، شاركنا طبختك",
+  "share.page.recipe": "طبخة «{title}» من مكتبة أكلات جدتنا",
+  "share.page.akalat":
+    "الأكلات الشعبية السعودية من بيوت الأسر المنتجة في أكلات جدتنا",
+  "share.page.dish": "{title} من بيوت الأسر المنتجة في أكلات جدتنا",
+  "share.page.offers": "العروض الخاصة من الأسر المنتجة في أكلات جدتنا",
+  "share.page.subscriptions":
+    "اشتراكات الوجبات اليومية من الأسر المنتجة في أكلات جدتنا",
+  "share.page.producers":
+    "الأسر المنتجة في أكلات جدتنا: أكل بيت وأكلات شعبية قريبة منك",
+  "share.page.browse": "طبخات اليوم في أكلات جدتنا {title}",
+  "share.page.search": "نتائج البحث في أكلات جدتنا",
+  "share.page.table":
+    "مائدة اليوم في أكلات جدتنا: أطباق جاهزة من الأسر المنتجة",
+  "share.page.guide": "دليل استخدام أكلات جدتنا خطوة بخطوة",
+  "share.page.about":
+    "حكاية أكلات جدتنا: منصة تجمعك بالأسر المنتجة القريبة منك",
   "share.familyOwnText": "منتجات {name} في أكلات جدتنا — أكل بيت",
   "share.productOwnText": "{name} من {family}{price} في أكلات جدتنا",
   "wa.family": "السلام عليكم، لدي استفسار",

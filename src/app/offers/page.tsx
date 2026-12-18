@@ -1,4 +1,5 @@
 import { REGION_COOKIE } from "@/lib/region-cookie";
+import { PageShare } from "@/components/public/page-share";
 import { T } from "@/components/site-texts";
 import { cookies } from "next/headers";
 import { MineBar } from "@/components/public/mine-bar";
@@ -46,6 +47,7 @@ export default async function Page({
               </span>
               <RegionPicker regions={regions} value={region} path="/offers" />
             </div>
+            <PageShare page="offers" />
             <AdSlot placement="offers_top" />
           </>
         }

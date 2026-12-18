@@ -1,4 +1,5 @@
 import { T } from "@/components/site-texts";
+import { PageShare } from "@/components/public/page-share";
 import type { Metadata } from "next";
 import { GuideBook } from "@/components/public/guide-book";
 import { openGraph } from "@/lib/seo";
@@ -28,6 +29,7 @@ export default function Guide() {
         <h1>
           <T k="x.pages.guide.title" />
         </h1>
+        <PageShare page="guide" />
         <p>
           <T k="x.pages.guide.intro" />
         </p>

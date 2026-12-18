@@ -1,4 +1,5 @@
 import { REGION_COOKIE } from "@/lib/region-cookie";
+import { PageShare } from "@/components/public/page-share";
 import { T } from "@/components/site-texts";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -55,6 +56,7 @@ export default async function Subscriptions({
         <h1>
           <T k="p.subs.t2" />
         </h1>
+        <PageShare page="subscriptions" />
         <p>
           <T k="p.subs.t3" />
         </p>
