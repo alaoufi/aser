@@ -60,6 +60,13 @@ export const labels: Record<keyof typeof texts, string> = {
   "seo.site.imageAlt": "كل الصفحات: وصف صورة المشاركة",
   "footer.popularSearches":
     "أسفل كل صفحة: كلمات «يبحث الناس عن»، مفصولة بفاصلة (،)",
+  "app.install.title": "دعوة تثبيت التطبيق من المتصفح: العنوان",
+  "app.install.hint": "دعوة تثبيت التطبيق: الشرح تحت العنوان",
+  "app.install.iosSteps": "دعوة تثبيت التطبيق على آيفون من Safari: الخطوات",
+  "app.install.button": "دعوة تثبيت التطبيق: زر التثبيت من المتصفح",
+  "app.install.play": "دعوة تثبيت التطبيق على أندرويد: زر Google Play",
+  "app.install.appStore": "دعوة تثبيت التطبيق على آيفون: زر App Store",
+  "app.install.later": "دعوة تثبيت التطبيق: زر الإخفاء أسبوعين",
   "app.manifest.name": "التطبيق عند تثبيته على الجوال: الاسم",
   "app.manifest.description": "التطبيق عند تثبيته على الجوال: الوصف",
   "app.manifest.table":
