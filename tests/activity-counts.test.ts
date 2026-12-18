@@ -12,7 +12,7 @@ test(
   async () => {
     const { db } = await import("../src/server/db");
     const { getProducer, getProduct } = await import("../src/server/catalog");
-    const { activityTotals, resetActivityCache } =
+    const { activityTotals, resetActivityCache, countedOrderSql } =
       await import("../src/server/activity");
     const pool = db();
     assert.match(
@@ -67,6 +67,24 @@ test(
       assert.equal((await getProducer(slug))?.orderCount, 3);
       assert.equal((await getProduct(product))?.orderCount, 3);
       assert.equal((await getProduct(idle))?.orderCount, 0);
+      // أسرة مراجعة المتجر: طلب مقبول طلبه المراجع من الموقع لا يُحتسب (طلب المالك 2026-12-18).
+      await pool.query(
+        "UPDATE jdatna.producer_profiles SET review_only=true WHERE id=$1",
+        [family],
+      );
+      assert.equal(
+        (
+          await pool.query(
+            `SELECT count(*)::int AS n FROM jdatna.order_requests o WHERE o.producer_id=$1 AND ${countedOrderSql()}`,
+            [family],
+          )
+        ).rows[0].n,
+        0,
+      );
+      await pool.query(
+        "UPDATE jdatna.producer_profiles SET review_only=false WHERE id=$1",
+        [family],
+      );
       resetActivityCache();
       const after = await activityTotals();
       // اختبارات أخرى تعمل معًا، فالمجموع لا يقل عن أثر هذه الطلبات.

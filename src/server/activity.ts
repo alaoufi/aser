@@ -5,8 +5,10 @@ import { databaseConfigured, db } from "./db";
  * «عملية» = طلب قبلته الأسرة أو أكملته. لا يُحسب المرفوض ولا الملغى ولا المنتظر،
  * ولا طلب حساب مراجعة المتجر.
  */
+// طلبات حسابات مراجعة المتجر لا تُحتسب أبدًا، ولو طلبها المراجع من الموقع نفسه (طلب المالك 2026-12-18:
+// طلب «جريش بالدجاج (تجريبي)» كان يُحسب ضمن «طلب منفّذ»).
 export const countedOrderSql = (alias = "o") =>
-  `${alias}.status IN ('accepted','completed') AND ${alias}.request_hash<>'store-review'`;
+  `${alias}.status IN ('accepted','completed') AND ${alias}.request_hash<>'store-review' AND NOT EXISTS(SELECT 1 FROM jdatna.producer_profiles rv WHERE rv.id=${alias}.producer_id AND rv.review_only)`;
 
 /**
  * تعريف واحد لما «يظهر» في الموقع، تستعمله إحصائيات الموقع ولوحة التحكم معًا (9.18.4.9، ملاحظة المالك
