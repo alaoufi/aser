@@ -63,7 +63,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
+      # Safari (WebKit) وFirefox لاختبار عمل الموقع في كل المتصفحات (2026-12-18).
+      - run: npx playwright install --with-deps chromium webkit firefox
       - run: npx playwright test --trace off
       - uses: actions/upload-artifact@v7
         if: failure()
