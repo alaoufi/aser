@@ -1,4 +1,5 @@
 import { ratingAverageSql, ratingCountSql } from "./rating-sql";
+import { knownName } from "../lib/member-name";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { SessionUser } from "../lib/types";
@@ -301,11 +302,16 @@ async function notifyRated(
       )
     ).rows[0] as { uid: string; slug?: string; product?: string } | undefined;
     if (!row || row.uid === rater.id) return;
+    // الأسرة توقف إشعار التقييم إن شاءت (طلب المالك 2026-12-18)؛ تقييم العضو والمندوب يصل دائمًا.
+    if (k === "family" || k === "product") {
+      const { isMuted } = await import("./family-social");
+      if (await isMuted(row.uid, "rating")) return;
+    }
     const { msg } = await import("./messages");
     const { notifyUser } = await import("./push");
     const vars = {
       stars,
-      name: rater.name || "عضو",
+      name: knownName(rater.name) || "عضو",
       product: row.product ?? "",
     };
     await notifyUser(row.uid, {

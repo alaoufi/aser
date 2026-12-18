@@ -261,4 +261,19 @@ export const texts = {
   "x.familyProfile.scope.shippingFee": "رسوم الشحن (ريال، تضاف على السعر)",
   "x.familyProfile.scope.shippingFeePlaceholder":
     "اتركها فارغة إذا كانت بالاتفاق",
+  "x.familyProfile.fans.tab": "المعجبون والمتابعون",
+  "x.familyProfile.fans.title": "المعجبون والمتابعون",
+  "x.familyProfile.fans.loading": "جارٍ تحميل المعجبين والمتابعين…",
+  "x.familyProfile.fans.followers": "المتابعون ({n})",
+  "x.familyProfile.fans.likes": "المعجبون بالأسرة ({n})",
+  "x.familyProfile.fans.productLikes": "المعجبون بالمنتجات ({n})",
+  "x.familyProfile.fans.none": "لا أحد بعد.",
+  "x.familyProfile.fans.onProduct": "أعجبه «{product}»",
+  "x.familyProfile.fans.notifyTitle": "الإشعارات",
+  "x.familyProfile.fans.notifyHint":
+    "اختر ما يصلك إشعاره. إيقاف الإشعار لا يخفي المعجبين والمتابعين من هذه الصفحة.",
+  "x.familyProfile.fans.notify.rating": "إشعار التقييم",
+  "x.familyProfile.fans.notify.like": "إشعار الإعجاب",
+  "x.familyProfile.fans.notify.follow": "إشعار المتابعة",
+  "x.familyProfile.fans.saved": "حُفظ",
 } as const;

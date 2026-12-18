@@ -164,6 +164,8 @@ export const FAMILY_TABS: FolderTab[] = [
   },
   { id: "library", label: "مكتبة الصور", href: "/dashboard/library" },
   { id: "views", label: "المشاهدات", href: "/dashboard/views" },
+  // «المعجبون والمتابعون» (طلب المالك 2026-12-18): الأسماء وإيقاف إشعارات التقييم والإعجاب والمتابعة.
+  { id: "fans", label: "المعجبون والمتابعون", href: "/dashboard/fans" },
   { id: "coverage", label: "التغطية", href: "/dashboard/coverage" },
   // مندوب الأسرة الخاص: تسجّله بنفسها بتعهّد، دون اعتماد الإدارة.
   { id: "couriers", label: "مندوبي الخاص", href: "/dashboard/couriers" },
@@ -178,6 +180,7 @@ const FAMILY_TAB_KEYS: Record<string, SiteTextKey | undefined> = {
   subscriptions: "x.account.familyTabs.subscriptions",
   library: "x.account.familyTabs.library",
   views: "x.account.familyTabs.views",
+  fans: "x.familyProfile.fans.tab",
   coverage: "x.account.familyTabs.coverage",
   couriers: "x.account.familyTabs.couriers",
 };

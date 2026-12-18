@@ -690,6 +690,8 @@ export const siteTextDefaults = {
     "تختار الأسرة بنفسها إظهار الواتساب والجوال أو إخفاءهما.",
   "guide.family.step7":
     "إن اخترت «توصيل» عند التسجيل فحدّد «مناطق التوصيل»: المنطقة ثم المحافظة ثم المدينة، واختر منها أكثر من حي وأكثر من مركز. تعدّلها لاحقًا من «نطاق التغطية».",
+  "guide.family.step8":
+    "في لوحة الأسرة تبويب «المعجبون والمتابعون»: أسماء من يتابع أسرتك ومن أعجب بها وبمنتجاتها مع التاريخ. ويصلك إشعار «إعجاب من …» و«متابعة من …» والتقييم، وتستطيع إيقاف أي منها من الصفحة نفسها، وتبقى الأسماء ظاهرة لك.",
   "guide.family.link1": "لوحة الأسرة (للأسر المنتجة)",
   "guide.family-table.title": "مائدة الأسرة",
   "guide.family-table.intro":
@@ -1063,6 +1065,7 @@ export const siteTextDefaults = {
   "moderation.warnBody":
     "لاحظت الإدارة في محادثتك ما يخالف شروط الموقع، مثل مشاركة أرقام أو روابط خارجية أو ألفاظ غير لائقة. نرجو الالتزام بالشروط حفاظًا على حسابك.",
   "msg.chat.title": "رسالة جديدة من {name}",
+  "msg.chat.titleNoName": "رسالة جديدة",
   "pushTest.heading": "إشعارات هذا الجهاز",
   "pushTest.state.on":
     "الإشعارات مفعّلة على هذا الجهاز. تصلك الرسائل والطلبات الجديدة حتى والتطبيق مغلق.",
@@ -1709,6 +1712,11 @@ export const siteTextDefaults = {
   "rating.notify.title": "وصلك تقييم ★{stars}",
   "rating.notify.body": "قيّمك {name} بـ {stars} من 5.",
   "rating.notify.product": "قيّم {name} منتجك «{product}» بـ {stars} من 5.",
+  "fans.notify.likeTitle": "إعجاب جديد ♥",
+  "fans.notify.like": "أعجب {name} بأسرتك.",
+  "fans.notify.likeProduct": "أعجب {name} بمنتجك «{product}».",
+  "fans.notify.followTitle": "متابع جديد",
+  "fans.notify.follow": "بدأ {name} متابعة أسرتك.",
   "rating.editHint": "تقييمك محفوظ، ويمكنك تعديله في أي وقت.",
   "rating.edit": "تعديل التقييم",
   "rating.openHint":
