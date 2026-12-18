@@ -10,6 +10,7 @@ import { BottomNav } from "@/components/public/bottom-nav";
 import { AboutTicker } from "@/components/public/about-ticker";
 import { AccountLink } from "@/components/public/account-link";
 import { OrderAlert } from "@/components/public/order-alert";
+import { AdminMessageAlert } from "@/components/public/admin-message-alert";
 import { SiteOnly } from "@/components/public/site-only";
 import { PushSetup } from "@/components/public/push-setup";
 import { InviteClipboard } from "@/components/public/invite-clipboard";
@@ -429,6 +430,7 @@ export default async function RootLayout({
             <OrderAlert />
             <PushChime />
             <MessageAlert />
+            <AdminMessageAlert />
             <VerifiedStoreGate>
               <VerifiedStore />
             </VerifiedStoreGate>

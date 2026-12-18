@@ -177,3 +177,66 @@ test("a recipient opens the message page with its image and link", async ({
     page.getByRole("link", { name: "← كل الإشعارات" }),
   ).toHaveAttribute("href", "/notifications");
 });
+
+test("an unread admin message pops up on any page until it is read, and «later» hides it for this visit", async ({
+  page,
+}) => {
+  await as(page, "customer");
+  let read = false;
+  await page.route("**/api/notifications/messages/unread", (r) =>
+    r.fulfill({
+      json: {
+        message: read
+          ? null
+          : {
+              id: "44444444-4444-4444-8444-444444444444",
+              title: "تنبيه من الإدارة",
+              body: "تحديث مهم للأعضاء",
+              image: null,
+            },
+      },
+    }),
+  );
+  await page.route("**/api/notifications/messages/44444444-*", (r) => {
+    read = true;
+    return r.fulfill({
+      json: {
+        id: "44444444-4444-4444-8444-444444444444",
+        title: "تنبيه من الإدارة",
+        body: "تحديث مهم للأعضاء",
+        link: null,
+        image: null,
+        createdAt: "2026-12-18T10:00:00Z",
+      },
+    });
+  });
+  await page.goto("/about");
+  const popup = page.getByRole("dialog", { name: "تنبيه من الإدارة" });
+  await expect(popup).toBeVisible();
+  await expect(popup).toContainText("تحديث مهم للأعضاء");
+  await popup.getByRole("button", { name: "لاحقًا" }).click();
+  await expect(popup).toBeHidden();
+  // «لاحقًا» لهذه الزيارة: لا تعود مع التنقل.
+  await page.goto("/guide");
+  await expect(
+    page.getByRole("dialog", { name: "تنبيه من الإدارة" }),
+  ).toHaveCount(0);
+  // زيارة جديدة: تعود، و«اقرأ الرسالة» يفتحها فلا تعود بعدها.
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto("/about");
+  const again = page.getByRole("dialog", { name: "تنبيه من الإدارة" });
+  await expect(again).toBeVisible();
+  await again.getByRole("link", { name: "اقرأ الرسالة" }).click();
+  await expect(page).toHaveURL(/\/notifications\/m\/44444444-/);
+  await expect(
+    page.getByRole("heading", { name: "تنبيه من الإدارة", level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("dialog", { name: "تنبيه من الإدارة" }),
+  ).toHaveCount(0);
+  await page.goto("/about");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole("dialog", { name: "تنبيه من الإدارة" }),
+  ).toHaveCount(0);
+});
