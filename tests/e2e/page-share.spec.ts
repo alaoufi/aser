@@ -22,6 +22,12 @@ for (const path of pages)
   test(`${decodeURI(path)} has a share button for every app and copying the link`, async ({
     page,
   }) => {
+    // المكتبة والاشتراكات تقرآن من قاعدة البيانات؛ مهمة CI لاختبارات المتصفح تعمل بلا قاعدة.
+    test.skip(
+      !process.env.DATABASE_URL &&
+        ["/recipes", "/subscriptions"].includes(path),
+      "تحتاج قاعدة بيانات",
+    );
     await page.goto(path);
     const share = page.locator(".page-share .share-menu");
     await expect(share).toHaveCount(1);
