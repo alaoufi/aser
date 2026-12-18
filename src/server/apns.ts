@@ -20,6 +20,8 @@ export type ApnsMessage = {
   body: string;
   url: string;
   tag?: string;
+  /** مدة بقاء الإشعار عند Apple حتى يتصل الجهاز (ثوانٍ)؛ الافتراضي يوم. */
+  ttl?: number;
 };
 /** نتيجة الإرسال لجهاز واحد: رمز HTTP وسبب Apple إن رُفض. */
 export type ApnsResult = { status: number; reason?: string };
@@ -148,7 +150,9 @@ export async function notifyApns(userId: string, message: ApnsMessage) {
       "apns-topic": TOPIC,
       "apns-push-type": "alert",
       "apns-priority": "10",
-      "apns-expiration": String(Math.floor(Date.now() / 1000) + 24 * 3600),
+      "apns-expiration": String(
+        Math.floor(Date.now() / 1000) + (message.ttl ?? 24 * 3600),
+      ),
       ...(message.tag ? { "apns-collapse-id": message.tag.slice(0, 64) } : {}),
     };
     let sent = 0;

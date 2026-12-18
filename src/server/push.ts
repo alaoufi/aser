@@ -12,6 +12,10 @@ export type PushPayload = {
   url: string;
   /** يستبدل الإشعار السابق بنفس الوسم بدل تكديسه. */
   tag?: string;
+  /** مدة بقاء الإشعار عند خدمة الإشعارات حتى يتصل الجهاز (ثوانٍ)؛ الافتراضي يوم. */
+  ttl?: number;
+  /** يبقى ظاهرًا في المتصفح حتى يتفاعل معه صاحبه (رسائل الإدارة). */
+  sticky?: boolean;
 };
 type Subscription = {
   endpoint: string;
@@ -229,12 +233,13 @@ async function notifyWeb(userId: string, payload: PushPayload) {
     ).filter((s) => pushEndpointAllowed(s.endpoint));
     if (!subs.length) return 0;
     const v = await vapid();
-    const body = JSON.stringify(payload);
+    const { ttl, ...shown } = payload;
+    const body = JSON.stringify(shown);
     const send: Transport =
       transport ??
       ((sub, data) =>
         webpush.sendNotification(sub, data, {
-          TTL: 60 * 60 * 24,
+          TTL: ttl ?? 60 * 60 * 24,
           urgency: "high",
           vapidDetails: {
             subject: SITE_URL,

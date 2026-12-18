@@ -116,6 +116,8 @@ self.addEventListener("push", (event) => {
               tag: data.tag,
               renotify: Boolean(data.tag),
               silent: false,
+              // رسائل الإدارة تبقى ظاهرة في المتصفح حتى يفتحها صاحبها أو يغلقها (2026-12-18).
+              requireInteraction: Boolean(data.sticky),
               vibrate: [200, 100, 200],
               data: { url: data.url || "/" },
             }),

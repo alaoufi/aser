@@ -168,6 +168,9 @@ async function notifyRecipients(
     body: body.length > 140 ? `${body.slice(0, 140)}…` : body,
     url: `/notifications/m/${id}`,
     tag: `admin-message-${id}`,
+    // تبقى عند خدمة الإشعارات أربعة أسابيع، فتصل الجهاز المغلق متى اتصل، وتبقى ظاهرة في المتصفح.
+    ttl: 28 * 24 * 3600,
+    sticky: true,
   };
   for (let i = 0; i < users.length; i += 5)
     await Promise.all(
@@ -236,4 +239,30 @@ export async function adminMessageImage(user: SessionUser, id: string) {
   const data = m.image_key ? await getPrivate(m.image_key) : null;
   if (!data) throw new HttpError(404, "الصورة غير موجودة");
   return data;
+}
+
+/**
+ * أحدث رسالة إدارة لم يقرأها العضو (حتى 30 يومًا)، لتظهر نافذةً في الموقع لمن لم تصله على جهازه:
+ * المتصفح بلا إذن إشعارات، أو إشعار فاته (طلب المالك 2026-12-18: «اهتم بنشره على المتصفحات بشكل قوي»).
+ */
+export async function unreadAdminMessage(user: SessionUser) {
+  const row = (
+    await db().query(
+      `SELECT m.id,m.title,m.body,(m.image_key IS NOT NULL) AS image
+         FROM jdatna.admin_message_recipients r JOIN jdatna.admin_messages m ON m.id=r.message_id
+        WHERE r.user_id=$1 AND r.read_at IS NULL AND m.created_at>now()-interval '30 days'
+        ORDER BY m.created_at DESC LIMIT 1`,
+      [user.id],
+    )
+  ).rows[0] as
+    { id: string; title: string; body: string; image: boolean } | undefined;
+  if (!row) return { message: null };
+  return {
+    message: {
+      id: row.id,
+      title: row.title,
+      body: row.body.length > 220 ? `${row.body.slice(0, 220)}…` : row.body,
+      image: row.image ? `/api/notifications/messages/${row.id}/image` : null,
+    },
+  };
 }

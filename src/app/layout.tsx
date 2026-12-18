@@ -10,6 +10,8 @@ import { BottomNav } from "@/components/public/bottom-nav";
 import { AboutTicker } from "@/components/public/about-ticker";
 import { AccountLink } from "@/components/public/account-link";
 import { OrderAlert } from "@/components/public/order-alert";
+import { AdminMessageAlert } from "@/components/public/admin-message-alert";
+import { InstallPrompt } from "@/components/public/install-prompt";
 import { SiteOnly } from "@/components/public/site-only";
 import { PushSetup } from "@/components/public/push-setup";
 import { InviteClipboard } from "@/components/public/invite-clipboard";
@@ -36,6 +38,7 @@ import "./family-table.css";
 import "./type-scale.css";
 import "./motion.css";
 import {
+  APP_STORE_ID,
   APP_STORE_URL,
   PLAY_STORE_URL,
   getAppLinks,
@@ -140,9 +143,10 @@ const siteMetadata: Metadata = {
  * <meta name="domain-verification" content="…"> في <head> كل صفحة، ومنها الرئيسية.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const [codes, texts] = await Promise.all([
+  const [codes, texts, appLinks] = await Promise.all([
     getDomainVerifications(),
     getSiteTexts().catch(() => null),
+    getAppLinks().catch(() => null),
   ]);
   // عنوان التبويب الافتراضي وقالبه من «نصوص الموقع»؛ القالب بلا %s يعود للأصلي حتى لا تتطابق العناوين.
   const template = texts?.["x.misc.title.template"];
@@ -176,6 +180,8 @@ export async function generateMetadata(): Promise<Metadata> {
       ],
     },
     twitter: { ...siteMetadata.twitter, title: shareTitle, description },
+    // شريط تطبيق الآيفون في Safari (Smart App Banner) حين يُظهر المالك زر App Store (2026-12-18).
+    ...(appLinks?.showAppStore ? { itunes: { appId: APP_STORE_ID } } : {}),
   };
   if (!codes.length) return shared;
   return {
@@ -429,6 +435,13 @@ export default async function RootLayout({
             <OrderAlert />
             <PushChime />
             <MessageAlert />
+            <AdminMessageAlert />
+            {settings["app.installPrompt"] && (
+              <InstallPrompt
+                appStore={appLinks.showAppStore ? APP_STORE_URL : null}
+                playStore={appLinks.showPlayStore ? PLAY_STORE_URL : null}
+              />
+            )}
             <VerifiedStoreGate>
               <VerifiedStore />
             </VerifiedStoreGate>

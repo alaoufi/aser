@@ -71,6 +71,14 @@ export const texts = {
   "seo.site.imageAlt": "أكلات جدتنا — أكل شعبي سعودي من بيوت الأسر المنتجة",
   "footer.popularSearches":
     "جريش، قرصان، مرقوق، مطازيز، كبسة، معصوب، حنيني، كليجا، معمول، سمبوسة، حلويات، خبز",
+  "app.install.title": "ثبّت أكلات جدتنا على جهازك",
+  "app.install.hint": "افتحه بلمسة من شاشتك، وتصلك الإشعارات أولًا بأول.",
+  "app.install.iosSteps":
+    "اضغط زر المشاركة ⬆︎ في Safari ثم «إضافة إلى الشاشة الرئيسية».",
+  "app.install.button": "تثبيت",
+  "app.install.play": "حمّل من Google Play",
+  "app.install.appStore": "حمّل من App Store",
+  "app.install.later": "لاحقًا",
   "app.manifest.name": "أكلات جدتنا",
   "app.manifest.description":
     "طبخات تراثية ومنتجات غذائية من الأسر المنتجة السعودية، وتواصل مع الأسرة المنتجة مباشرة.",
