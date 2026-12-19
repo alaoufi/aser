@@ -1,5 +1,6 @@
 "use client";
 import { askConfirm } from "@/components/public/confirm-host";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, s } from "@/components/forms/shared";
 
@@ -80,6 +81,11 @@ export function RecipesAdmin() {
       <p className={s.muted}>
         يضيف الأعضاء طبخاتهم، ولا تظهر في «مكتبة أكلات جدتنا» حتى تعتمدها. الرفض
         يحتاج سببًا يصل للكاتب.
+      </p>
+      <p>
+        <Link className={s.button} href="/admin/recipes/book">
+          📖 طباعة كتاب
+        </Link>
       </p>
       <div className={s.actions} role="group" aria-label="الحالة">
         {(Object.keys(LABEL) as Status[]).map((k) => (

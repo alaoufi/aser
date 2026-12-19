@@ -1,0 +1,275 @@
+/* «طباعة كتاب الطبخات» (طلب المالك 2026-12-19): المحرر، والكتاب كما يُطبع. */
+.books {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.books li {
+  display: grid;
+  gap: 6px;
+}
+.editor {
+  display: grid;
+  gap: 12px;
+}
+.bar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.fields {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.field {
+  display: grid;
+  gap: 4px;
+  font-weight: 700;
+}
+.field input,
+.field textarea,
+.field select {
+  font: inherit;
+  font-weight: 400;
+  width: 100%;
+}
+.check {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+.chapter {
+  display: grid;
+  gap: 10px;
+}
+.recipes {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-inline-start: 20px;
+}
+.recipe {
+  border-bottom: 1px dashed var(--line);
+  padding-bottom: 8px;
+}
+.recipeHead {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.recipeTools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-inline-start: auto;
+}
+
+/* الكتاب: على الشاشة صفحات متتالية بحجم A5 تقريبًا، وفي الطباعة كل صفحة مستقلة. */
+.printWrap {
+  display: grid;
+  gap: 14px;
+}
+.printBar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.book {
+  color: #2b1d12;
+  display: grid;
+  font-size: 15px;
+  gap: 18px;
+  justify-items: center;
+  line-height: 1.9;
+}
+.page {
+  background: #fffdf8;
+  border: 1px solid #e6dccb;
+  box-shadow: 0 6px 18px rgba(46, 29, 18, 0.12);
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 210mm;
+  padding: 18mm 16mm;
+  width: 148mm;
+}
+.page h2 {
+  border-bottom: 2px solid #b8893a;
+  font-size: 22px;
+  margin: 0 0 12px;
+  padding-bottom: 6px;
+}
+.page p {
+  margin: 0 0 10px;
+  white-space: pre-line;
+}
+.cover {
+  align-content: center;
+  background: linear-gradient(160deg, #3b2a1d, #5b4130);
+  color: #fdf3e1;
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  text-align: center;
+}
+.cover h1 {
+  font-size: 34px;
+  line-height: 1.4;
+  margin: 0;
+}
+.coverMark {
+  color: #e2b458;
+  letter-spacing: 8px;
+}
+.subtitle {
+  font-size: 17px;
+  opacity: 0.9;
+}
+.author {
+  font-size: 18px;
+  font-weight: 700;
+}
+.publisher {
+  border-top: 1px solid rgba(253, 243, 225, 0.4);
+  margin-top: 30px;
+  padding-top: 10px;
+}
+.info {
+  align-content: end;
+  display: grid;
+  font-size: 13px;
+}
+.info dl {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 14px;
+}
+.info dl div {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 7em 1fr;
+}
+.info dt {
+  font-weight: 700;
+}
+.info dd {
+  margin: 0;
+}
+.rights {
+  border-top: 1px solid #e6dccb;
+  font-size: 12px;
+  padding-top: 10px;
+}
+.dedication {
+  align-content: center;
+  display: grid;
+  font-size: 18px;
+  font-style: italic;
+  text-align: center;
+}
+.toc,
+.toc ol {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+.toc > li {
+  margin-bottom: 8px;
+}
+.chapterPage {
+  align-content: center;
+  display: grid;
+  text-align: center;
+}
+.chapterPage h2 {
+  border: 0;
+  font-size: 30px;
+}
+.chapterNo {
+  color: #b8893a;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+.recipePage h3 {
+  font-size: 24px;
+  margin: 0;
+}
+.recipePage h4 {
+  color: #6b4a2b;
+  font-size: 16px;
+  margin: 14px 0 6px;
+}
+.recipePage img {
+  border-radius: 8px;
+  display: block;
+  margin: 10px 0;
+  max-height: 70mm;
+  max-width: 100%;
+  object-fit: cover;
+}
+.byline {
+  color: #7a6450;
+  font-size: 13px;
+}
+.ingredients {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+.back {
+  align-content: end;
+  background: #3b2a1d;
+  color: #fdf3e1;
+  display: grid;
+  text-align: center;
+}
+
+@media print {
+  @page {
+    size: A5;
+    margin: 0;
+  }
+  /* لا يُطبع إلا الكتاب: إطار الإدارة وقائمتها وكل ما عداه يُخفى. */
+  :global(body *) {
+    visibility: hidden;
+  }
+  /* خلفية الموقع ونقوشه لا تظهر على أطراف الصفحات. */
+  :global(html),
+  :global(body),
+  :global(body *) {
+    background-image: none !important;
+  }
+  :global(html),
+  :global(body) {
+    background: #fff !important;
+  }
+  .book,
+  .book * {
+    visibility: visible;
+  }
+  .book {
+    display: block;
+    gap: 0;
+    inset: 0 auto auto 0;
+    position: absolute;
+    width: 100%;
+  }
+  .page {
+    border: 0;
+    box-shadow: none;
+    break-after: page;
+    min-height: 210mm;
+    width: 100%;
+  }
+  .page:last-child {
+    break-after: auto;
+  }
+  .cover,
+  .back {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
