@@ -311,3 +311,40 @@ export async function publicVisitSnapshot() {
     return null;
   }
 }
+
+/**
+ * مشاهدة صفحة الطبخة المنشورة (طلب المالك 2026-12-20): كل فتح مشاهدة كالمنتجات والأسر، عدا كاتبها ومحركات
+ * البحث، وبحد 60 في الدقيقة لكل عنوان. العدد للجميع مع بقية عدادات الطبخة.
+ */
+export async function recordRecipeView(
+  request: Request,
+  user: SessionUser | null,
+  id: string,
+) {
+  if (!z.uuid().safeParse(id).success || !databaseConfigured())
+    return { views: 0 };
+  const recipe = (
+    await db().query(
+      "SELECT user_id AS owner FROM jdatna.recipes WHERE id=$1 AND status='approved'",
+      [id],
+    )
+  ).rows[0] as { owner: string } | undefined;
+  if (!recipe) throw new HttpError(404, "الصفحة غير موجودة");
+  const agent = request.headers.get("user-agent") ?? "";
+  const counts =
+    !BOT.test(agent) &&
+    recipe.owner !== user?.id &&
+    Boolean(agent) &&
+    (await countAllowed(request, "recipe-views-ip", 60));
+  const row = (
+    await db().query(
+      counts
+        ? `INSERT INTO jdatna.recipe_counters(recipe_id,views) VALUES($1,1)
+           ON CONFLICT (recipe_id) DO UPDATE SET views=recipe_counters.views+1, updated_at=now()
+           RETURNING views`
+        : "SELECT views FROM jdatna.recipe_counters WHERE recipe_id=$1",
+      [id],
+    )
+  ).rows[0] as { views: number } | undefined;
+  return { views: row?.views ?? 0 };
+}

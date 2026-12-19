@@ -143,6 +143,32 @@ test(
         (e: { status?: number }) => e.status === 404,
       );
       await assert.rejects(recipes.countRecipe(published, { kind: "x" }, a));
+      // المشاهدات (2026-12-20): كل فتح للزائر، لا للكاتب ولا لمحركات البحث.
+      const { recordRecipeView } = await import("../src/server/views");
+      const req = (agent: string) =>
+        new Request("http://local/", {
+          headers: { "user-agent": agent, "x-forwarded-for": "10.0.0.9" },
+        });
+      const phone = "Mozilla/5.0 (iPhone) Safari";
+      assert.deepEqual(await recordRecipeView(req(phone), as(a), published), {
+        views: 1,
+      });
+      assert.deepEqual(await recordRecipeView(req(phone), null, published), {
+        views: 2,
+      });
+      assert.deepEqual(
+        await recordRecipeView(req(phone), as(author), published),
+        { views: 2 },
+      );
+      assert.deepEqual(
+        await recordRecipeView(req("Googlebot/2.1"), null, published),
+        { views: 2 },
+      );
+      assert.equal((await recipes.getRecipe(published, null))?.views, 2);
+      await assert.rejects(
+        recordRecipeView(req(phone), null, pending),
+        (e: { status?: number }) => e.status === 404,
+      );
       for (const stars of [0, 6, 2.5])
         await assert.rejects(recipes.rateRecipe(as(a), published, { stars }));
     } finally {

@@ -239,6 +239,7 @@ export function RecipeShareTop({
   liked,
   pdfDownloads,
   shares,
+  views,
   signedIn,
   mine,
 }: {
@@ -247,6 +248,7 @@ export function RecipeShareTop({
   liked: boolean;
   pdfDownloads: number;
   shares: number;
+  views: number;
   signedIn: boolean;
   mine: boolean;
 }) {
@@ -254,7 +256,17 @@ export function RecipeShareTop({
   const { txb } = useTx();
   const [state, setState] = useState({ likes, liked });
   // عدادات الطبخة (طلب المالك 2026-12-20): الإعجابات وتنزيلات PDF والمشاركات.
-  const [counts, setCounts] = useState({ pdfDownloads, shares });
+  const [counts, setCounts] = useState({ pdfDownloads, shares, views });
+  // كل فتح للصفحة مشاهدة (طلب المالك 2026-12-20)؛ الخادم يستثني الكاتب ومحركات البحث.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: مرة لكل فتح للطبخة
+  useEffect(() => {
+    api<{ views: number }>(`/api/recipes/${id}/view`, {
+      method: "POST",
+      saved: false,
+    })
+      .then((r) => setCounts((c) => ({ ...c, views: r.views })))
+      .catch(() => {});
+  }, [id]);
   const shared = () =>
     api<{ shares: number }>(`/api/recipes/${id}/count`, {
       method: "POST",
@@ -310,6 +322,10 @@ export function RecipeShareTop({
         onCounted={(n) => setCounts((c) => ({ ...c, pdfDownloads: n }))}
       />
       <dl className="recipe-stats" aria-label={txb("recipes.stats.aria")}>
+        <div>
+          <dt>{txb("recipes.stats.views")}</dt>
+          <dd>👁 {counts.views}</dd>
+        </div>
         <div>
           <dt>{txb("recipes.stats.likes")}</dt>
           <dd>♥ {state.likes}</dd>

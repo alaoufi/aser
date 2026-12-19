@@ -28,6 +28,7 @@ type Recipe = {
   likes: number;
   pdfDownloads: number;
   shares: number;
+  views: number;
 };
 type Data = { recipes: Recipe[]; counts: Partial<Record<Status, number>> };
 const LABEL: Record<Status, string> = {
@@ -131,8 +132,8 @@ export function RecipesAdmin() {
           </p>
           {r.status === "approved" && (
             <p className={s.muted}>
-              ♥ {r.likes} إعجاب · 📄 {r.pdfDownloads} تنزيل PDF · ↗ {r.shares}{" "}
-              مشاركة
+              👁 {r.views} مشاهدة · ♥ {r.likes} إعجاب · 📄 {r.pdfDownloads} تنزيل
+              PDF · ↗ {r.shares} مشاركة
             </p>
           )}
           {r.images.length > 0 && (
