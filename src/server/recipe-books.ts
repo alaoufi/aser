@@ -65,7 +65,7 @@ function allowed(user: SessionUser) {
 }
 
 /** كتاب جديد بنصوص مقترحة جاهزة؛ الفارغ فقط ما يتغير مع كل طبعة. */
-export function defaultBook(): BookContent {
+function defaultBook(): BookContent {
   const year = String(new Date().getFullYear());
   return {
     title: "من مطبخ جدتنا",
