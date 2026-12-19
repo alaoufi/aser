@@ -112,6 +112,7 @@ export function DialectAdmin() {
     try {
       const row = await api<Row>("/api/admin/dialect", {
         method: "PUT",
+        saved: "حُفظت الكلمة",
         body: JSON.stringify(bodyOf(w, value)),
       });
       setData((d) =>

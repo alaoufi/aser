@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { answerConfirm } from "./confirm";
 
 const familySession = {
   user: {
@@ -131,8 +132,8 @@ test("a family registers its own courier with a pledge and sees the private badg
   await expect(card).toContainText("بانتظار اعتماد الإدارة");
 
   // الإيقاف بتأكيد.
-  page.once("dialog", (d) => d.accept());
   await card.getByRole("button", { name: "إيقاف المندوب" }).click();
+  await answerConfirm(page);
   await expect(section.getByText("تم إيقاف المندوب")).toBeVisible();
   expect(stopped).toEqual({ id: "k1" });
 });

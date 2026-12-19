@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/public/confirm-host";
 import { telHref, whatsappHref } from "@/lib/phone-links";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -97,6 +98,7 @@ export function Directory() {
         "/api/directory/contacts",
         {
           method: "POST",
+          saved: "toast.contactsAdded",
           body: JSON.stringify({ contacts: list }),
         },
       );
@@ -241,12 +243,13 @@ export function Directory() {
                             <button
                               type="button"
                               className="text-link"
-                              onClick={() =>
-                                window.confirm(
+                              onClick={async () =>
+                                (await askConfirm(
                                   txb("x.courier.directory.deleteConfirm", {
                                     name: e.name,
                                   }),
-                                ) &&
+                                  { danger: true },
+                                )) &&
                                 run(
                                   () =>
                                     api(`/api/directory/${e.id}`, {

@@ -21,6 +21,7 @@ export function CookingAvailability() {
       setState(
         await api<State>("/api/producer/availability", {
           method: "PUT",
+          saved: "toast.availabilitySaved",
           body: JSON.stringify({ notCookingToday: !state.notCookingToday }),
         }),
       );

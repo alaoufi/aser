@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/public/confirm-host";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTx } from "@/components/site-texts";
@@ -98,6 +99,7 @@ export function LocationPicker({
         "/api/me/location",
         {
           method: "PUT",
+          saved: "toast.locationSaved",
           body: JSON.stringify({
             city,
             district,
@@ -252,7 +254,16 @@ export function MyLocationCard() {
               type="button"
               className="button secondary"
               onClick={async () => {
-                await api("/api/me/location", { method: "DELETE" });
+                if (
+                  !(await askConfirm(txb("myloc.deleteConfirm"), {
+                    danger: true,
+                  }))
+                )
+                  return;
+                await api("/api/me/location", {
+                  method: "DELETE",
+                  saved: "toast.locationDeleted",
+                });
                 mine.setLocation(null);
               }}
             >

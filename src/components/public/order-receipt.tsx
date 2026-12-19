@@ -98,6 +98,7 @@ export function OrderReceipt() {
     try {
       const saved = await api<PendingReceipt>("/api/me/receipts", {
         method: "POST",
+        saved: "toast.receiptConfirmed",
         body: JSON.stringify({ orderId: item.orderId, done }),
       });
       if (done && saved.rate.length)
@@ -127,6 +128,7 @@ export function OrderReceipt() {
       for (const r of item.rate)
         await api("/api/ratings", {
           method: "PUT",
+          saved: "toast.ratingSent",
           body: JSON.stringify({
             kind: r.kind,
             target: r.target,

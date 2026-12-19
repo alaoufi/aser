@@ -147,6 +147,8 @@ export const texts = {
   "x.familyProducts.library.save": "حفظ",
   "x.familyProducts.library.usedBy": "مستخدمة في {count} منتج",
   "x.familyProducts.library.deleted": "تم حذف الصورة.",
+  "x.familyProducts.library.deleteConfirm":
+    "حذف الصورة من مكتبتك نهائيًا؟ لا يمكن التراجع.",
   "x.familyProducts.library.pickerLegend": "صورة المنتج من مكتبة الصور",
   "x.familyProducts.library.pickerEmpty": "مكتبتك فارغة.",
   "x.familyProducts.library.pickerEmptyLink": "أضف صورًا إلى المكتبة",

@@ -70,6 +70,7 @@ export function FamilyTableCard() {
     try {
       const o = await api<Own>("/api/producer/table", {
         method: "PUT",
+        saved: "toast.tableSaved",
         body: JSON.stringify({ ...draft, welcome }),
       });
       setOwn(o);

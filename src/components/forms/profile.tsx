@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/public/confirm-host";
 import { collectIssues, FormIssues, type FormIssue } from "./form-issues";
 import { LocationInput } from "./location-share";
 import { DateParts } from "./date-parts";
@@ -257,6 +258,7 @@ export function ProfileForm({
           uploadForm.set("type", documentType);
           const d = await api<{ id: string }>("/api/documents", {
             method: "POST",
+            saved: false,
             body: uploadForm,
           });
           savedDocument = d.id;
@@ -302,6 +304,7 @@ export function ProfileForm({
       )
         await api("/api/producer/coverage", {
           method: "PUT",
+          saved: false,
           body: JSON.stringify({
             areas: coverageAreas,
             customAreas: customCoverage.map(
@@ -769,6 +772,7 @@ function FamilyCategories({
     const put = (removeProducts?: boolean) =>
       api<{ categoryIds: string[] }>("/api/producer/categories", {
         method: "PUT",
+        saved: "toast.categoriesSaved",
         body: JSON.stringify({
           categoryIds: ids,
           ...(removeProducts ? { removeProducts } : {}),
@@ -782,7 +786,7 @@ function FamilyCategories({
         // إزالة قسم عليه منتجات: تأكيد صريح، ثم تُحذف منتجاته (أغلبها وقتية لأيام).
         const e = err as Error & { data?: { confirm?: boolean } };
         if (!e.data?.confirm) throw err;
-        if (!window.confirm(e.message)) {
+        if (!(await askConfirm(e.message))) {
           setError(txb("x.familyProfile.categories.error.cancelled"));
           return;
         }

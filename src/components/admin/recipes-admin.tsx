@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/public/confirm-host";
 import { useCallback, useEffect, useState } from "react";
 import { api, s } from "@/components/forms/shared";
 
@@ -62,6 +63,7 @@ export function RecipesAdmin() {
       setData(
         await api<Data>(`/api/admin/recipes?status=${status}`, {
           method: "PUT",
+          saved: "حُفظ قرار الطبخة",
           body: JSON.stringify({ id, action, note }),
         }),
       );
@@ -169,8 +171,12 @@ export function RecipesAdmin() {
               type="button"
               className={s.danger}
               disabled={busy}
-              onClick={() => {
-                if (window.confirm(`حذف «${r.title}» نهائيًا؟`))
+              onClick={async () => {
+                if (
+                  await askConfirm(`حذف «${r.title}» نهائيًا؟`, {
+                    danger: true,
+                  })
+                )
                   void act(r.id, "delete");
               }}
             >

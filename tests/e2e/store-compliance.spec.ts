@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { answerConfirm } from "./confirm";
 
 const member = {
   id: "c1",
@@ -69,8 +70,8 @@ test("a member deletes their account from inside the app after typing the confir
   const button = page.getByRole("button", { name: "حذف حسابي نهائيًا" });
   await expect(button).toBeDisabled();
   await page.getByLabel("اكتب «حذف حسابي» للتأكيد").fill("حذف حسابي");
-  page.once("dialog", (d) => d.accept());
   await button.click();
+  await answerConfirm(page);
   await expect(page.getByText("حُذف حسابك نهائيًا")).toBeVisible();
   expect(body).toEqual({ confirm: "حذف حسابي" });
 });
@@ -159,11 +160,11 @@ test("inside my account, deleting takes three confirmations and can be cancelled
   await page.getByRole("button", { name: "نعم، أريد الحذف" }).click();
   await page.getByLabel("اكتب «حذف حسابي» للتأكيد").fill("حذف حسابي");
   // رفض التأكيد الأخير لا يحذف.
-  page.once("dialog", (d) => d.dismiss());
   await page.getByRole("button", { name: "حذف حسابي نهائيًا" }).click();
+  await answerConfirm(page, { yes: false });
   await expect.poll(() => deleted).toBe(0);
-  page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "حذف حسابي نهائيًا" }).click();
+  await answerConfirm(page);
   await expect(page.getByText("حُذف حسابك نهائيًا")).toBeVisible();
   expect(deleted).toBe(1);
 });

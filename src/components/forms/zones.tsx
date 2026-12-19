@@ -37,6 +37,7 @@ export function ZoneEditor() {
     try {
       await api("/api/producer/zones", {
         method: "PUT",
+        saved: "toast.zonesSaved",
         body: JSON.stringify({ zones }),
       });
       setSuccess(txb("x.familyProfile.zones.saved"));

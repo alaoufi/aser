@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/public/confirm-host";
 import { telHref, whatsappHref } from "@/lib/phone-links";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -344,9 +345,9 @@ function CustomerSide({
                   className={s.buttonSecondary}
                   onClick={async () => {
                     if (
-                      !window.confirm(
+                      !(await askConfirm(
                         txb("x.courier.requests.ask.closeConfirm"),
-                      )
+                      ))
                     )
                       return;
                     try {

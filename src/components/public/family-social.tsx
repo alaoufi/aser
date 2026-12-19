@@ -60,6 +60,16 @@ export function FamilySocial({
         await api<Social>("/api/family-social", {
           method: "POST",
           body: JSON.stringify({ producer: producerId, kind, on }),
+          // رسالة بمعناها بدل «تم الحفظ» (طلب المالك 2026-12-19).
+          saved: txb(
+            kind === "follow"
+              ? on
+                ? "family.toast.followed"
+                : "family.toast.unfollowed"
+              : on
+                ? "family.toast.liked"
+                : "family.toast.unliked",
+          ),
         }),
       );
     } catch (e) {
@@ -170,6 +180,9 @@ export function ProductLike({ productId }: { productId: string }) {
         await api("/api/product-likes", {
           method: "POST",
           body: JSON.stringify({ product: productId, on: !state.liked }),
+          saved: txb(
+            state.liked ? "family.toast.unliked" : "family.toast.liked",
+          ),
         }),
       );
     } catch (e) {

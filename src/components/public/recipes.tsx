@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/public/confirm-host";
 import Link from "next/link";
 import { PageShare } from "./page-share";
 import { useRouter } from "next/navigation";
@@ -100,6 +101,7 @@ export function RecipeForm() {
     try {
       const { id } = await api<{ id: string }>("/api/recipes", {
         method: "POST",
+        saved: false,
         body: JSON.stringify({
           title: f.get("title"),
           ingredients: f.get("ingredients"),
@@ -115,7 +117,11 @@ export function RecipeForm() {
         const body = new FormData();
         body.set("file", file);
         try {
-          await api(`/api/recipes/${id}/images`, { method: "POST", body });
+          await api(`/api/recipes/${id}/images`, {
+            method: "POST",
+            saved: false,
+            body,
+          });
         } catch (err) {
           setError(
             txb("recipes.form.imageFailed", { error: (err as Error).message }),
@@ -213,7 +219,7 @@ export function RecipeShare({ title }: { title: string }) {
       <button
         type="button"
         className="button secondary"
-        onClick={() => window.print()}
+        onClick={() => printAs(title)}
       >
         {txb("recipes.print")}
       </button>
@@ -222,17 +228,36 @@ export function RecipeShare({ title }: { title: string }) {
   );
 }
 
-/** زر مشاركة بارز أعلى صفحة الطبخة تحت اسم الكاتب (طلب المالك 2026-12-19). */
+/**
+ * زر مشاركة بارز أعلى صفحة الطبخة تحت اسم الكاتب، وبجانبه «حفظ PDF» (طلب المالك 2026-12-19): يفتح نافذة
+ * الطباعة باسم الطبخة اسمًا للملف، فيختار «حفظ كـ PDF» أو الطابعة.
+ */
 export function RecipeShareTop({ title }: { title: string }) {
   const { txb } = useTx();
   return (
-    <PageShare
-      page="recipe"
-      title={title}
-      label={txb("recipes.shareTop")}
-      prominent
-    />
+    <div className="recipe-top-actions no-print">
+      <PageShare
+        page="recipe"
+        title={title}
+        label={txb("recipes.shareTop")}
+        prominent
+      />
+      <button
+        type="button"
+        className="button secondary recipe-pdf"
+        onClick={() => printAs(title)}
+      >
+        {txb("recipes.pdf")}
+      </button>
+    </div>
   );
+}
+/** الطباعة باسم الطبخة: اسم ملف الـ PDF يأتي من عنوان الصفحة. */
+function printAs(title: string) {
+  const before = document.title;
+  document.title = title;
+  window.print();
+  document.title = before;
 }
 
 /** الكاتب يحذف طبخته. */
@@ -246,9 +271,17 @@ export function RecipeDelete({ id, title }: { id: string; title: string }) {
         type="button"
         className="button secondary"
         onClick={async () => {
-          if (!window.confirm(txb("recipes.deleteConfirm", { title }))) return;
+          if (
+            !(await askConfirm(txb("recipes.deleteConfirm", { title }), {
+              danger: true,
+            }))
+          )
+            return;
           try {
-            await api(`/api/recipes/${id}`, { method: "DELETE" });
+            await api(`/api/recipes/${id}`, {
+              method: "DELETE",
+              saved: "toast.recipeDeleted",
+            });
             router.push("/recipes");
             router.refresh();
           } catch (e) {

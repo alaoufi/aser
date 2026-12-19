@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTx } from "@/components/site-texts";
 import { api } from "@/components/forms/session";
 import { StarDefs, Stars, starPath } from "./stars";
@@ -29,6 +29,9 @@ export function RecipeRating({
   const [hover, setHover] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // النجوم تعمل بعد تحميل الصفحة كاملة؛ قبلها لا تستجيب الضغطة فتبدو كأنها لم تُحفظ.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const rate = async (stars: number) => {
     setBusy(true);
     setError("");
@@ -78,7 +81,7 @@ export function RecipeRating({
                 role="radio"
                 aria-checked={state.myStars === n}
                 aria-label={txb("recipes.rate.star", { stars: n })}
-                disabled={busy}
+                disabled={busy || !ready}
                 onPointerEnter={() => setHover(n)}
                 onFocus={() => setHover(n)}
                 onBlur={() => setHover(0)}

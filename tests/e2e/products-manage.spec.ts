@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { answerConfirm } from "./confirm";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -93,12 +94,15 @@ test("a family sees a clear add button, opens a category and hides or deletes a 
   ).toBeVisible();
 
   await page.getByRole("button", { name: "إخفاء جريش" }).click();
-  await expect(page.locator(".save-toast")).toContainText("تم الحفظ");
+  // رسالة بمعنى العملية لا «تم الحفظ» (طلب المالك 2026-12-19).
+  await expect(page.locator(".save-toast")).toContainText(
+    "أُخفي «جريش» عن الزوار.",
+  );
   await expect(page.getByText("مخفي عن الزوار")).toBeVisible();
   await expect(page.getByRole("button", { name: "إظهار جريش" })).toBeVisible();
 
-  page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "حذف مرقوق" }).click();
+  await answerConfirm(page);
   await expect(
     page.locator("main").getByText("مرقوق", { exact: true }),
   ).toHaveCount(0);

@@ -35,6 +35,7 @@ export function ContactVisibilityCard() {
       setState(
         await api<State>("/api/producer/contact", {
           method: "PUT",
+          saved: "toast.contactSaved",
           body: JSON.stringify(next),
         }),
       );

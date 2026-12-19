@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/public/confirm-host";
 import { useEffect, useState } from "react";
 import type { Category } from "@/lib/types";
 import { categoryLabel } from "@/lib/category-label";
@@ -158,6 +159,7 @@ export function PhotoLibrary() {
                             () =>
                               api("/api/producer/library", {
                                 method: "PATCH",
+                                saved: "toast.librarySaved",
                                 body: JSON.stringify({
                                   id: p.id,
                                   name: f.get("name"),
@@ -242,11 +244,16 @@ export function PhotoLibrary() {
                           type="button"
                           className={s.danger}
                           disabled={busy || p.usedBy > 0}
-                          onClick={() =>
+                          onClick={async () =>
+                            (await askConfirm(
+                              txb("x.familyProducts.library.deleteConfirm"),
+                              { danger: true },
+                            )) &&
                             run(
                               () =>
                                 api("/api/producer/library", {
                                   method: "DELETE",
+                                  saved: "toast.libraryDeleted",
                                   body: JSON.stringify({ id: p.id }),
                                 }),
                               txb("x.familyProducts.library.deleted"),

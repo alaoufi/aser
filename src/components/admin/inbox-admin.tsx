@@ -107,6 +107,7 @@ export function InboxAdmin() {
     try {
       await api(`/api/admin/inbox/${id}`, {
         method: "POST",
+        saved: "حُدّث الإشعار",
         body: JSON.stringify({
           action,
           note: action === "handled" ? note : "",
@@ -127,6 +128,7 @@ export function InboxAdmin() {
     if (!r.seenAt)
       await api(`/api/admin/inbox/${r.id}`, {
         method: "POST",
+        saved: false,
         body: JSON.stringify({ action: "seen" }),
       }).catch(() => {});
     window.dispatchEvent(new Event(INBOX_CHANGED));

@@ -36,7 +36,7 @@ export function ProductPhoto({
     try {
       await api<{ imageUrl: string }>(
         `/api/producer/products/${encodeURIComponent(id)}/image`,
-        { method: "POST", body: f },
+        { method: "POST", body: f, saved: "toast.photoSaved" },
       );
       await onUploaded();
       setSuccess(txb("x.familyProducts.photo.saved"));
