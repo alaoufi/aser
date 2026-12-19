@@ -1220,15 +1220,25 @@ export function TextsAdmin() {
   const { tx } = useTx();
   const r = useResource<{ texts: AdminText[] }>("/api/admin/texts");
   const [query, setQuery] = useState("");
-  // القسم (الواجهة، واجهة العميل، واجهة الأسرة، الرسائل، التنبيهات…): قائمة منسدلة.
+  // القسم (الواجهة، واجهة العميل، واجهة الأسرة، الرسائل، التنبيهات…) تبويبات، وفي القسم تبويب لكل صفحة
+  // أو مكان (طلب المالك 2026-12-19: «أي شيء يكون في تبويب تقسيم سهل الوصول له»).
   const [section, setSection] = useState("");
+  const [page, setPage] = useState("");
   const q = normalizeSearch(query);
-  const all = (r.data?.texts ?? []).filter(
-    (t) =>
-      !section ||
-      siteTextSection((siteTextLabels[t.key as SiteTextKey] ?? ["أخرى"])[0]) ===
-        section,
+  const groupOf = (t: AdminText) =>
+    (siteTextLabels[t.key as SiteTextKey] ?? ["أخرى"])[0];
+  const inSection = (r.data?.texts ?? []).filter(
+    (t) => !section || siteTextSection(groupOf(t)) === section,
   );
+  const pageCount = (name: string) =>
+    inSection.filter((t) => groupOf(t) === name).length;
+  const pages = section
+    ? [
+        ...(siteTextSections.find(([name]) => name === section)?.[1] ?? []),
+        ...new Set(inSection.map(groupOf)),
+      ].filter((name, i, list) => list.indexOf(name) === i && pageCount(name))
+    : [];
+  const all = inSection.filter((t) => !page || groupOf(t) === page);
   const sectionCount = (name: string) =>
     (r.data?.texts ?? []).filter(
       (t) =>
@@ -1269,19 +1279,61 @@ export function TextsAdmin() {
     <section>
       <h2>نصوص الموقع</h2>
       <p className={s.muted}>{tx("admin.texts.intro")}</p>
-      <label className={s.field}>
-        {tx("admin.texts.section")}
-        <select value={section} onChange={(e) => setSection(e.target.value)}>
-          <option value="">{tx("admin.texts.allSections")}</option>
-          {[...siteTextSections.map(([name]) => name), "أخرى"]
-            .filter((name) => sectionCount(name) > 0)
-            .map((name) => (
-              <option key={name} value={name}>
-                {name} ({sectionCount(name)})
-              </option>
-            ))}
-        </select>
-      </label>
+      <div
+        className={s.textTabs}
+        role="tablist"
+        aria-label={tx("admin.texts.section")}
+      >
+        {["", ...siteTextSections.map(([name]) => name), "أخرى"]
+          .filter((name) => !name || sectionCount(name) > 0)
+          .map((name) => (
+            <button
+              key={name || "all"}
+              type="button"
+              role="tab"
+              aria-selected={section === name}
+              className={s.textTab}
+              onClick={(e) => {
+                setSection(name);
+                setPage("");
+                e.currentTarget.scrollIntoView({
+                  block: "nearest",
+                  inline: "nearest",
+                });
+              }}
+            >
+              {name
+                ? `${name} (${sectionCount(name)})`
+                : tx("admin.texts.allSections")}
+            </button>
+          ))}
+      </div>
+      {pages.length > 1 && (
+        <div
+          className={`${s.textTabs} ${s.textSubTabs}`}
+          role="tablist"
+          aria-label={`صفحات ${section}`}
+        >
+          {["", ...pages].map((name) => (
+            <button
+              key={name || "all"}
+              type="button"
+              role="tab"
+              aria-selected={page === name}
+              className={s.textTab}
+              onClick={(e) => {
+                setPage(name);
+                e.currentTarget.scrollIntoView({
+                  block: "nearest",
+                  inline: "nearest",
+                });
+              }}
+            >
+              {name ? `${name} (${pageCount(name)})` : `كل ${section}`}
+            </button>
+          ))}
+        </div>
+      )}
       <label className={s.field}>
         بحث في النصوص
         <input
@@ -1291,7 +1343,7 @@ export function TextsAdmin() {
           onChange={(e) => setQuery(e.target.value)}
         />
       </label>
-      {(q || section) && r.data && (
+      {(q || section || page) && r.data && (
         <p className={s.muted} role="status">
           {shown.size ? `${shown.size} نتيجة` : "لا توجد نصوص مطابقة."}
         </p>

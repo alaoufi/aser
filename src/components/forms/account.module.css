@@ -1994,3 +1994,53 @@
   display: block;
   margin-top: 6px;
 }
+
+/* تبويبات «نصوص الموقع» (طلب المالك 2026-12-19): الأقسام، وتحتها صفحات القسم. */
+.textTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.textSubTabs {
+  border-bottom-style: dashed;
+}
+.textTab {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px 10px 4px 4px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.textSubTabs .textTab {
+  min-height: 36px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+.textTab[aria-selected="true"] {
+  border-color: var(--olive);
+  background: var(--olive);
+  color: #fff;
+}
+/* على الجوال: كل صف تبويبات سطر واحد يُمرَّر أفقيًا، فتبقى النصوص قريبة من أعلى الشاشة. */
+@media (max-width: 720px) {
+  .textTabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+  }
+  .textTab {
+    flex: none;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+}
