@@ -76,6 +76,13 @@ export default async function RecipesPage({
                 {r.ratingCount > 0 && (
                   <Stars value={r.rating} count={r.ratingCount} size={14} />
                 )}
+                {/* المشاهدات في البطاقة (طلب المالك 2026-12-20). */}
+                <span className="recipe-card-views">
+                  {(texts["recipes.card.views"] || "👁 {n} مشاهدة").replace(
+                    "{n}",
+                    String(r.views),
+                  )}
+                </span>
               </Link>
             </li>
           ))}

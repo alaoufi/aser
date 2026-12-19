@@ -93,6 +93,9 @@ export function RecipePdfButton({
       };
       paint();
       let y = top;
+      // كل الأجزاء أولًا، ثم التوزيع على الصفحات: الأسطر صغيرة فتملأ ما بقي من الصفحة ولا تترك فراغًا كبيرًا،
+      // والعنوان (data-keep) لا يبقى وحده أسفل الصفحة بل ينزل مع أول سطر بعده (ملاحظة المالك 2026-12-20).
+      const parts: { data: string; w: number; h: number; keep: boolean }[] = [];
       for (const block of el.querySelectorAll<HTMLElement>("[data-pdf]")) {
         // لكل جزء خلفيته من التنسيق (الرأس داكن)، فلا يُفرض لون واحد يغطيها.
         const canvas = await toCanvas(block, { pixelRatio: 2 });
@@ -103,21 +106,31 @@ export function RecipePdfButton({
           w = (width * room) / h;
           h = room;
         }
-        if (y + h > pageH - bottom && y > top) {
+        parts.push({
+          data: canvas.toDataURL("image/jpeg", 0.92),
+          w,
+          h,
+          keep: block.hasAttribute("data-keep"),
+        });
+      }
+      parts.forEach((part, i) => {
+        const next = part.keep ? parts[i + 1] : undefined;
+        const need = part.h + (next ? next.h + 1 : 0);
+        if (y + need > pageH - bottom && y > top) {
           pdf.addPage();
           paint();
           y = top;
         }
         pdf.addImage(
-          canvas.toDataURL("image/jpeg", 0.92),
+          part.data,
           "JPEG",
-          (pageW - w) / 2,
+          (pageW - part.w) / 2,
           y,
-          w,
-          h,
+          part.w,
+          part.h,
         );
-        y += h + 2;
-      }
+        y += part.h + 1;
+      });
       const pages = pdf.getNumberOfPages();
       for (let i = 1; i <= pages; i++) {
         pdf.setPage(i);
@@ -165,10 +178,11 @@ export function RecipePdfButton({
           text: `${shareText}\nhttps://${url}`,
         });
         void count();
-      } catch {
-        // ألغى الإرسال.
+        return;
+      } catch (e) {
+        // ألغى الإرسال بنفسه: لا شيء. غير ذلك (الجوال رفض الملف): الحفظ ثم واتساب برابط الطبخة.
+        if ((e as Error).name === "AbortError") return;
       }
-      return;
     }
     // متصفح لا يرسل الملفات: واتساب برابط الطبخة، والملف يُحفظ للإرفاق يدويًا.
     save();
@@ -186,23 +200,35 @@ export function RecipePdfButton({
         className="button secondary recipe-pdf"
         disabled={busy}
         aria-expanded={Boolean(file)}
-        onClick={() => (file ? setFile(null) : void make())}
+        // الضغط مرة ثانية لا يُخفي اللوحة؛ تبقى حتى «إغلاق» (ملاحظة المالك 2026-12-20: «تظهر وتختفي»).
+        onClick={() => (file ? undefined : void make())}
       >
         {busy ? txb("recipes.pdf.making") : txb("recipes.pdf")}
       </button>
       {file && (
-        <div
-          className="recipe-pdf-actions"
+        <section
+          className="recipe-pdf-panel"
           role="group"
           aria-label={txb("recipes.pdf")}
         >
-          <button type="button" className="button" onClick={save}>
-            {txb("recipes.pdf.save")}
+          <p className="recipe-pdf-ready">{txb("recipes.pdf.ready")}</p>
+          <div className="recipe-pdf-actions">
+            <button type="button" className="button" onClick={save}>
+              {txb("recipes.pdf.save")}
+            </button>
+            <button type="button" className="button secondary" onClick={send}>
+              {txb("recipes.pdf.send")}
+            </button>
+          </div>
+          <button
+            type="button"
+            className="recipe-pdf-close"
+            aria-label={txb("recipes.pdf.close")}
+            onClick={() => setFile(null)}
+          >
+            ✕
           </button>
-          <button type="button" className="button secondary" onClick={send}>
-            {txb("recipes.pdf.send")}
-          </button>
-        </div>
+        </section>
       )}
       {error && (
         <p role="alert" className="recipe-like-note">
@@ -233,19 +259,22 @@ export function RecipePdfButton({
           )}
           {lines(recipe.ingredients).length > 0 && (
             <>
-              <h2 data-pdf>{txb("recipes.ingredients")}</h2>
-              {chunks(lines(recipe.ingredients), 10).map((part) => (
-                <ul data-pdf key={part[0]} className="rp-list">
-                  {part.map((x) => (
-                    <li key={x}>{x}</li>
-                  ))}
-                </ul>
+              <h2 data-pdf data-keep>
+                {txb("recipes.ingredients")}
+              </h2>
+              {lines(recipe.ingredients).map((x) => (
+                <p data-pdf key={x} className="rp-ing">
+                  <span aria-hidden="true">•</span>
+                  {x}
+                </p>
               ))}
             </>
           )}
           {lines(recipe.method).length > 0 && (
             <>
-              <h2 data-pdf>{txb("recipes.method")}</h2>
+              <h2 data-pdf data-keep>
+                {txb("recipes.method")}
+              </h2>
               {lines(recipe.method).map((x, i) => (
                 <p data-pdf key={x} className="rp-step">
                   <span>{i + 1}</span>
@@ -273,9 +302,4 @@ export function RecipePdfButton({
       )}
     </>
   );
-}
-function chunks<T>(list: T[], size: number) {
-  const out: T[][] = [];
-  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
-  return out;
 }
