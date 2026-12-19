@@ -164,6 +164,7 @@ function LicenseExpiry({
             try {
               await api(`/api/admin/producers/${producer.id}/license`, {
                 method: "POST",
+                saved: "حُفظت الرخصة",
                 body: JSON.stringify({ expiresAt: value }),
               });
               setDone(tx("license.saved"));
@@ -199,6 +200,7 @@ function DocsControls({
     try {
       await api(`/api/admin/producers/${producer.id}/docs`, {
         method: "POST",
+        saved: "حُفظ قرار المستند",
         body: JSON.stringify(body),
       });
       await onSaved();
@@ -280,6 +282,7 @@ function Review({
         `/api/admin/producers/${encodeURIComponent(producer.id)}/review`,
         {
           method: "POST",
+          saved: "حُفظ قرار اعتماد الأسرة",
           body: JSON.stringify({
             decision: f.get("decision"),
             reason: f.get("reason"),
@@ -491,6 +494,7 @@ function FamilyRow({
       if (confirm === "activate" || confirm === "suspend")
         await api(`/api/admin/producers/${id}/review`, {
           method: "POST",
+          saved: "حُدّثت حالة الأسرة",
           body: JSON.stringify(
             confirm === "activate"
               ? { decision: "approved", eligibilityConfirmed: true }
@@ -500,6 +504,7 @@ function FamilyRow({
       else
         await api(`/api/admin/producers/${id}/action`, {
           method: "POST",
+          saved: "حُفظ الإجراء على الأسرة",
           body: JSON.stringify(
             confirm === "hide"
               ? { action: "hide", reason: reason.trim() }

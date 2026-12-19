@@ -46,6 +46,7 @@ export function FulfillmentCard() {
     try {
       const saved = await api<State>("/api/producer/fulfillment", {
         method: "PUT",
+        saved: "toast.fulfillmentSaved",
         body: JSON.stringify({
           pickup,
           delivery,

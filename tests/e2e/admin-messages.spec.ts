@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { autoConfirm } from "./confirm";
 
 /**
  * مراسلة الأعضاء والأسر من الإدارة (طلب المالك 2026-12-18): الفئة، والجميع أو محددون بالبحث، والعنوان
@@ -82,7 +83,7 @@ test("a manager sends a message to chosen members with an image and a link", asy
     }
     return r.fulfill({ json: sent });
   });
-  page.on("dialog", (d) => d.accept());
+  await autoConfirm(page);
   await page.goto("/admin/messages");
   await expect(
     page.getByRole("heading", { name: "مراسلة الأعضاء والأسر", level: 1 }),
@@ -329,7 +330,7 @@ test("a failed send says why and keeps the message; a brief server outage is ret
       ? r.fulfill({ status: 503, body: "" })
       : r.fulfill({ json: [] });
   });
-  page.on("dialog", (d) => d.accept());
+  await autoConfirm(page);
   await page.goto("/admin/messages");
   await expect(page.getByText("لم تُرسل رسالة بعد.")).toBeVisible();
   expect(reads).toBe(2);

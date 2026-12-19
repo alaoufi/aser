@@ -56,6 +56,7 @@ function FamilyInterest() {
       setData(
         await api<Data>("/api/producer/interest", {
           method: "POST",
+          saved: "toast.interestInvited",
           body: JSON.stringify({ user: id }),
         }),
       );
@@ -73,6 +74,7 @@ function FamilyInterest() {
     try {
       const r = await api<Data>("/api/producer/interest", {
         method: "PUT",
+        saved: "toast.interestSent",
         body: JSON.stringify({ title, body, product: product || null }),
       });
       setData(r);

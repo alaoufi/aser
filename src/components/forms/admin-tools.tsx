@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/public/confirm-host";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Category, City } from "@/lib/types";
 import { categoryLabel, categoryParentOptions } from "@/lib/category-label";
@@ -60,7 +61,7 @@ function useResource<T>(url: string) {
           data?: { confirm?: boolean; confirmWith?: string };
         };
         if (!e.data?.confirm || !e.data.confirmWith) throw err;
-        if (!window.confirm(e.message)) return false;
+        if (!(await askConfirm(e.message))) return false;
         await api(url, {
           method,
           saved: message,
@@ -210,7 +211,11 @@ export function CategoriesAdmin() {
                   type="button"
                   disabled={r.busy}
                   onClick={() =>
-                    r.write("PUT", { id: c.id, hidden: !c.hidden })
+                    r.write(
+                      "PUT",
+                      { id: c.id, hidden: !c.hidden },
+                      c.hidden ? "ظهر القسم" : "أُخفي القسم",
+                    )
                   }
                   aria-label={`${c.hidden ? "إظهار" : "إخفاء"} قسم ${c.name}`}
                 >
@@ -220,13 +225,14 @@ export function CategoriesAdmin() {
                   type="button"
                   className={s.deleteAction}
                   disabled={r.busy}
-                  onClick={() => {
+                  onClick={async () => {
                     if (
-                      window.confirm(
+                      await askConfirm(
                         `حذف قسم «${c.name}»؟ إن كانت عليه منتجات ننبهك بعددها قبل حذفها؛ أو أخفِه بدلًا من ذلك.`,
+                        { danger: true },
                       )
                     )
-                      r.write("DELETE", { id: c.id });
+                      r.write("DELETE", { id: c.id }, "حُذف القسم");
                   }}
                   aria-label={`حذف قسم ${c.name}`}
                 >
@@ -280,7 +286,8 @@ function CategoryEditor({
     if (ok && !editing) onDone();
   }
   async function remove() {
-    if (editing && (await r.write("DELETE", { id: editing.id }))) onDone();
+    if (editing && (await r.write("DELETE", { id: editing.id }, "حُذف القسم")))
+      onDone();
   }
   const products = editing?.productCount ?? 0;
   const children = editing?.childCount ?? 0;
@@ -336,7 +343,11 @@ function CategoryEditor({
             className={s.buttonSecondary}
             disabled={r.busy}
             onClick={() =>
-              r.write("PUT", { id: editing.id, hidden: !editing.hidden })
+              r.write(
+                "PUT",
+                { id: editing.id, hidden: !editing.hidden },
+                editing.hidden ? "ظهر القسم" : "أُخفي القسم",
+              )
             }
           >
             {editing.hidden ? "إظهار القسم" : "إخفاء القسم"}
@@ -620,6 +631,7 @@ export function ProductsAdmin() {
     try {
       await api(`/api/admin/producers/${p.producerId}/review`, {
         method: "POST",
+        saved: "حُفظ قرار المراجعة",
         body: JSON.stringify({ decision: "suspended", reason }),
       });
       await r.refresh();
@@ -749,11 +761,15 @@ export function ProductsAdmin() {
                                   )
                                 : "إظهار المنتج بعد المراجعة";
                               if (reason)
-                                r.write("PATCH", {
-                                  id: p.id,
-                                  visible: !p.visible,
-                                  reason,
-                                });
+                                r.write(
+                                  "PATCH",
+                                  {
+                                    id: p.id,
+                                    visible: !p.visible,
+                                    reason,
+                                  },
+                                  p.visible ? "أُخفي المنتج" : "ظهر المنتج",
+                                );
                             }}
                           >
                             {p.visible ? "إخفاء" : "إظهار"}
@@ -763,13 +779,19 @@ export function ProductsAdmin() {
                             disabled={busy}
                             aria-label={`${p.featured ? "إلغاء تمييز" : "تمييز"} ${p.name}`}
                             onClick={() =>
-                              r.write("PATCH", {
-                                id: p.id,
-                                featured: !p.featured,
-                                reason: p.featured
-                                  ? "إلغاء تمييز المنتج"
-                                  : "تمييز المنتج في الواجهة",
-                              })
+                              r.write(
+                                "PATCH",
+                                {
+                                  id: p.id,
+                                  featured: !p.featured,
+                                  reason: p.featured
+                                    ? "إلغاء تمييز المنتج"
+                                    : "تمييز المنتج في الواجهة",
+                                },
+                                p.featured
+                                  ? "أُلغي تمييز المنتج"
+                                  : "مُيّز المنتج",
+                              )
                             }
                           >
                             {p.featured ? "إلغاء التمييز" : "تمييز"}
@@ -795,11 +817,15 @@ export function ProductsAdmin() {
                                 "مخالفة المحتوى",
                               );
                               if (reason)
-                                r.write("PATCH", {
-                                  id: p.id,
-                                  deleted: true,
-                                  reason,
-                                });
+                                r.write(
+                                  "PATCH",
+                                  {
+                                    id: p.id,
+                                    deleted: true,
+                                    reason,
+                                  },
+                                  "حُذف المنتج",
+                                );
                             }}
                           >
                             حذف
@@ -826,7 +852,9 @@ export function ProductsAdmin() {
                             product={p}
                             categories={c.data?.categories || []}
                             busy={busy || !c.data}
-                            onSave={(body) => r.write("PATCH", body)}
+                            onSave={(body) =>
+                              r.write("PATCH", body, "حُفظ المنتج")
+                            }
                           />
                         </td>
                       </tr>
@@ -874,11 +902,15 @@ export function ReportsAdmin() {
             onSubmit={async (e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
-              await r.write("PATCH", {
-                id: report.id,
-                status: f.get("status"),
-                reason: f.get("reason"),
-              });
+              await r.write(
+                "PATCH",
+                {
+                  id: report.id,
+                  status: f.get("status"),
+                  reason: f.get("reason"),
+                },
+                "حُفظ قرار البلاغ",
+              );
             }}
           >
             <h3>بلاغ {report.id.slice(0, 8)}</h3>
@@ -1114,10 +1146,11 @@ export function OrdersAdmin() {
                   type="button"
                   className={s.buttonSecondary}
                   disabled={r.busy}
-                  onClick={() => {
+                  onClick={async () => {
                     if (
-                      window.confirm(
+                      await askConfirm(
                         `حذف الطلب التجريبي «${o.productName}» نهائيًا مع محادثته وتقييماته وإشعاراته؟ لا يمكن التراجع.`,
+                        { danger: true },
                       )
                     )
                       void r.write(
@@ -1174,7 +1207,9 @@ export function TemplateAdmin() {
                   value={id}
                   checked={r.data?.template === id}
                   disabled={r.busy}
-                  onChange={() => r.write("PUT", { template: id })}
+                  onChange={() =>
+                    r.write("PUT", { template: id }, "تم تفعيل القالب")
+                  }
                 />{" "}
                 <strong>{label}</strong>
                 {r.data?.template === id ? " (المفعّل)" : ""}
@@ -1430,11 +1465,23 @@ function TextRow({
   };
   const act = (body: Record<string, unknown>) => {
     close();
-    r.write("PUT", { key: item.key, ...body });
+    r.write(
+      "PUT",
+      { key: item.key, ...body },
+      "hidden" in body
+        ? body.hidden
+          ? "أُخفي النص"
+          : "ظهر النص"
+        : body.value === null
+          ? "أُعيد النص إلى أصله"
+          : body.value === ""
+            ? "حُذف النص"
+            : "حُفظ النص",
+    );
   };
   const save = async () => {
     close();
-    await r.write("PUT", { key: item.key, value: draft });
+    await r.write("PUT", { key: item.key, value: draft }, "حُفظ النص");
     setEditing(false);
   };
   const changed = draft !== item.value;
@@ -1588,13 +1635,17 @@ export function AppLinksAdmin() {
           onSubmit={(e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
-            r.write("PUT", {
-              androidPackage: String(f.get("androidPackage") ?? "").trim(),
-              androidFingerprints: lines(f.get("androidFingerprints")),
-              iosAppIds: lines(f.get("iosAppIds")),
-              showAppStore: f.get("showAppStore") === "on",
-              showPlayStore: f.get("showPlayStore") === "on",
-            });
+            r.write(
+              "PUT",
+              {
+                androidPackage: String(f.get("androidPackage") ?? "").trim(),
+                androidFingerprints: lines(f.get("androidFingerprints")),
+                iosAppIds: lines(f.get("iosAppIds")),
+                showAppStore: f.get("showAppStore") === "on",
+                showPlayStore: f.get("showPlayStore") === "on",
+              },
+              "حُفظت إعدادات التطبيق",
+            );
           }}
         >
           <div className={s.field}>
@@ -1731,10 +1782,14 @@ export function StoreReviewAdmin() {
                 return;
               }
               if (
-                await r.write("PUT", {
-                  ...(password ? { password } : {}),
-                  days: Number(f.get("days")),
-                })
+                await r.write(
+                  "PUT",
+                  {
+                    ...(password ? { password } : {}),
+                    days: Number(f.get("days")),
+                  },
+                  "حُفظت إعدادات مراجعة المتجر",
+                )
               )
                 form.reset();
             }}
@@ -1778,7 +1833,15 @@ export function ProductFieldsAdmin() {
   const r = useResource<{ fields: ProductFields }>("/api/admin/product-fields");
   const fields = r.data?.fields;
   const set = (key: string, state: ProductFieldState) =>
-    r.write("PUT", { key, state });
+    r.write(
+      "PUT",
+      { key, state },
+      state === "deleted"
+        ? "حُذف الحقل من النموذج"
+        : state === "hidden"
+          ? "أُخفي الحقل"
+          : "ظهر الحقل",
+    );
   const shown = productFieldKeys.filter((k) => fields?.[k] !== "deleted");
   const deleted = productFieldKeys.filter((k) => fields?.[k] === "deleted");
   return (
@@ -1816,10 +1879,11 @@ export function ProductFieldsAdmin() {
                   type="button"
                   className={s.deleteAction}
                   disabled={r.busy}
-                  onClick={() => {
+                  onClick={async () => {
                     if (
-                      window.confirm(
+                      await askConfirm(
                         `حذف حقل «${productFieldLabels[k]}» من نموذج إضافة المنتج؟ يمكنك استعادته لاحقًا.`,
+                        { danger: true },
                       )
                     )
                       set(k, "deleted");
@@ -1917,7 +1981,9 @@ export function SuggestionsAdmin() {
                 type="button"
                 className={s.buttonSecondary}
                 disabled={r.busy}
-                onClick={() => r.write("PUT", { id: x.id, action: "read" })}
+                onClick={() =>
+                  r.write("PUT", { id: x.id, action: "read" }, "عُلّم مقروءًا")
+                }
               >
                 تعليمه مقروءًا
               </button>
@@ -1926,9 +1992,9 @@ export function SuggestionsAdmin() {
               type="button"
               className={s.danger}
               disabled={r.busy}
-              onClick={() => {
-                if (window.confirm("حذف هذا الاقتراح؟"))
-                  r.write("PUT", { id: x.id, action: "delete" });
+              onClick={async () => {
+                if (await askConfirm("حذف هذا الاقتراح؟", { danger: true }))
+                  r.write("PUT", { id: x.id, action: "delete" }, "حُذف");
               }}
             >
               حذف
@@ -1960,6 +2026,7 @@ function CategoryFrame({ category }: { category: AdminCategory }) {
     try {
       await api("/api/admin/categories/frame", {
         method: "PUT",
+        saved: "حُفظ إطار الأقسام",
         body: JSON.stringify({
           id: category.id,
           frame: `${nextType}-${nextThick}`,
@@ -2045,7 +2112,11 @@ export function DomainVerificationAdmin() {
           onSubmit={(e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
-            r.write("PUT", { code: String(f.get("code") ?? "") });
+            r.write(
+              "PUT",
+              { code: String(f.get("code") ?? "") },
+              "حُفظ رمز إثبات الملكية",
+            );
           }}
         >
           <div className={s.field}>

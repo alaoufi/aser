@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/public/confirm-host";
 import { useTx } from "@/components/site-texts";
 import { categoryLabel } from "@/lib/category-label";
 import { useEffect, useState } from "react";
@@ -99,27 +100,29 @@ export function Products() {
   async function manage(p: Product, action: "hide" | "show" | "delete") {
     if (
       action === "delete" &&
-      !window.confirm(
+      !(await askConfirm(
         txb("x.familyProducts.products.confirmDelete", { name: p.name }),
-      )
+        { danger: true },
+      ))
     )
       return;
     setBusy(true);
     setError("");
     setSuccess("");
     try {
-      await api("/api/producer/products", {
-        method: "PUT",
-        body: JSON.stringify({ id: p.id, action }),
-      });
-      await load();
-      setSuccess(
+      const done =
         action === "delete"
           ? txb("x.familyProducts.products.deleted", { name: p.name })
           : action === "hide"
             ? txb("x.familyProducts.products.hidden", { name: p.name })
-            : txb("x.familyProducts.products.shown", { name: p.name }),
-      );
+            : txb("x.familyProducts.products.shown", { name: p.name });
+      await api("/api/producer/products", {
+        method: "PUT",
+        saved: done,
+        body: JSON.stringify({ id: p.id, action }),
+      });
+      await load();
+      setSuccess(done);
     } catch (e) {
       setError((e as Error).message);
     } finally {

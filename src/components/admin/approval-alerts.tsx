@@ -43,6 +43,7 @@ export function ApprovalAlertsAdmin() {
     try {
       await api("/api/admin/approval-alerts", {
         method: "POST",
+        saved: "حُفظ تنبيه الاعتماد",
         body: JSON.stringify({ id: r.id, on: !r.on }),
       });
       setSuccess(tx("approvalAlerts.saved"));

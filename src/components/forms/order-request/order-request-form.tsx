@@ -241,6 +241,7 @@ export function OrderRequestForm({
       for (const [n, body] of all.entries()) {
         const result = await api<{ id: string }>("/api/orders", {
           method: "POST",
+          saved: "toast.orderSent",
           body: JSON.stringify({
             ...body,
             requestKey: attempt.current.keys[n],

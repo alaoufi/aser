@@ -172,6 +172,7 @@ function Flags({ onChange }: { onChange: () => void }) {
     try {
       await api(`/api/admin/moderation/flags/${id}`, {
         method: "POST",
+        saved: "حُفظ القرار",
         body: JSON.stringify({ decision, note }),
       });
       setOpen(null);
@@ -340,6 +341,7 @@ function Ratings({ onChange }: { onChange: () => void }) {
     try {
       await api(`/api/admin/moderation/ratings/${id}`, {
         method: "POST",
+        saved: "حُدّث ظهور التقييم",
         body: JSON.stringify({ hidden, reason: hidden ? reason : "" }),
       });
       setHiding(null);
@@ -536,6 +538,7 @@ function Rules() {
             "/api/admin/moderation/settings",
             {
               method: "PUT",
+              saved: "حُفظت الكلمات الممنوعة",
               body: JSON.stringify({
                 rules,
                 words: words

@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/public/confirm-host";
 import { useEffect, useRef, useState } from "react";
 import { api, s as forms } from "@/components/forms/shared";
 import { PLACEMENTS, PLACEMENT_IDS, WEEKDAYS, type Placement } from "@/lib/ads";
@@ -133,12 +134,13 @@ export function AdsAdmin() {
       cancel: "إلغاء الإعلان نهائيًا؟ لا يعود للعمل بعد الإلغاء.",
       delete: "حذف الإعلان وصورته نهائيًا؟ تُحذف إحصاءاته أيضًا.",
     } as Record<string, string>;
-    if (ask[action] && !window.confirm(ask[action])) return;
+    if (ask[action] && !(await askConfirm(ask[action]))) return;
     setError("");
     try {
       setData(
         await api<Data>("/api/admin/ads", {
           method: "PATCH",
+          saved: "حُدّث الإعلان",
           body: JSON.stringify({ id, action }),
         }),
       );
@@ -575,7 +577,7 @@ function AdForm({
             body.append("file", file);
             const r = await api<{ id: string; mediaType: "image" | "video" }>(
               "/api/admin/ads/media",
-              { method: "POST", body },
+              { method: "POST", saved: false, body },
             );
             setV((x) => ({ ...x, mediaId: r.id, mediaType: r.mediaType }));
           }}
@@ -1049,15 +1051,17 @@ function Campaigns({
                 className={forms.buttonSecondary}
                 onClick={async () => {
                   if (
-                    !window.confirm(
+                    !(await askConfirm(
                       `حذف الحملة «${c.name}»؟ تبقى إعلاناتها بلا حملة.`,
-                    )
+                      { danger: true },
+                    ))
                   )
                     return;
                   try {
                     onData(
                       await api<Data>(`/api/admin/ads/campaigns?id=${c.id}`, {
                         method: "DELETE",
+                        saved: "حُذفت الحملة",
                       }),
                     );
                   } catch (err) {

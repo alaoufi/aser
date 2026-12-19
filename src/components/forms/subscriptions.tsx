@@ -501,6 +501,7 @@ export function SubscriptionRequest({
     try {
       const d = await api<{ conversationId: string }>("/api/subscriptions", {
         method: "POST",
+        saved: "toast.subscriptionSent",
         body: JSON.stringify({
           family,
           plan: f.get("plan"),

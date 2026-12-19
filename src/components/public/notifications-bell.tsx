@@ -125,7 +125,7 @@ export function NotificationsBell() {
     try {
       const d = await api<{ items: Item[]; unread: number }>(
         "/api/notifications",
-        { method: "POST", body: JSON.stringify(body) },
+        { method: "POST", body: JSON.stringify(body), saved: false },
       );
       known.current = d.unread;
       setItems(d.items);

@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/public/confirm-host";
 import { SITE_URL } from "@/lib/seo";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -135,6 +136,7 @@ export function CourierPanel() {
           form.set("type", "national_id");
           const d = await api<{ id: string }>("/api/documents", {
             method: "POST",
+            saved: false,
             body: form,
           });
           documentId = d.id;
@@ -146,6 +148,7 @@ export function CourierPanel() {
         "/api/courier/profile",
         {
           method: "POST",
+          saved: "toast.courierProfile",
           body: JSON.stringify({
             name: f.get("name"),
             nationalId: f.get("nationalId"),
@@ -186,6 +189,7 @@ export function CourierPanel() {
     try {
       const r = await api<{ active: boolean }>("/api/courier/active", {
         method: "PUT",
+        saved: "toast.courierActive",
         body: JSON.stringify({ active: !courier.active }),
       });
       setCourier({ ...courier, active: r.active });
@@ -545,6 +549,7 @@ function FamilyCouriers() {
     try {
       const r = await api<{ status: string }>("/api/producer/couriers", {
         method: "POST",
+        saved: "toast.privateCourierAdded",
         body: JSON.stringify({
           name: f.get("name"),
           phone: f.get("phone"),
@@ -572,13 +577,14 @@ function FamilyCouriers() {
     }
   }
   async function stop(k: FamilyCourier) {
-    if (!window.confirm(tx("familyCourier.stopConfirm", { name: k.name })))
+    if (!(await askConfirm(tx("familyCourier.stopConfirm", { name: k.name }))))
       return;
     setError("");
     setSuccess("");
     try {
       await api("/api/producer/couriers", {
         method: "PATCH",
+        saved: "toast.privateCourierUpdated",
         body: JSON.stringify({ id: k.id }),
       });
       await load();
@@ -810,6 +816,7 @@ export function CouriersDirectory() {
     try {
       const d = await api<{ courierName: string }>("/api/orders/courier", {
         method: "PUT",
+        saved: "toast.courierChosen",
         body: JSON.stringify({ orderId, courierUserId: courier.userId }),
       });
       setChosen(d.courierName);
@@ -1031,6 +1038,7 @@ export function AdminCouriers({
     try {
       await api(`/api/admin/couriers/${encodeURIComponent(id)}/review`, {
         method: "POST",
+        saved: "حُفظ قرار مراجعة المندوب",
         body: JSON.stringify({
           decision: f.get("decision"),
           reason: f.get("reason"),
@@ -1134,12 +1142,13 @@ function CourierDeliveries() {
     load();
   }, []);
   async function delivered(id: string) {
-    if (!window.confirm(txb("x.courier.deliveries.confirm"))) return;
+    if (!(await askConfirm(txb("x.courier.deliveries.confirm")))) return;
     setBusy(id);
     setError("");
     try {
       await api("/api/courier/deliveries", {
         method: "PUT",
+        saved: "toast.deliveryUpdated",
         body: JSON.stringify({ orderId: id }),
       });
       await load();

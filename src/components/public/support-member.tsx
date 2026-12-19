@@ -162,6 +162,7 @@ export function SupportMember() {
                 setOpen(
                   await api<Thread>(`/api/support/${open.id}`, {
                     method: "POST",
+                    saved: "toast.supportReply",
                     body: JSON.stringify({ body: reply }),
                   }),
                 );
@@ -192,6 +193,7 @@ export function SupportMember() {
             run(async () => {
               const t = await api<Thread>("/api/support", {
                 method: "POST",
+                saved: "toast.supportSent",
                 body: JSON.stringify({ topic, subject, body }),
               });
               setSubject("");

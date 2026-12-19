@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/public/confirm-host";
 import { useEffect, useRef, useState } from "react";
 import Sortable from "sortablejs";
 import { useTx } from "@/components/site-texts";
@@ -178,7 +179,9 @@ export function MenuLayoutAdmin() {
       setMsg({ bad: true, text: "لم يُحفظ: اكتب اسم كل مجموعة." });
       return;
     }
-    if (!window.confirm("حفظ الترتيب؟ تتغير القائمة لكل أعضاء الإدارة الآن."))
+    if (
+      !(await askConfirm("حفظ الترتيب؟ تتغير القائمة لكل أعضاء الإدارة الآن."))
+    )
       return;
     setSaving(true);
     try {
@@ -188,7 +191,11 @@ export function MenuLayoutAdmin() {
       );
       const d = await api<{ layout: MenuLayout | null }>(
         "/api/admin/menu-layout",
-        { method: "PUT", body: JSON.stringify(body) },
+        {
+          method: "PUT",
+          saved: "حُفظ ترتيب القائمة لكل الإدارة",
+          body: JSON.stringify(body),
+        },
       );
       setMenuLayoutCache(d.layout);
       start(d.layout);
@@ -202,10 +209,11 @@ export function MenuLayoutAdmin() {
     }
   }
   async function reset() {
-    if (!window.confirm("استعادة الترتيب الأصلي للقائمة؟")) return;
+    if (!(await askConfirm("استعادة الترتيب الأصلي للقائمة؟"))) return;
     try {
       await api("/api/admin/menu-layout", {
         method: "PUT",
+        saved: "أُعيد الترتيب الأصلي للقائمة",
         body: JSON.stringify({ reset: true }),
       });
       setMenuLayoutCache(null);

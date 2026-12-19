@@ -100,6 +100,7 @@ export function SupportAdmin() {
       setOpen(
         await api<Thread>(`/api/admin/support/${open.id}`, {
           method: "POST",
+          saved: "أُرسل الرد",
           body: JSON.stringify(body),
         }),
       );

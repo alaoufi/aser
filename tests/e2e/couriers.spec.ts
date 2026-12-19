@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { answerConfirm } from "./confirm";
 
 const city = {
   id: "riyadh-city",
@@ -247,8 +248,8 @@ test("a courier sets prices, goes active, and sees pickup and delivery locations
   await expect(
     deliveries.getByRole("link", { name: "فتح الموقع في الخرائط" }).last(),
   ).toHaveAttribute("href", "https://maps.google.com/?q=24.7,46.6");
-  page.once("dialog", (d) => d.accept());
   await deliveries.getByRole("button", { name: "تم التوصيل" }).click();
+  await answerConfirm(page);
   await expect(deliveries).toContainText("تم التوصيل ✓");
   expect(delivered).toEqual({
     orderId: "00000000-0000-4000-8000-000000000061",

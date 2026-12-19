@@ -57,6 +57,7 @@ export function MinePrompt({
     try {
       await api("/api/me/interests", {
         method: "PUT",
+        saved: "toast.interests",
         body: JSON.stringify({ categories: picked }),
       });
       router.refresh();

@@ -93,10 +93,13 @@ test("family sees a new-order popup and moves the order through fulfillment", as
   await expect(dialog).toContainText("أم محمد");
   await expect(page).toHaveTitle(/^\(1\) /);
   // يبقى العدد إن تغيّر عنوان الصفحة بعده (كان يضيع مع التنقل).
-  await page.evaluate(() => {
-    document.title = "عنوان آخر";
-  });
-  await expect(page).toHaveTitle("(1) عنوان آخر");
+  // Next قد يعيد عنوان الصفحة بعد التحميل مباشرة (على الجوال أبطأ)، فيُعاد التغيير حتى يثبت.
+  await expect(async () => {
+    await page.evaluate(() => {
+      if (!document.title.endsWith("عنوان آخر")) document.title = "عنوان آخر";
+    });
+    await expect(page).toHaveTitle("(1) عنوان آخر", { timeout: 1500 });
+  }).toPass({ timeout: 15_000 });
 
   await dialog.getByRole("link", { name: "عرض الطلب والرد عليه" }).click();
   await expect(page).toHaveURL(/\/dashboard\/orders$/);

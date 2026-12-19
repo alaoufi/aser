@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { answerConfirm } from "./confirm";
 
 /**
  * ترتيب القائمة الجانبية بالسحب والإفلات لكل مدير (طلب المالك 2026-11-28، SortableJS):
@@ -102,8 +103,8 @@ test("a manager drags the sidebar into their own order, saves it, keeps it after
     .toEqual([before[1], before[0]]);
   // الاستعادة: تأكيد ثم الترتيب الافتراضي.
   await page.getByRole("button", { name: /ترتيب القائمة/ }).click();
-  page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "استعادة الترتيب الافتراضي" }).click();
+  await answerConfirm(page);
   await expect.poll(() => puts.at(-1)).toEqual({ reset: true });
   await expect
     .poll(async () => (await titles(page)).slice(0, 2))

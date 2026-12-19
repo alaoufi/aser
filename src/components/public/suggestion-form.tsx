@@ -19,6 +19,7 @@ export function SuggestionForm() {
     try {
       await api("/api/suggestions", {
         method: "POST",
+        saved: "toast.suggestionSent",
         body: JSON.stringify({
           body: f.get("body"),
           ...(user

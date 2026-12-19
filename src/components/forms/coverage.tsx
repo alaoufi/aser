@@ -519,6 +519,7 @@ export function CoverageForm() {
             try {
               await api("/api/producer/coverage", {
                 method: "PUT",
+                saved: "toast.coverageSaved",
                 body: JSON.stringify({
                   areas,
                   customAreas: customAreas.map(
@@ -623,6 +624,7 @@ export function CoverageAdmin() {
               try {
                 await api("/api/admin/coverage", {
                   method: "POST",
+                  saved: "حُفظ نطاق التغطية",
                   body: JSON.stringify({
                     kind,
                     parentId: parent,

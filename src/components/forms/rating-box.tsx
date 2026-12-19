@@ -69,6 +69,7 @@ export function RatingBox({
         "/api/ratings",
         {
           method: "PUT",
+          saved: "toast.ratingSent",
           body: JSON.stringify({ kind, target, stars, comment, oath: true }),
         },
       );
