@@ -77,3 +77,47 @@ test("the family-table chapter tells families where to pick their table", async 
     chapter.getByRole("link", { name: /اختر مائدة أسرتك/ }),
   ).toHaveAttribute("href", "/dashboard/identity#table");
 });
+
+// ملاحظة المالك 2026-12-19: السحب لأعلى وأسفل يرفع الصفحة الطويلة، واليمين واليسار يقلبها.
+test("swiping up and down scrolls the guide page; only a sideways swipe turns it", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "السحب باللمس على الجوال");
+  await page.goto("/guide#voice");
+  const book = page.getByRole("region", { name: "دليل المستخدم" });
+  const voice = book.getByRole("article", { name: "الرسائل الصوتية" });
+  await expect(voice).toBeVisible();
+  const swipe = (from: [number, number], to: [number, number]) =>
+    book.evaluate(
+      (el, [a, b]) => {
+        const t = (x: number, y: number) =>
+          new Touch({ identifier: 1, target: el, clientX: x, clientY: y });
+        el.dispatchEvent(
+          new TouchEvent("touchstart", {
+            bubbles: true,
+            touches: [t(a[0], a[1])],
+            changedTouches: [t(a[0], a[1])],
+          }),
+        );
+        el.dispatchEvent(
+          new TouchEvent("touchend", {
+            bubbles: true,
+            touches: [],
+            changedTouches: [t(b[0], b[1])],
+          }),
+        );
+      },
+      [from, to] as const,
+    );
+  // سحب لأعلى مع ميل جانبي طبيعي (70 بكسل): لا تُقلب الصفحة.
+  await swipe([200, 600], [130, 250]);
+  await page.waitForTimeout(400);
+  await expect(voice).toBeVisible();
+  await swipe([150, 250], [215, 600]);
+  await page.waitForTimeout(400);
+  await expect(voice).toBeVisible();
+  // سحب أفقي واضح من اليمين إلى اليسار: الصفحة السابقة.
+  await swipe([300, 400], [80, 420]);
+  await expect(voice).toBeHidden();
+});

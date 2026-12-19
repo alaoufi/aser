@@ -599,7 +599,10 @@ export default async function RootLayout({
               <VisitTracker />
               <div className="footer-bottom">
                 <span>
-                  © {new Date().getFullYear()} {txb("x.pages.layout.brandName")}
+                  {txb("footer.copyright", {
+                    year: new Date().getFullYear(),
+                    brand: txb("x.pages.layout.brandName"),
+                  })}
                   {settings["footer.version"] && (
                     <small className="site-version">
                       <T k="x.pages.layout.version" />{" "}
@@ -619,7 +622,15 @@ export default async function RootLayout({
                 </span>
                 {texts["footer.made"] && (
                   <span>
-                    {texts["footer.made"]} <span aria-hidden="true">✧</span>
+                    {texts["footer.made"]}
+                    {texts["footer.madeMark"] && (
+                      <>
+                        {" "}
+                        <span aria-hidden="true">
+                          {texts["footer.madeMark"]}
+                        </span>
+                      </>
+                    )}
                   </span>
                 )}
               </div>
