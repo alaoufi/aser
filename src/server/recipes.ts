@@ -46,6 +46,8 @@ export type Recipe = {
   /** تنزيلات الـ PDF ومرات المشاركة (طلب المالك 2026-12-20). */
   pdfDownloads: number;
   shares: number;
+  /** مشاهدات صفحة الطبخة. */
+  views: number;
   mine?: boolean;
 };
 
@@ -73,7 +75,8 @@ const SELECT = `SELECT r.id,r.title,r.ingredients,r.method,r.benefits,r.notes,r.
   (SELECT count(*)::int FROM jdatna.recipe_ratings x WHERE x.recipe_id=r.id) AS "ratingCount",
   (SELECT count(*)::int FROM jdatna.recipe_likes x WHERE x.recipe_id=r.id) AS likes,
   COALESCE((SELECT c.pdf_downloads FROM jdatna.recipe_counters c WHERE c.recipe_id=r.id),0) AS "pdfDownloads",
-  COALESCE((SELECT c.shares FROM jdatna.recipe_counters c WHERE c.recipe_id=r.id),0) AS shares
+  COALESCE((SELECT c.shares FROM jdatna.recipe_counters c WHERE c.recipe_id=r.id),0) AS shares,
+  COALESCE((SELECT c.views FROM jdatna.recipe_counters c WHERE c.recipe_id=r.id),0) AS views
   FROM jdatna.recipes r JOIN jdatna.users u ON u.id=r.user_id`;
 
 type Row = Recipe & { userId: string };
