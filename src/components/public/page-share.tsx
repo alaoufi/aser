@@ -28,6 +28,7 @@ export function PageShare({
   image,
   label,
   prominent,
+  onShared,
 }: {
   page: SharePage;
   /** كلمة الزر بدل «مشاركة». */
@@ -37,6 +38,8 @@ export function PageShare({
   /** اسم ما تعرضه الصفحة (الطبخة، الأكلة، القسم…)، ويدخل في نص الرسالة. */
   title?: string;
   image?: string | null;
+  /** يُستدعى عند اختيار طريقة مشاركة (لعدّاد المشاركات). */
+  onShared?: () => void;
 }) {
   const { txb } = useTx();
   const text = txb(`share.page.${page}` as SiteTextKey, { title: title ?? "" });
@@ -48,6 +51,7 @@ export function PageShare({
         image={image ?? null}
         label={label}
         className={prominent ? "share-prominent" : undefined}
+        onShared={onShared}
       />
     </div>
   );

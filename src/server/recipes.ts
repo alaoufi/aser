@@ -43,6 +43,9 @@ export type Recipe = {
   /** عدد الإعجابات، وهل أعجب الزائر الحالي بها. */
   likes: number;
   liked?: boolean;
+  /** تنزيلات الـ PDF ومرات المشاركة (طلب المالك 2026-12-20). */
+  pdfDownloads: number;
+  shares: number;
   mine?: boolean;
 };
 
@@ -68,7 +71,9 @@ const SELECT = `SELECT r.id,r.title,r.ingredients,r.method,r.benefits,r.notes,r.
     WHERE i.recipe_id=r.id), '{}') AS images,
   (SELECT round(avg(x.stars)::numeric,1)::float FROM jdatna.recipe_ratings x WHERE x.recipe_id=r.id) AS rating,
   (SELECT count(*)::int FROM jdatna.recipe_ratings x WHERE x.recipe_id=r.id) AS "ratingCount",
-  (SELECT count(*)::int FROM jdatna.recipe_likes x WHERE x.recipe_id=r.id) AS likes
+  (SELECT count(*)::int FROM jdatna.recipe_likes x WHERE x.recipe_id=r.id) AS likes,
+  COALESCE((SELECT c.pdf_downloads FROM jdatna.recipe_counters c WHERE c.recipe_id=r.id),0) AS "pdfDownloads",
+  COALESCE((SELECT c.shares FROM jdatna.recipe_counters c WHERE c.recipe_id=r.id),0) AS shares
   FROM jdatna.recipes r JOIN jdatna.users u ON u.id=r.user_id`;
 
 type Row = Recipe & { userId: string };
@@ -169,12 +174,16 @@ export async function likeRecipe(
     throw new HttpError(404, await msg("x.err.recipes.notFound"));
   if (recipe.user_id === user.id)
     throw new HttpError(403, await msg("x.err.recipes.likeOwn"));
-  await db().query(
-    on
-      ? "INSERT INTO jdatna.recipe_likes(recipe_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING"
-      : "DELETE FROM jdatna.recipe_likes WHERE recipe_id=$1 AND user_id=$2",
-    [id, user.id],
-  );
+  const changed = (
+    await db().query(
+      on
+        ? "INSERT INTO jdatna.recipe_likes(recipe_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING"
+        : "DELETE FROM jdatna.recipe_likes WHERE recipe_id=$1 AND user_id=$2",
+      [id, user.id],
+    )
+  ).rowCount;
+  // إشعار صاحب الطبخة بالإعجاب الجديد (طلب المالك 2026-12-20)، بلا انتظار حتى لا يبطئ الزر.
+  if (on && changed) void notifyRecipeLike(recipe.user_id, id, user);
   const likes = (
     await db().query(
       "SELECT count(*)::int AS n FROM jdatna.recipe_likes WHERE recipe_id=$1",
@@ -459,4 +468,56 @@ export async function reviewRecipe(user: SessionUser, input: unknown) {
     });
   } catch {}
   return { ok: true };
+}
+
+/** «أعجب {name} بطبختك «…»» لصاحب الطبخة؛ الوسم لكل عضو فلا يتكرر غير المقروء بالتراجع والإعادة. */
+async function notifyRecipeLike(
+  ownerId: string,
+  recipeId: string,
+  fan: SessionUser,
+) {
+  try {
+    const { knownName } = await import("../lib/member-name");
+    const { notifyUser } = await import("./push");
+    const title = (
+      await db().query("SELECT title FROM jdatna.recipes WHERE id=$1", [
+        recipeId,
+      ])
+    ).rows[0]?.title as string | undefined;
+    if (!title) return;
+    const vars = { name: knownName(fan.name) || "عضو", title };
+    await notifyUser(ownerId, {
+      title: await msg("recipes.notify.likeTitle", vars),
+      body: await msg("recipes.notify.like", vars),
+      url: `/recipes/${recipeId}`,
+      tag: `recipe-like-${recipeId}-${fan.id}`,
+    });
+  } catch {
+    // الإشعار لا يُفشل الإعجاب.
+  }
+}
+
+/**
+ * عدّاد تنزيل الـ PDF أو المشاركة (طلب المالك 2026-12-20): لأي زائر، بحد لكل عنوان حتى لا يُضخَّم.
+ */
+export async function countRecipe(id: string, input: unknown, who: string) {
+  const { kind } = z
+    .object({ kind: z.enum(["pdf", "share"]) })
+    .strict()
+    .parse(input);
+  if (!z.uuid().safeParse(id).success)
+    throw new HttpError(404, await msg("x.err.recipes.notFound"));
+  await rateLimit(`recipe-count:${kind}:${who}:${id}`, 5, 3600);
+  const col = kind === "pdf" ? "pdf_downloads" : "shares";
+  const row = (
+    await db().query(
+      `INSERT INTO jdatna.recipe_counters(recipe_id,${col})
+       SELECT id,1 FROM jdatna.recipes WHERE id=$1 AND status='approved'
+       ON CONFLICT (recipe_id) DO UPDATE SET ${col}=recipe_counters.${col}+1, updated_at=now()
+       RETURNING pdf_downloads AS "pdfDownloads", shares`,
+      [id],
+    )
+  ).rows[0] as { pdfDownloads: number; shares: number } | undefined;
+  if (!row) throw new HttpError(404, await msg("x.err.recipes.notFound"));
+  return row;
 }

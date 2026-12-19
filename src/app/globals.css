@@ -6029,3 +6029,143 @@ html[data-filtering] .search-results {
   flex-basis: 100%;
   margin: 0;
 }
+/* زر المشاركة البارز في بداية السطر (يمين الشاشة): قائمته تبدأ من حافته اليمنى وتمتد للداخل لا خارج الشاشة
+   (ملاحظة المالك 2026-12-20: «قائمة المشاركة مختفية عرض الشاشة»). */
+.share-prominent > .share-panel {
+  inset-inline-end: auto;
+  inset-inline-start: 0;
+}
+/* «حفظ PDF» (طلب المالك 2026-12-20): حفظ أو إرسال، وإحصائية الطبخة، والنسخة المخفية التي يُبنى منها الملف. */
+.recipe-pdf-actions {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.recipe-stats {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+.recipe-stats div {
+  align-items: baseline;
+  background: #fffaf0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 6px;
+  padding: 4px 12px;
+}
+.recipe-stats dt {
+  color: var(--muted, #6b5a4a);
+  font-size: 13px;
+}
+.recipe-stats dd {
+  font-weight: 800;
+  margin: 0;
+}
+.recipe-pdf-stage {
+  background: #fbf6ec;
+  color: #2b1d12;
+  font-family: "Amiri", "Noto Naskh Arabic", serif;
+  font-size: 22px;
+  inset-inline-start: -10000px;
+  line-height: 1.9;
+  position: fixed;
+  top: 0;
+  width: 760px;
+}
+.recipe-pdf-stage h1,
+.recipe-pdf-stage h2 {
+  font-family: "Amiri", "Noto Naskh Arabic", serif;
+  font-weight: 700;
+}
+.recipe-pdf-stage > * {
+  background: #fbf6ec;
+  margin: 0;
+  padding: 6px 24px;
+}
+.rp-head {
+  background: #3b2a1d;
+  color: #fdf3e1;
+  padding: 26px 24px 22px !important;
+  text-align: center;
+}
+.rp-brand {
+  color: #e2b458;
+  font-size: 18px;
+  letter-spacing: 2px;
+  margin: 0;
+}
+.rp-head h1 {
+  font-size: 44px;
+  line-height: 1.4;
+  margin: 8px 0 4px;
+}
+.rp-by {
+  font-size: 18px;
+  margin: 0;
+  opacity: 0.85;
+}
+.rp-image img {
+  border-radius: 12px;
+  display: block;
+  max-height: 420px;
+  object-fit: cover;
+  width: 100%;
+}
+/* العنوان بحشو لا بهامش (الهامش يخرج عن الصورة فيُقص النص)، والخط الذهبي تحته داخل حدوده. */
+.recipe-pdf-stage h2 {
+  background:
+    linear-gradient(#b8893a, #b8893a) bottom 0 right 24px / calc(100% - 48px)
+      2px no-repeat,
+    #fbf6ec;
+  color: #6b4a2b;
+  font-size: 28px;
+  margin: 0;
+  padding: 18px 24px 8px;
+}
+.rp-list {
+  padding-inline-start: 56px !important;
+}
+.rp-step {
+  align-items: flex-start;
+  display: flex;
+  gap: 12px;
+}
+.rp-step span {
+  background: #b8893a;
+  border-radius: 50%;
+  color: #fff;
+  flex: none;
+  font-size: 16px;
+  height: 30px;
+  line-height: 30px;
+  margin-top: 6px;
+  text-align: center;
+  width: 30px;
+}
+.rp-box h2 {
+  background: none !important;
+  border-bottom: 2px solid #b8893a;
+  margin: 10px 0 6px !important;
+  padding: 0 0 6px !important;
+}
+.rp-box p {
+  margin: 0;
+  white-space: pre-line;
+}
+/* المسافة بالحشو لا بالهامش: الهامش يخرج شفافًا فيظهر أسود في الملف. */
+.rp-source {
+  background:
+    linear-gradient(#d8c7a6, #d8c7a6) top 14px right 24px / calc(100% - 48px)
+      1px no-repeat,
+    #fbf6ec !important;
+  color: #7a6450;
+  font-size: 16px;
+  padding-top: 26px !important;
+  text-align: center;
+}

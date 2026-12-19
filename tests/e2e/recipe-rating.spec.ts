@@ -42,6 +42,9 @@ test.describe("recipe page share and rating", () => {
     );
   });
   test.afterAll(async () => {
+    await pool.query("DELETE FROM jdatna.notifications WHERE user_id=ANY($1)", [
+      [author, member],
+    ]);
     await pool.query("DELETE FROM jdatna.recipes WHERE id=$1", [recipe]);
     await pool.query("DELETE FROM jdatna.sessions WHERE user_id=ANY($1)", [
       [author, member],
@@ -120,14 +123,68 @@ test.describe("recipe page share and rating", () => {
     await expect(
       page.getByRole("button", { name: "♥ ألغِ إعجابك" }),
     ).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText("1 إعجاب")).toBeVisible();
+    await expect(
+      page.getByRole("definition").filter({ hasText: "♥" }),
+    ).toHaveText("♥ 1");
     await expect(page.locator(".save-toast")).toContainText("تم تسجيل إعجابك");
     await page.reload();
     await page.getByRole("button", { name: "♥ ألغِ إعجابك" }).click();
     await expect(
       page.getByRole("button", { name: "♡ سجّل إعجابك" }),
     ).toBeVisible();
-    await expect(page.getByText("0 إعجاب")).toBeVisible();
+    await expect(
+      page.getByRole("definition").filter({ hasText: "♥" }),
+    ).toHaveText("♥ 0");
+    // صاحب الطبخة يصله إشعار بالإعجاب (طلب المالك 2026-12-20).
+    await expect
+      .poll(async () =>
+        (
+          await pool.query(
+            "SELECT body FROM jdatna.notifications WHERE user_id=$1 AND url=$2",
+            [author, `/recipes/${recipe}`],
+          )
+        ).rows.map((r) => r.body),
+      )
+      .toEqual(["أعجب سارة بطبختك «مرقوق التقييم»"]);
+    // «حفظ PDF»: ملف PDF حقيقي بمحتوى، ثم «حفظ على الجهاز» أو «إرسال»، والعدّاد يزيد.
+    await page.getByRole("button", { name: "📄 حفظ PDF" }).click();
+    const actions = page.getByRole("group", { name: "📄 حفظ PDF" });
+    await expect(actions).toBeVisible({ timeout: 30_000 });
+    await expect(
+      actions.getByRole("button", { name: "📤 إرسال (واتساب وغيره)" }),
+    ).toBeVisible();
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      actions.getByRole("button", { name: "⬇️ حفظ على الجهاز" }).click(),
+    ]);
+    // (أداة الاختبار تعرض الاسم العربي لرابط blob باسم «download»؛ المتصفح يحفظه باسم الطبخة.)
+    expect(download.suggestedFilename()).toMatch(/\.pdf$|^download$/);
+    const bytes = (await import("node:fs")).readFileSync(
+      (await download.path())!,
+    );
+    expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
+    // صورة الصفحة المنسقة داخل الملف: ليس فارغًا.
+    expect(bytes.length).toBeGreaterThan(30_000);
+    const stats = page.getByRole("definition");
+    await expect(stats.filter({ hasText: "📄" })).toHaveText("📄 1");
+    // المشاركة تُحسب عند اختيار طريقة (نسخ الرابط هنا).
+    await page
+      .context()
+      .grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.locator(".share-prominent > summary").click();
+    await page
+      .getByRole("button", { name: /نسخ الرابط/ })
+      .first()
+      .click();
+    await expect(stats.filter({ hasText: "↗" })).toHaveText("↗ 1");
+    expect(
+      (
+        await pool.query(
+          "SELECT pdf_downloads,shares FROM jdatna.recipe_counters WHERE recipe_id=$1",
+          [recipe],
+        )
+      ).rows,
+    ).toEqual([{ pdf_downloads: 1, shares: 1 }]);
     // بطاقة الطبخة في المكتبة تحمل التقييم.
     await page.goto("/recipes");
     await expect(

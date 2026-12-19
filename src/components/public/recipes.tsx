@@ -2,6 +2,7 @@
 import { askConfirm } from "@/components/public/confirm-host";
 import Link from "next/link";
 import { PageShare } from "./page-share";
+import { RecipePdfButton, type RecipeForPdf } from "./recipe-pdf";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { T, useTx } from "@/components/site-texts";
@@ -233,22 +234,35 @@ export function RecipeShare({ title }: { title: string }) {
  * الطباعة باسم الطبخة اسمًا للملف، فيختار «حفظ كـ PDF» أو الطابعة.
  */
 export function RecipeShareTop({
-  title,
-  id,
+  recipe,
   likes,
   liked,
+  pdfDownloads,
+  shares,
   signedIn,
   mine,
 }: {
-  title: string;
-  id: string;
+  recipe: RecipeForPdf;
   likes: number;
   liked: boolean;
+  pdfDownloads: number;
+  shares: number;
   signedIn: boolean;
   mine: boolean;
 }) {
+  const { id, title } = recipe;
   const { txb } = useTx();
   const [state, setState] = useState({ likes, liked });
+  // عدادات الطبخة (طلب المالك 2026-12-20): الإعجابات وتنزيلات PDF والمشاركات.
+  const [counts, setCounts] = useState({ pdfDownloads, shares });
+  const shared = () =>
+    api<{ shares: number }>(`/api/recipes/${id}/count`, {
+      method: "POST",
+      body: JSON.stringify({ kind: "share" }),
+      saved: false,
+    })
+      .then((r) => setCounts((c) => ({ ...c, shares: r.shares })))
+      .catch(() => {});
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [ready, setReady] = useState(false);
@@ -278,6 +292,7 @@ export function RecipeShareTop({
         title={title}
         label={txb("recipes.shareTop")}
         prominent
+        onShared={() => void shared()}
       />
       {!mine && (
         <button
@@ -290,16 +305,24 @@ export function RecipeShareTop({
           {txb(state.liked ? "recipes.liked" : "recipes.like")}
         </button>
       )}
-      <span className="recipe-likes">
-        {txb("recipes.likesCount", { n: state.likes })}
-      </span>
-      <button
-        type="button"
-        className="button secondary recipe-pdf"
-        onClick={() => printAs(title)}
-      >
-        {txb("recipes.pdf")}
-      </button>
+      <RecipePdfButton
+        recipe={recipe}
+        onCounted={(n) => setCounts((c) => ({ ...c, pdfDownloads: n }))}
+      />
+      <dl className="recipe-stats" aria-label={txb("recipes.stats.aria")}>
+        <div>
+          <dt>{txb("recipes.stats.likes")}</dt>
+          <dd>♥ {state.likes}</dd>
+        </div>
+        <div>
+          <dt>{txb("recipes.stats.pdf")}</dt>
+          <dd>📄 {counts.pdfDownloads}</dd>
+        </div>
+        <div>
+          <dt>{txb("recipes.stats.shares")}</dt>
+          <dd>↗ {counts.shares}</dd>
+        </div>
+      </dl>
       {note === "login" ? (
         <p role="status" className="recipe-like-note">
           <Link href="/login">{txb("recipes.likeLogin")}</Link>

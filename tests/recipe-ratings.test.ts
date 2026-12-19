@@ -123,6 +123,26 @@ test(
         recipes.likeRecipe(as(a), pending, { on: true }),
         (e: { status?: number }) => e.status === 404,
       );
+      // العدادات (2026-12-20): تنزيل PDF ومشاركة، بحد لكل زائر، وللطبخة المنشورة وحدها.
+      assert.deepEqual(
+        await recipes.countRecipe(published, { kind: "pdf" }, a),
+        {
+          pdfDownloads: 1,
+          shares: 0,
+        },
+      );
+      assert.deepEqual(
+        await recipes.countRecipe(published, { kind: "share" }, b),
+        { pdfDownloads: 1, shares: 1 },
+      );
+      const seenCounts = await recipes.getRecipe(published, null);
+      assert.equal(seenCounts?.pdfDownloads, 1);
+      assert.equal(seenCounts?.shares, 1);
+      await assert.rejects(
+        recipes.countRecipe(pending, { kind: "pdf" }, a),
+        (e: { status?: number }) => e.status === 404,
+      );
+      await assert.rejects(recipes.countRecipe(published, { kind: "x" }, a));
       for (const stars of [0, 6, 2.5])
         await assert.rejects(recipes.rateRecipe(as(a), published, { stars }));
     } finally {

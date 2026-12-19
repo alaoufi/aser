@@ -90,10 +90,20 @@ export default async function RecipePage({
       </p>
       {r.status === "approved" && (
         <RecipeShareTop
-          title={r.title}
-          id={r.id}
+          recipe={{
+            id: r.id,
+            title: r.title,
+            byline: r.byline,
+            ingredients: r.ingredients,
+            method: r.method,
+            benefits: r.benefits,
+            notes: r.notes,
+            image: r.images[0] ?? null,
+          }}
           likes={r.likes}
           liked={Boolean(r.liked)}
+          pdfDownloads={r.pdfDownloads}
+          shares={r.shares}
           signedIn={Boolean(user)}
           mine={Boolean(r.mine)}
         />
