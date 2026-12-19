@@ -87,6 +87,14 @@ test.describe("recipe book", () => {
     await expect(page.getByLabel(/^ردمك/)).toHaveValue("");
     await expect(page.getByLabel(/^رقم الإيداع/)).toHaveValue("");
     await expect(page.getByLabel(/^إعداد/)).toHaveValue("");
+    // نماذج الغلاف الخمسة، والافتراضي «سدو بني».
+    const covers = page.getByRole("radiogroup", { name: "تصميم الغلاف" });
+    await expect(covers.getByRole("radio")).toHaveCount(5);
+    await expect(covers.getByRole("radio", { name: "سدو بني" })).toBeChecked();
+    await covers.getByText("نجدي بنقش").click();
+    await expect(
+      covers.getByRole("radio", { name: "نجدي بنقش" }),
+    ).toBeChecked();
     await page.getByLabel(/^ردمك/).fill("978-603-12-3456-7");
     await page.getByLabel(/^إعداد/).fill(`فريق أكلات جدتنا ${tag}`);
     // الطبخة المنشورة في الفصل الأول، ثم تعديلها بتصرف.
@@ -120,6 +128,16 @@ test.describe("recipe book", () => {
     await expect(book.getByRole("heading", { level: 1 })).toHaveText(
       "من مطبخ جدتنا",
     );
+    // الغلاف بالنموذج المختار، والكتاب بخط النسخ (أميري).
+    expect(
+      await book
+        .locator("section")
+        .first()
+        .evaluate((el) => el.className),
+    ).toContain("cover_najdi");
+    expect(
+      await book.evaluate((el) => getComputedStyle(el).fontFamily),
+    ).toContain("Amiri");
     const info = book.getByRole("region", { name: "بيانات الكتاب" });
     await expect(info).toContainText("978-603-12-3456-7");
     await expect(info).toContainText("أكلات جدتنا");

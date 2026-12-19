@@ -42,9 +42,19 @@ type Book = {
   intro: string;
   closing: string;
   backCover: string;
+  cover: Cover;
   chapters: Chapter[];
   updatedAt: string;
 };
+type Cover = "sadu" | "palm" | "saffron" | "classic" | "najdi";
+/** نماذج الغلاف: الاسم الظاهر للإدارة. */
+const COVERS: [Cover, string][] = [
+  ["sadu", "سدو بني"],
+  ["palm", "نخيل أخضر"],
+  ["saffron", "زعفران ذهبي"],
+  ["classic", "كلاسيكي بإطار"],
+  ["najdi", "نجدي بنقش"],
+];
 type Summary = {
   id: string;
   title: string;
@@ -62,6 +72,38 @@ type Source = {
   notes: string;
   images: string[];
 };
+/** صف التبويبات نفسه في «مكتبة أكلات جدتنا»، و«طباعة كتاب» المختار (طلب المالك 2026-12-19). */
+function RecipesTabs() {
+  return (
+    <>
+      <h2>مكتبة أكلات جدتنا</h2>
+      <div className={s.actions} role="group" aria-label="الحالة">
+        {(
+          [
+            ["pending", "بانتظار المراجعة"],
+            ["approved", "منشورة"],
+            ["rejected", "مرفوضة"],
+          ] as const
+        ).map(([k, label]) => (
+          <Link
+            key={k}
+            className={s.buttonSecondary}
+            href={`/admin/recipes?status=${k}`}
+          >
+            {label}
+          </Link>
+        ))}
+        <Link
+          className={s.button}
+          href="/admin/recipes/book"
+          aria-current="page"
+        >
+          📖 طباعة كتاب
+        </Link>
+      </div>
+    </>
+  );
+}
 const when = (at: string) =>
   new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", {
     dateStyle: "medium",
@@ -114,10 +156,8 @@ export function RecipeBooks() {
   }
   return (
     <section aria-labelledby="books-title">
-      <p>
-        <Link href="/admin/recipes">← مكتبة أكلات جدتنا</Link>
-      </p>
-      <h2 id="books-title">طباعة كتاب الطبخات</h2>
+      <RecipesTabs />
+      <h3 id="books-title">طباعة كتاب الطبخات</h3>
       <p className={s.muted}>
         اختر من الطبخات المنشورة ما يدخل الكتاب، ورتبها في فصول، وعدّل نصوصها
         للكتاب وحده دون تغيير الطبخة في الموقع. ثم «معاينة وطباعة» لتطبعه أو
@@ -268,10 +308,11 @@ export function RecipeBookEditor({ id }: { id: string }) {
   const total = book.chapters.reduce((n, c) => n + c.recipes.length, 0);
   return (
     <section aria-labelledby="book-title" className={css.editor}>
+      <RecipesTabs />
       <p>
         <Link href="/admin/recipes/book">← كل الكتب</Link>
       </p>
-      <h2 id="book-title">{book.title}</h2>
+      <h3 id="book-title">{book.title}</h3>
       <p className={s.muted}>
         {book.chapters.length} فصول · {total} طبخة. التعديل هنا على نسخة الكتاب
         وحدها ولا يغيّر الطبخة المنشورة.
@@ -303,6 +344,30 @@ export function RecipeBookEditor({ id }: { id: string }) {
           {error}
         </p>
       )}
+
+      <fieldset className={s.card}>
+        <legend>تصميم الغلاف</legend>
+        <div className={css.covers} role="radiogroup" aria-label="تصميم الغلاف">
+          {COVERS.map(([key, label]) => (
+            <label key={key} className={css.coverChoice}>
+              <input
+                type="radio"
+                name="cover"
+                checked={book.cover === key}
+                onChange={() => update({ ...book, cover: key })}
+              />
+              <span
+                className={`${css.cover} ${css[`cover_${key}`]} ${css.coverMini}`}
+                aria-hidden="true"
+              >
+                <span className={css.coverMark}>✦ ✦ ✦</span>
+                <strong>{book.title}</strong>
+              </span>
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       <details className={s.card} open>
         <summary>
@@ -650,7 +715,9 @@ export function RecipeBookPrint({ id }: { id: string }) {
         </small>
       </div>
       <article className={css.book} aria-label={book.title} dir="rtl">
-        <section className={`${css.page} ${css.cover}`}>
+        <section
+          className={`${css.page} ${css.cover} ${css[`cover_${book.cover}`]}`}
+        >
           <p className={css.coverMark} aria-hidden="true">
             ✦ ✦ ✦
           </p>
@@ -781,7 +848,7 @@ export function RecipeBookPrint({ id }: { id: string }) {
 
         {book.backCover.trim() && (
           <section
-            className={`${css.page} ${css.back}`}
+            className={`${css.page} ${css.back} ${css[`cover_${book.cover}`]}`}
             aria-label="الغلاف الخلفي"
           >
             <p>{book.backCover}</p>

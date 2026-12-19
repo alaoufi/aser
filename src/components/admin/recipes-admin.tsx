@@ -42,6 +42,11 @@ const pre = { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } as const;
 
 export function RecipesAdmin() {
   const [status, setStatus] = useState<Status>("pending");
+  // العودة من تبويب «طباعة كتاب» إلى حالة بعينها (?status=approved).
+  useEffect(() => {
+    const st = new URLSearchParams(window.location.search).get("status");
+    if (st === "approved" || st === "rejected") setStatus(st);
+  }, []);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -82,11 +87,6 @@ export function RecipesAdmin() {
         يضيف الأعضاء طبخاتهم، ولا تظهر في «مكتبة أكلات جدتنا» حتى تعتمدها. الرفض
         يحتاج سببًا يصل للكاتب.
       </p>
-      <p>
-        <Link className={s.button} href="/admin/recipes/book">
-          📖 طباعة كتاب
-        </Link>
-      </p>
       <div className={s.actions} role="group" aria-label="الحالة">
         {(Object.keys(LABEL) as Status[]).map((k) => (
           <button
@@ -99,6 +99,10 @@ export function RecipesAdmin() {
             {LABEL[k]} ({data?.counts[k] ?? 0})
           </button>
         ))}
+        {/* «طباعة كتاب» تبويب بجانب الحالات بالشكل نفسه (طلب المالك 2026-12-19). */}
+        <Link className={s.buttonSecondary} href="/admin/recipes/book">
+          📖 طباعة كتاب
+        </Link>
       </div>
       {error && (
         <p role="alert" className={s.error}>
