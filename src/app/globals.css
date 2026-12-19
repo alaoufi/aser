@@ -6169,3 +6169,9 @@ html[data-filtering] .search-results {
   padding-top: 26px !important;
   text-align: center;
 }
+/* عدد مشاهدات الطبخة في بطاقتها بالمكتبة (طلب المالك 2026-12-20). */
+.recipe-card-views {
+  color: #6b5a48;
+  font-size: 13px;
+  margin-top: auto;
+}

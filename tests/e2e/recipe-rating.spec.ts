@@ -198,11 +198,16 @@ test.describe("recipe page share and rating", () => {
         )
       ).rows,
     ).toEqual([{ pdf_downloads: 1, shares: 1 }]);
-    // بطاقة الطبخة في المكتبة تحمل التقييم.
+    // بطاقة الطبخة في المكتبة تحمل التقييم وعدد المشاهدات.
     await page.goto("/recipes");
     await expect(
       page.getByRole("link", { name: /مرقوق التقييم/ }).getByRole("img"),
     ).toBeVisible();
+    await expect(
+      page
+        .getByRole("link", { name: /مرقوق التقييم/ })
+        .locator(".recipe-card-views"),
+    ).toHaveText(/^👁 [1-9]\d* مشاهدة$/);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
