@@ -6113,7 +6113,7 @@ html[data-filtering] .search-results {
 .rp-image img {
   border-radius: 12px;
   display: block;
-  max-height: 420px;
+  max-height: 340px;
   object-fit: cover;
   width: 100%;
 }
@@ -6128,8 +6128,15 @@ html[data-filtering] .search-results {
   margin: 0;
   padding: 18px 24px 8px;
 }
-.rp-list {
-  padding-inline-start: 56px !important;
+.rp-ing {
+  display: flex;
+  gap: 12px;
+  padding-bottom: 2px !important;
+  padding-inline-start: 40px !important;
+  padding-top: 2px !important;
+}
+.rp-ing span {
+  color: #b8893a;
 }
 .rp-step {
   align-items: flex-start;
