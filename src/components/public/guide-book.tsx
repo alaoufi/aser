@@ -108,7 +108,7 @@ export function GuideBook({
   const [flat, setFlat] = useState(false);
   // الصفحة الحالية: أول صفحة ظاهرة (يمنى في العرض المزدوج).
   const [page, setPage] = useState(0);
-  const touch = useRef<number | null>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const live = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
@@ -244,13 +244,21 @@ export function GuideBook({
           className={b.stage}
           aria-roledescription={txb("x.widgets.guideBook.roleDescription")}
           aria-label={copy.label}
-          onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
+          onTouchStart={(e) =>
+            (touch.current = {
+              x: e.touches[0].clientX,
+              y: e.touches[0].clientY,
+            })
+          }
           onTouchEnd={(e) => {
             if (touch.current === null) return;
-            const dx = e.changedTouches[0].clientX - touch.current;
+            const dx = e.changedTouches[0].clientX - touch.current.x;
+            const dy = e.changedTouches[0].clientY - touch.current.y;
             touch.current = null;
-            // سحب من اليسار إلى اليمين = الصفحة التالية في الكتاب العربي.
-            if (Math.abs(dx) > 50) step(dx > 0 ? 1 : -1);
+            // السحب لأعلى وأسفل يمرّر الصفحة الطويلة ولا يقلبها (ملاحظة المالك 2026-12-19)؛ القلب للسحب
+            // الأفقي الواضح وحده. سحب من اليسار إلى اليمين = الصفحة التالية في الكتاب العربي.
+            if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5)
+              step(dx > 0 ? 1 : -1);
           }}
         >
           <div
