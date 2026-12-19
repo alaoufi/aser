@@ -178,10 +178,11 @@ export function RecipePdfButton({
           text: `${shareText}\nhttps://${url}`,
         });
         void count();
-      } catch {
-        // ألغى الإرسال.
+        return;
+      } catch (e) {
+        // ألغى الإرسال بنفسه: لا شيء. غير ذلك (الجوال رفض الملف): الحفظ ثم واتساب برابط الطبخة.
+        if ((e as Error).name === "AbortError") return;
       }
-      return;
     }
     // متصفح لا يرسل الملفات: واتساب برابط الطبخة، والملف يُحفظ للإرفاق يدويًا.
     save();
@@ -199,23 +200,35 @@ export function RecipePdfButton({
         className="button secondary recipe-pdf"
         disabled={busy}
         aria-expanded={Boolean(file)}
-        onClick={() => (file ? setFile(null) : void make())}
+        // الضغط مرة ثانية لا يُخفي اللوحة؛ تبقى حتى «إغلاق» (ملاحظة المالك 2026-12-20: «تظهر وتختفي»).
+        onClick={() => (file ? undefined : void make())}
       >
         {busy ? txb("recipes.pdf.making") : txb("recipes.pdf")}
       </button>
       {file && (
-        <div
-          className="recipe-pdf-actions"
+        <section
+          className="recipe-pdf-panel"
           role="group"
           aria-label={txb("recipes.pdf")}
         >
-          <button type="button" className="button" onClick={save}>
-            {txb("recipes.pdf.save")}
+          <p className="recipe-pdf-ready">{txb("recipes.pdf.ready")}</p>
+          <div className="recipe-pdf-actions">
+            <button type="button" className="button" onClick={save}>
+              {txb("recipes.pdf.save")}
+            </button>
+            <button type="button" className="button secondary" onClick={send}>
+              {txb("recipes.pdf.send")}
+            </button>
+          </div>
+          <button
+            type="button"
+            className="recipe-pdf-close"
+            aria-label={txb("recipes.pdf.close")}
+            onClick={() => setFile(null)}
+          >
+            ✕
           </button>
-          <button type="button" className="button secondary" onClick={send}>
-            {txb("recipes.pdf.send")}
-          </button>
-        </div>
+        </section>
       )}
       {error && (
         <p role="alert" className="recipe-like-note">

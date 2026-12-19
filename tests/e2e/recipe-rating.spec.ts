@@ -164,11 +164,11 @@ test.describe("recipe page share and rating", () => {
     const actions = page.getByRole("group", { name: "📄 حفظ PDF" });
     await expect(actions).toBeVisible({ timeout: 30_000 });
     await expect(
-      actions.getByRole("button", { name: "📤 إرسال (واتساب وغيره)" }),
+      actions.getByRole("button", { name: "📤 إرسال واتساب" }),
     ).toBeVisible();
     const [download] = await Promise.all([
       page.waitForEvent("download"),
-      actions.getByRole("button", { name: "⬇️ حفظ على الجهاز" }).click(),
+      actions.getByRole("button", { name: "⬇️ حفظ" }).click(),
     ]);
     // (أداة الاختبار تعرض الاسم العربي لرابط blob باسم «download»؛ المتصفح يحفظه باسم الطبخة.)
     expect(download.suggestedFilename()).toMatch(/\.pdf$|^download$/);
@@ -178,6 +178,11 @@ test.describe("recipe page share and rating", () => {
     expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
     // صورة الصفحة المنسقة داخل الملف: ليس فارغًا.
     expect(bytes.length).toBeGreaterThan(30_000);
+    // اللوحة تبقى ظاهرة بعد الحفظ وبضغط الزر مرة ثانية، وتُغلق بـ«إغلاق» وحده.
+    await page.getByRole("button", { name: "📄 حفظ PDF" }).click();
+    await expect(actions).toBeVisible();
+    await actions.getByRole("button", { name: "إغلاق" }).click();
+    await expect(actions).toHaveCount(0);
     const stats = page.getByRole("definition");
     await expect(stats.filter({ hasText: "📄" })).toHaveText("📄 1");
     // المشاركة تُحسب عند اختيار طريقة (نسخ الرابط هنا).
