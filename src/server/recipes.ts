@@ -35,6 +35,11 @@ export type Recipe = {
   /** الاسم الظاهر للعامة: اسم الحساب إن اختار الكاتب اسمه الحقيقي، وإلا الاسم المكتوب. */
   byline: string;
   images: string[];
+  /** متوسط تقييم الأعضاء (1-5) أو null إن لم يقيّمها أحد، وعدد المقيّمين. */
+  rating: number | null;
+  ratingCount: number;
+  /** تقييم الزائر الحالي إن قيّمها. */
+  myStars?: number | null;
   mine?: boolean;
 };
 
@@ -57,7 +62,9 @@ const SELECT = `SELECT r.id,r.title,r.ingredients,r.method,r.benefits,r.notes,r.
   r.created_at AS "createdAt",r.reviewed_at AS "reviewedAt",r.user_id AS "userId",
   CASE WHEN r.use_real_name THEN u.name ELSE r.author_name END AS byline,
   COALESCE((SELECT array_agg('/api/recipes/media/'||i.id ORDER BY i.created_at) FROM jdatna.recipe_images i
-    WHERE i.recipe_id=r.id), '{}') AS images
+    WHERE i.recipe_id=r.id), '{}') AS images,
+  (SELECT round(avg(x.stars)::numeric,1)::float FROM jdatna.recipe_ratings x WHERE x.recipe_id=r.id) AS rating,
+  (SELECT count(*)::int FROM jdatna.recipe_ratings x WHERE x.recipe_id=r.id) AS "ratingCount"
   FROM jdatna.recipes r JOIN jdatna.users u ON u.id=r.user_id`;
 
 type Row = Recipe & { userId: string };
@@ -115,7 +122,55 @@ export async function getRecipe(id: string, user: SessionUser | null) {
     !can(user, "recipes")
   )
     return null;
-  return shape(row, user);
+  const myStars = user
+    ? ((
+        await db().query(
+          "SELECT stars FROM jdatna.recipe_ratings WHERE recipe_id=$1 AND user_id=$2",
+          [id, user.id],
+        )
+      ).rows[0]?.stars ?? null)
+    : null;
+  return { ...shape(row, user), myStars };
+}
+
+/**
+ * تقييم الطبخة (طلب المالك 2026-12-19): عضو مسجّل يقيّم الطبخة المنشورة من 1 إلى 5 مرة واحدة ويعدّله،
+ * والكاتب لا يقيّم طبخته. يعيد المتوسط الجديد وعدد المقيّمين.
+ */
+export async function rateRecipe(
+  user: SessionUser,
+  id: string,
+  input: unknown,
+) {
+  const { stars } = z
+    .object({ stars: z.number().int().min(1).max(5) })
+    .strict()
+    .parse(input);
+  if (!z.uuid().safeParse(id).success)
+    throw new HttpError(404, await msg("x.err.recipes.notFound"));
+  await rateLimit(`recipe-rate:${user.id}`, 60, 3600);
+  const recipe = (
+    await db().query("SELECT user_id,status FROM jdatna.recipes WHERE id=$1", [
+      id,
+    ])
+  ).rows[0] as { user_id: string; status: RecipeStatus } | undefined;
+  if (!recipe || recipe.status !== "approved")
+    throw new HttpError(404, await msg("x.err.recipes.notFound"));
+  if (recipe.user_id === user.id)
+    throw new HttpError(403, await msg("x.err.recipes.rateOwn"));
+  await db().query(
+    `INSERT INTO jdatna.recipe_ratings(recipe_id,user_id,stars) VALUES($1,$2,$3)
+     ON CONFLICT (recipe_id,user_id) DO UPDATE SET stars=EXCLUDED.stars, updated_at=now()`,
+    [id, user.id, stars],
+  );
+  const row = (
+    await db().query(
+      `SELECT round(avg(stars)::numeric,1)::float AS rating, count(*)::int AS "ratingCount"
+       FROM jdatna.recipe_ratings WHERE recipe_id=$1`,
+      [id],
+    )
+  ).rows[0] as { rating: number; ratingCount: number };
+  return { ...row, myStars: stars };
 }
 
 /** طبخات العضو بحالاتها (بانتظار المراجعة، منشورة، مرفوضة مع السبب). */

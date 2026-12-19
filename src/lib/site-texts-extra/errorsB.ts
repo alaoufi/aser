@@ -131,6 +131,8 @@ export const texts = {
   "x.err.family.pickupLocation":
     "حدد موقع التسليم المباشر: العنوان أو رابط الخرائط",
   "x.err.family.location": "اكتب موقع الأسرة كاملًا: العنوان أو رابط الخرائط",
+  "x.err.recipes.notFound": "الطبخة غير موجودة أو لم تُنشر بعد",
+  "x.err.recipes.rateOwn": "لا تقيّم طبختك؛ التقييم لبقية الأعضاء",
   "x.err.interest.familyOnly": "قائمة المهتمين للأسرة المعتمدة صاحبة الحساب",
   "x.err.interest.ownFamily": "لا تنضم لقائمة أسرتك من حسابك نفسه",
   "x.err.interest.contactsOnly": "تدعو لقائمتك من تعامل مع أسرتك فقط",
