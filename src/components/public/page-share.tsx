@@ -26,8 +26,14 @@ export function PageShare({
   page,
   title,
   image,
+  label,
+  prominent,
 }: {
   page: SharePage;
+  /** كلمة الزر بدل «مشاركة». */
+  label?: string;
+  /** زر بارز بلون الموقع (أعلى صفحة الطبخة، طلب المالك 2026-12-19: «وضّح أيقونة المشاركة»). */
+  prominent?: boolean;
   /** اسم ما تعرضه الصفحة (الطبخة، الأكلة، القسم…)، ويدخل في نص الرسالة. */
   title?: string;
   image?: string | null;
@@ -36,7 +42,13 @@ export function PageShare({
   const text = txb(`share.page.${page}` as SiteTextKey, { title: title ?? "" });
   return (
     <div className="page-share no-print">
-      <ShareButton title={title || text} text={text} image={image ?? null} />
+      <ShareButton
+        title={title || text}
+        text={text}
+        image={image ?? null}
+        label={label}
+        className={prominent ? "share-prominent" : undefined}
+      />
     </div>
   );
 }

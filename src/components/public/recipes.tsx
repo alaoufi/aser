@@ -222,6 +222,19 @@ export function RecipeShare({ title }: { title: string }) {
   );
 }
 
+/** زر مشاركة بارز أعلى صفحة الطبخة تحت اسم الكاتب (طلب المالك 2026-12-19). */
+export function RecipeShareTop({ title }: { title: string }) {
+  const { txb } = useTx();
+  return (
+    <PageShare
+      page="recipe"
+      title={title}
+      label={txb("recipes.shareTop")}
+      prominent
+    />
+  );
+}
+
 /** الكاتب يحذف طبخته. */
 export function RecipeDelete({ id, title }: { id: string; title: string }) {
   const { txb } = useTx();

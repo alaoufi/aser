@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageShare } from "@/components/public/page-share";
 import Link from "next/link";
+import { StarDefs, Stars } from "@/components/public/stars";
 import { getSiteTexts } from "@/server/settings";
 import { publicRecipes } from "@/server/recipes";
 import { RecipesMine } from "@/components/public/recipes";
@@ -30,6 +31,7 @@ export default async function RecipesPage({
   return (
     <article className="wrap page-space recipes-page">
       <h1>{texts["recipes.title"] || "مكتبة أكلات جدتنا"}</h1>
+      <StarDefs />
       <PageShare page="recipes" />
       {texts["recipes.intro"] && <p>{texts["recipes.intro"]}</p>}
       <RecipesMine />
@@ -71,6 +73,9 @@ export default async function RecipesPage({
                     r.byline,
                   )}
                 </small>
+                {r.ratingCount > 0 && (
+                  <Stars value={r.rating} count={r.ratingCount} size={14} />
+                )}
               </Link>
             </li>
           ))}

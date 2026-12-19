@@ -6,15 +6,22 @@ import { notFound } from "next/navigation";
 import { getSiteTexts } from "@/server/settings";
 import { sessionUser } from "@/server/auth";
 import { getRecipe } from "@/server/recipes";
-import { RecipeDelete, RecipeShare } from "@/components/public/recipes";
+import {
+  RecipeDelete,
+  RecipeShare,
+  RecipeShareTop,
+} from "@/components/public/recipes";
+import { RecipeRating } from "@/components/public/recipe-rating";
 
 export const dynamic = "force-dynamic";
 
-async function load(id: string) {
-  const user = await sessionUser(
+async function viewer() {
+  return sessionUser(
     new Request("http://local/", { headers: new Headers(await headers()) }),
   ).catch(() => null);
-  return getRecipe(id, user);
+}
+async function load(id: string) {
+  return getRecipe(id, await viewer());
 }
 
 export async function generateMetadata({
@@ -41,11 +48,12 @@ export default async function RecipePage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ sent?: string }>;
 }) {
-  const [r, texts, sp] = await Promise.all([
-    load((await params).id),
+  const [user, texts, sp] = await Promise.all([
+    viewer(),
     getSiteTexts(),
     searchParams,
   ]);
+  const r = await getRecipe((await params).id, user);
   if (!r) notFound();
   const t = (k: keyof typeof texts, fallback: string) => texts[k] || fallback;
   const section = (title: string, body: string) =>
@@ -80,6 +88,19 @@ export default async function RecipePage({
       <p className="muted">
         {t("recipes.by", "بقلم: {name}").replace("{name}", r.byline)}
       </p>
+      {r.allowShare && r.status === "approved" && (
+        <RecipeShareTop title={r.title} />
+      )}
+      {r.status === "approved" && (
+        <RecipeRating
+          id={r.id}
+          rating={r.rating}
+          ratingCount={r.ratingCount}
+          myStars={r.myStars ?? null}
+          signedIn={Boolean(user)}
+          mine={Boolean(r.mine)}
+        />
+      )}
       {r.images.length > 0 && (
         <div className="recipe-images">
           {r.images.map((src, i) => (

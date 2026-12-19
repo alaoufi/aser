@@ -180,7 +180,11 @@ test.describe("recipes library", () => {
     );
     await expect(guest.getByRole("button", { name: "🖨️ طباعة" })).toBeVisible();
     // زر المشاركة الكامل (2026-12-18): واتساب ونسخ الرابط وغيرها.
-    await expect(guest.locator(".page-share summary")).toBeVisible();
+    // وزر «شارك الطبخة» البارز أعلى الصفحة (2026-12-19) مع الزر أسفلها.
+    await expect(guest.locator(".page-share summary")).toHaveCount(2);
+    await expect(
+      guest.locator(".share-prominent > summary", { hasText: "شارك الطبخة" }),
+    ).toBeVisible();
     expect(
       await guest.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -193,6 +197,7 @@ test.describe("recipes library", () => {
     page,
     request,
   }) => {
+    test.setTimeout(120_000);
     const id = randomUUID();
     await pool.query(
       `INSERT INTO jdatna.recipes(id,user_id,title,ingredients,method,author_name,use_real_name,allow_share,status,reviewed_at)
@@ -204,14 +209,19 @@ test.describe("recipes library", () => {
     await expect(page.getByText("اسم مستعار")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "🖨️ طباعة" })).toHaveCount(0);
     await expect(page.locator(".page-share")).toHaveCount(0);
-    // الإضافة تحتاج حسابًا.
-    expect(
-      (
-        await request.post("/api/recipes", {
-          data: { title: "x" },
-          headers: { origin: new URL(page.url()).origin },
-        })
-      ).status(),
-    ).toBe(401);
+    // الإضافة تحتاج حسابًا. حد الإغراق (90 تعديلًا في الدقيقة لكل عنوان) قد يسبق عند تتابع الملفات، فيُنتظر.
+    const post = () =>
+      request.post("/api/recipes", {
+        data: { title: "x" },
+        headers: { origin: new URL(page.url()).origin },
+      });
+    let res = await post();
+    if (res.status() === 429) {
+      await page.waitForTimeout(
+        (Number(res.headers()["retry-after"]) || 30) * 1000 + 500,
+      );
+      res = await post();
+    }
+    expect(res.status()).toBe(401);
   });
 });

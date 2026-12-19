@@ -159,6 +159,9 @@ export const labels: Record<keyof typeof texts, string> = {
   "x.err.family.deliveryMode": "ملف الأسرة: لم تُختر طريقة تسليم",
   "x.err.family.pickupLocation": "ملف الأسرة: موقع التسليم المباشر فارغ",
   "x.err.family.location": "ملف الأسرة: موقع الأسرة ناقص",
+  "x.err.recipes.notFound":
+    "مكتبة الطبخات: تقييم طبخة غير موجودة أو غير منشورة",
+  "x.err.recipes.rateOwn": "مكتبة الطبخات: الكاتب يقيّم طبخته",
   "x.err.interest.familyOnly": "قائمة المهتمين: الصفحة لغير الأسرة المعتمدة",
   "x.err.interest.ownFamily": "قائمة المهتمين: الأسرة تنضم لقائمتها",
   "x.err.interest.contactsOnly": "قائمة المهتمين: دعوة من لم يتعامل مع الأسرة",

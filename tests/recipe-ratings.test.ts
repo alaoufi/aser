@@ -1,0 +1,99 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import type { SessionUser } from "../src/lib/types";
+
+/**
+ * تقييم الطبخة (طلب المالك 2026-12-19): العضو يقيّم الطبخة المنشورة من 1 إلى 5 مرة واحدة ويعدّله، والكاتب لا
+ * يقيّم طبخته، والطبخة غير المنشورة لا تُقيَّم، والمتوسط وعدد المقيّمين يظهران مع الطبخة.
+ */
+test(
+  "members rate a published recipe once and can change it; authors and unpublished recipes are refused",
+  { skip: process.env.JDATNA_TEST_DB !== "true" },
+  async () => {
+    const { db } = await import("../src/server/db");
+    const recipes = await import("../src/server/recipes");
+    const pool = db();
+    assert.match(
+      (await pool.query("SELECT current_database() AS n")).rows[0].n,
+      /^jdatna_test_/,
+    );
+    const ph = () =>
+      "+9665" + String(Math.floor(Math.random() * 1e8)).padStart(8, "0");
+    const [author, a, b] = [randomUUID(), randomUUID(), randomUUID()];
+    const [published, pending] = [randomUUID(), randomUUID()];
+    const as = (id: string) =>
+      ({
+        id,
+        name: "x",
+        role: "customer",
+        permissions: [],
+      }) as unknown as SessionUser;
+    try {
+      for (const id of [author, a, b])
+        await pool.query(
+          "INSERT INTO jdatna.users(id,name,phone,role,phone_verified_at) VALUES($1,'عضو',$2,'customer',now())",
+          [id, ph()],
+        );
+      await pool.query(
+        `INSERT INTO jdatna.recipes(id,user_id,title,ingredients,method,author_name,status,reviewed_at)
+         VALUES($1,$3,'مرقوق','طحين وماء','يطبخ','أم سالم','approved',now()),
+               ($2,$3,'جريش','جريش ولبن','يطبخ','أم سالم','pending',NULL)`,
+        [published, pending, author],
+      );
+      assert.equal((await recipes.getRecipe(published, as(a)))?.rating, null);
+      assert.deepEqual(
+        await recipes.rateRecipe(as(a), published, { stars: 5 }),
+        {
+          rating: 5,
+          ratingCount: 1,
+          myStars: 5,
+        },
+      );
+      assert.deepEqual(
+        await recipes.rateRecipe(as(b), published, { stars: 2 }),
+        {
+          rating: 3.5,
+          ratingCount: 2,
+          myStars: 2,
+        },
+      );
+      // تعديل التقييم لا يضيف مقيّمًا جديدًا.
+      assert.deepEqual(
+        await recipes.rateRecipe(as(a), published, { stars: 4 }),
+        {
+          rating: 3,
+          ratingCount: 2,
+          myStars: 4,
+        },
+      );
+      const seen = await recipes.getRecipe(published, as(a));
+      assert.equal(seen?.rating, 3);
+      assert.equal(seen?.ratingCount, 2);
+      assert.equal(seen?.myStars, 4);
+      assert.equal((await recipes.getRecipe(published, null))?.myStars, null);
+      const listed = (await recipes.publicRecipes("مرقوق")).find(
+        (r) => r.id === published,
+      );
+      assert.equal(listed?.ratingCount, 2);
+      await assert.rejects(
+        recipes.rateRecipe(as(author), published, { stars: 5 }),
+        (e: { status?: number }) => e.status === 403,
+      );
+      await assert.rejects(
+        recipes.rateRecipe(as(a), pending, { stars: 5 }),
+        (e: { status?: number }) => e.status === 404,
+      );
+      for (const stars of [0, 6, 2.5])
+        await assert.rejects(recipes.rateRecipe(as(a), published, { stars }));
+    } finally {
+      await pool.query("DELETE FROM jdatna.recipes WHERE user_id=$1", [author]);
+      await pool.query(
+        "DELETE FROM jdatna.rate_limits WHERE key LIKE '%recipe-rate%'",
+      );
+      await pool.query("DELETE FROM jdatna.users WHERE id=ANY($1)", [
+        [author, a, b],
+      ]);
+    }
+  },
+);

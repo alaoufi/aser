@@ -5898,3 +5898,50 @@ html[data-filtering] .search-results {
 .interest-actions .button {
   flex: 1;
 }
+/* زر المشاركة البارز أعلى صفحة الطبخة (طلب المالك 2026-12-19: «وضّح أيقونة المشاركة»). */
+.share-prominent > summary {
+  background: var(--olive);
+  border-color: var(--olive);
+  color: #fff;
+  font-size: 16px;
+  min-height: 48px;
+  padding: 8px 22px;
+}
+.share-prominent > summary svg {
+  width: 24px;
+  height: 24px;
+}
+/* تقييم الطبخة: المتوسط، ونجوم كبيرة يضغطها العضو. */
+.recipe-rating {
+  background: #fffaf0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  display: grid;
+  gap: 6px;
+  margin-block: 12px;
+  padding: 12px 14px;
+}
+.recipe-rating h2 {
+  margin: 0;
+}
+.recipe-rating p {
+  margin: 0;
+}
+.recipe-rate-stars {
+  display: flex;
+  gap: 4px;
+}
+.recipe-rate-stars button {
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  display: grid;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px;
+  place-items: center;
+}
+.recipe-rate-stars button:focus-visible {
+  outline: 2px solid var(--olive);
+}

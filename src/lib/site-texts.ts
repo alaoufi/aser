@@ -773,6 +773,8 @@ export const siteTextDefaults = {
     "اختر «أسمح بطباعتها ونشرها» ليظهر للزوار زرّا «🖨️ طباعة» و«مشاركة الطبخة».",
   "guide.recipes.step5":
     "تراجع الإدارة كل طبخة قبل نشرها، ويصلك إشعار بالقرار. تتابع حالتها في «طبخاتي» أعلى المكتبة، وتحذفها متى شئت من صفحتها.",
+  "guide.recipes.step6":
+    "قيّم أي طبخة منشورة من 1 إلى 5 نجوم في «قيّم الطبخة» بصفحتها، وغيّر تقييمك متى شئت. يظهر متوسط التقييم وعدد المقيّمين في الصفحة وفي بطاقتها بالمكتبة، وزر «شارك الطبخة» أعلى الصفحة تحت اسم الكاتب.",
   "guide.recipes.link1": "مكتبة أكلات جدتنا",
   "guide.help.title": "المساعدة والتواصل",
   "guide.help.intro": "نحن هنا لمساعدتك.",
@@ -1454,6 +1456,14 @@ export const siteTextDefaults = {
   "recipes.notes": "ملاحظات",
   "recipes.print": "🖨️ طباعة",
   "recipes.share": "مشاركة الطبخة",
+  "recipes.shareTop": "شارك الطبخة",
+  "recipes.rate.title": "قيّم الطبخة",
+  "recipes.rate.yours": "تقييمك: {stars} من 5. اضغط نجمة لتغييره.",
+  "recipes.rate.ask": "جرّبتها؟ اضغط النجوم لتقيّمها.",
+  "recipes.rate.star": "{stars} من 5",
+  "recipes.rate.saved": "شكرًا، وصل تقييمك",
+  "recipes.rate.login": "سجّل الدخول لتقيّم الطبخة",
+  "recipes.rate.own": "التقييم لبقية الأعضاء؛ هذه طبختك.",
   "recipes.copied": "نُسخ رابط الطبخة ✓",
   "recipes.shareText": "طبخة «{title}» من مكتبة طبخات أكلات جدتنا",
   "recipes.back": "← كل الطبخات",
