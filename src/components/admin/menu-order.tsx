@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/public/confirm-host";
 import { useEffect, useRef, useState } from "react";
 import Sortable from "sortablejs";
 import { api } from "@/components/forms/shared";
@@ -116,7 +117,11 @@ export function MenuOrderEditor({
     try {
       const d = await api<{ order: MenuOrder | null }>(
         "/api/admin/menu-layout/mine",
-        { method: "PUT", body: JSON.stringify(body) },
+        {
+          method: "PUT",
+          saved: "حُفظ ترتيب قائمتك",
+          body: JSON.stringify(body),
+        },
       );
       publish(d.order ?? null);
       onDone();
@@ -185,8 +190,8 @@ export function MenuOrderEditor({
           type="button"
           className={css.orderReset}
           disabled={busy}
-          onClick={() => {
-            if (window.confirm(tx("menuOrder.resetConfirm")))
+          onClick={async () => {
+            if (await askConfirm(tx("menuOrder.resetConfirm")))
               void save({ reset: true });
           }}
         >

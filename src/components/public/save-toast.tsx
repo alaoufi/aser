@@ -7,6 +7,7 @@ import {
   setApiFallbackError,
 } from "@/components/forms/session";
 import { useTx } from "@/components/site-texts";
+import { siteTextDefaults, type SiteTextKey } from "@/lib/site-texts";
 
 /** رسالة «✓ تم الحفظ» تظهر أسفل الشاشة بعد كل حفظ ناجح في أي مكان بالموقع. */
 export function SaveToast() {
@@ -31,13 +32,16 @@ export function SaveToast() {
           ? saved
           : detail === DELETED_DEFAULT
             ? deleted
-            : detail || saved,
+            : // مفتاح من «نصوص الموقع» (toast.*): رسالة بمعنى العملية بدل «تم الحفظ» (طلب المالك 2026-12-19).
+              detail in siteTextDefaults
+              ? txb(detail as SiteTextKey)
+              : detail || saved,
       );
       setTick((t) => t + 1);
     };
     window.addEventListener(SAVED_EVENT, on);
     return () => window.removeEventListener(SAVED_EVENT, on);
-  }, [saved, deleted]);
+  }, [saved, deleted, txb]);
   useEffect(() => {
     if (!text) return;
     const timer = window.setTimeout(() => setText(""), 2600);

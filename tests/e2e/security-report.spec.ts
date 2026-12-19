@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { answerConfirm } from "./confirm";
 
 test("the security report shows period cards, daily chart, top countries and IPs, and an events table", async ({
   page,
@@ -236,14 +237,11 @@ test("reports group lists the security and backups reports, and the backups repo
       },
     });
   });
-  page.once("dialog", (d) => {
-    expect(d.message()).toContain("نهائيًا من الخادم والتخزين الخارجي");
-    return d.accept();
-  });
   await rows
     .nth(1)
     .getByRole("button", { name: /^حذف النسخة/ })
     .click();
+  await answerConfirm(page, { text: "نهائيًا من الخادم والتخزين الخارجي" });
   await expect(report.getByRole("status").first()).toContainText("«حذف نسخة»");
   expect(removed).toMatch(/\/api\/admin\/backups\/jdatna-/);
   await page.reload();

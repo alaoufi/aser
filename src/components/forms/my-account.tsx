@@ -47,6 +47,7 @@ function BecomeFamily() {
           try {
             const r = await api<{ register: boolean }>("/api/account/type", {
               method: "POST",
+              saved: false,
               body: JSON.stringify({ type: "family" }),
             });
             window.location.assign(r.register ? "/register" : "/dashboard");
@@ -104,6 +105,7 @@ function BecomeCustomer() {
             try {
               await api("/api/account/type", {
                 method: "POST",
+                saved: "toast.accountType",
                 body: JSON.stringify({ type: "customer" }),
               });
               window.location.assign("/me");
@@ -153,6 +155,7 @@ export function MyAccount() {
     try {
       const r = await api<{ user: SessionUser }>("/api/account/me", {
         method: "PATCH",
+        saved: "toast.profileSaved",
         body: JSON.stringify(body),
       });
       setMe(r.user);

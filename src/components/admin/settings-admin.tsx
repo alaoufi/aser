@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/public/confirm-host";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, s as forms } from "@/components/forms/shared";
@@ -87,7 +88,12 @@ function SmsHealthCard({ onError }: { onError: (t: string) => void }) {
     setBusy(true);
     onError("");
     try {
-      setH(await api<Health>("/api/admin/sms/health", { method: "POST" }));
+      setH(
+        await api<Health>("/api/admin/sms/health", {
+          method: "POST",
+          saved: false,
+        }),
+      );
     } catch (e) {
       onError((e as Error).message);
     } finally {
@@ -282,6 +288,7 @@ function SmsTab({
             setSms(
               await api<Sms>("/api/admin/sms", {
                 method: "PUT",
+                saved: "حُفظت إعدادات الرسائل النصية",
                 body: JSON.stringify({
                   config: c,
                   ...(token.trim() ? { token: token.trim() } : {}),
@@ -435,16 +442,24 @@ function SmsTab({
               type="button"
               className={forms.buttonSecondary}
               disabled={busy}
-              onClick={() =>
-                run(async () => {
+              onClick={async () => {
+                if (
+                  !(await askConfirm(
+                    "حذف حساب الرسائل النصية المحفوظ في اللوحة؟ يعود الموقع لإعدادات الخادم.",
+                    { danger: true },
+                  ))
+                )
+                  return;
+                await run(async () => {
                   const s = await api<Sms>("/api/admin/sms", {
                     method: "DELETE",
+                    saved: "حُذفت إعدادات الرسائل النصية",
                   });
                   setSms(s);
                   setC(s.config);
                   onNote("رجعت الرسائل إلى إعداد الخادم.");
-                })
-              }
+                });
+              }}
             >
               الرجوع لإعداد الخادم
             </button>
@@ -458,6 +473,7 @@ function SmsTab({
           run(async () => {
             await api("/api/admin/sms", {
               method: "POST",
+              saved: "أُرسلت الرسالة التجريبية",
               body: JSON.stringify({ phone }),
             });
             onNote("أُرسلت رسالة التجربة. تأكد من وصولها.");
@@ -653,6 +669,7 @@ export function SettingsAdmin() {
       setData(
         await api<Data>("/api/admin/site-settings", {
           method: "PUT",
+          saved: "حُفظت الإعدادات",
           body: JSON.stringify({ key, value }),
         }),
       );

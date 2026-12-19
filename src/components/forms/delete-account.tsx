@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/public/confirm-host";
 import Link from "next/link";
 import { useState } from "react";
 import { api, useSession } from "./session";
@@ -44,7 +45,11 @@ export function DeleteAccount({
         setBusy(true);
         setError("");
         // التأكيد الأخير قبل الحذف النهائي.
-        if (!window.confirm(txb("x.account.delete.lastConfirm"))) {
+        if (
+          !(await askConfirm(txb("x.account.delete.lastConfirm"), {
+            danger: true,
+          }))
+        ) {
           setBusy(false);
           return;
         }

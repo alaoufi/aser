@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Pool } from "pg";
+import { clickAndConfirm } from "./confirm";
 
 /**
  * صفحة الطبخة (طلب المالك 2026-12-19، قاعدة اختبار معزولة): زر «شارك الطبخة» واضح أعلى الصفحة تحت اسم الكاتب،
@@ -92,8 +93,11 @@ test.describe("recipe page share and rating", () => {
     await page.reload();
     await expect(rating).toContainText("جرّبتها؟ اضغط النجوم لتقيّمها.");
     await rating.getByRole("radio", { name: "4 من 5" }).click();
-    await expect(rating).toContainText("تقييمك: 4 من 5");
-    await expect(page.getByText("شكرًا، وصل تقييمك")).toBeVisible();
+    // أول طلب للمسار يُبنى في خادم التطوير فيتأخر: مهلة أطول.
+    await expect(rating).toContainText("تقييمك: 4 من 5", { timeout: 20_000 });
+    await expect(page.locator(".save-toast")).toContainText(
+      "شكرًا، وصل تقييمك",
+    );
     await expect(rating.getByRole("img")).toHaveAttribute("aria-label", /4/);
     await rating.getByRole("radio", { name: "5 من 5" }).click();
     await expect(rating).toContainText("تقييمك: 5 من 5");
@@ -133,5 +137,36 @@ test.describe("recipe page share and rating", () => {
     const rating = page.getByRole("region", { name: "قيّم الطبخة" });
     await expect(rating).toContainText("التقييم لبقية الأعضاء؛ هذه طبختك.");
     await expect(rating.getByRole("radio")).toHaveCount(0);
+    // «حفظ PDF» بجانب المشاركة بالأعلى (طلب المالك 2026-12-19).
+    await expect(
+      page.getByRole("button", { name: "📄 حفظ PDF" }),
+    ).toBeVisible();
+    // الحذف بتأكيد داخل الصفحة لا نافذة المتصفح، و«تراجع» لا يحذف.
+    let browserDialog = false;
+    page.on("dialog", (d) => {
+      browserDialog = true;
+      void d.dismiss();
+    });
+    const del = page.getByRole("button", { name: "حذف الطبخة" });
+    await clickAndConfirm(page, del, { yes: false, text: "مرقوق التقييم" });
+    expect(
+      (await pool.query("SELECT 1 FROM jdatna.recipes WHERE id=$1", [recipe]))
+        .rowCount,
+    ).toBe(1);
+    await clickAndConfirm(page, del);
+    await expect(page.locator(".save-toast")).toContainText("حُذفت الطبخة", {
+      timeout: 20_000,
+    });
+    await expect
+      .poll(
+        async () =>
+          (
+            await pool.query("SELECT 1 FROM jdatna.recipes WHERE id=$1", [
+              recipe,
+            ])
+          ).rowCount,
+      )
+      .toBe(0);
+    expect(browserDialog).toBe(false);
   });
 });

@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/public/confirm-host";
 import { useEffect, useState } from "react";
 import { Message, api, s } from "./shared";
 import r from "./security-report.module.css";
@@ -226,6 +227,7 @@ export function BackupsAdmin() {
       setData(
         await api<Data>("/api/admin/backups", {
           method: "POST",
+          saved: "بدأ إنشاء النسخة الاحتياطية",
           body: JSON.stringify({ kind }),
         }),
       );
@@ -241,9 +243,10 @@ export function BackupsAdmin() {
   )?.file;
   async function remove(file: string) {
     if (
-      !window.confirm(
+      !(await askConfirm(
         `حذف النسخة ${file} نهائيًا من الخادم والتخزين الخارجي (R2)؟ لا تُسترجع بعد حذفها.`,
-      )
+        { danger: true },
+      ))
     )
       return;
     setBusy(true);
@@ -252,6 +255,7 @@ export function BackupsAdmin() {
       setData(
         await api<Data>(`/api/admin/backups/${encodeURIComponent(file)}`, {
           method: "DELETE",
+          saved: "حُذفت النسخة الاحتياطية",
         }),
       );
     } catch (e) {

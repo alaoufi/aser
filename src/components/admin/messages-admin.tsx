@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/public/confirm-host";
 import { useEffect, useRef, useState } from "react";
 import { api, s } from "@/components/forms/shared";
 import css from "./messages-admin.module.css";
@@ -132,9 +133,9 @@ export function MessagesAdmin() {
     setError("");
     setDone("");
     if (
-      !window.confirm(
+      !(await askConfirm(
         `إرسال «${title.trim()}» إلى ${count} ${target === "all" ? `(كل ${AUDIENCE[audience]})` : "مستلم"}؟`,
-      )
+      ))
     )
       return;
     setBusy(true);

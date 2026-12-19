@@ -116,6 +116,12 @@ export default async function RecipePage({
         <RecipeShare title={r.title} />
       )}
       {r.mine && <RecipeDelete id={r.id} title={r.title} />}
+      <p className="print-only recipe-print-source">
+        {t("recipes.printSource", "من مكتبة أكلات جدتنا: {url}").replace(
+          "{url}",
+          `jdtna.sa/recipes/${r.id}`,
+        )}
+      </p>
     </article>
   );
 }

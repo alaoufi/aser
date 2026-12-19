@@ -68,6 +68,7 @@ export function NotificationsBox() {
   const read = (body: { read: string }) =>
     api("/api/notifications", {
       method: "POST",
+      saved: false,
       body: JSON.stringify(body),
     }).catch(() => {});
   const unread = items?.some((n) => !n.read);

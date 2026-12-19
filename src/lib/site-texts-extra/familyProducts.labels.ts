@@ -209,6 +209,7 @@ export const labels: Record<keyof typeof texts, string> = {
     "مكتبة صور الأسرة: عدد المنتجات المستخدِمة للصورة ({count} العدد)",
   "x.familyProducts.library.deleted":
     "مكتبة صور الأسرة: رسالة نجاح بعد حذف الصورة",
+  "x.familyProducts.library.deleteConfirm": "مكتبة صور الأسرة: تأكيد حذف صورة",
   "x.familyProducts.library.pickerLegend":
     "نموذج المنتج: عنوان اختيار الصورة من المكتبة",
   "x.familyProducts.library.pickerEmpty":

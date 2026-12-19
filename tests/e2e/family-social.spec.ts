@@ -91,7 +91,7 @@ test.describe("follow and like a family, with its statistics", () => {
     await expect(tile("الطلبات")).toContainText("0");
     await expect(tile("انضمت للمنصة")).toContainText("10 يناير 2026");
     // الزائر: الضغط يدعوه للدخول ولا يُحفظ شيء.
-    await page.getByRole("button", { name: "➕ متابعة" }).click();
+    await page.getByRole("button", { name: "➕ اضغط للمتابعة" }).click();
     await expect(
       page.getByText("سجّل الدخول لتتابع الأسرة وتعجب بها"),
     ).toBeVisible();
@@ -102,11 +102,19 @@ test.describe("follow and like a family, with its statistics", () => {
       { name: "jdatna_session", value: memberToken, url: baseURL },
     ]);
     await page.goto(`/producers/${slug}`);
-    await page.getByRole("button", { name: "➕ متابعة" }).click();
-    await expect(page.getByRole("button", { name: "✓ متابَعة" })).toBeVisible();
+    await page.getByRole("button", { name: "➕ اضغط للمتابعة" }).click();
+    await expect(
+      page.getByRole("button", { name: "✓ تمت متابعتك" }),
+    ).toBeVisible();
+    // الرسالة بمعناها لا «تم الحفظ» (طلب المالك 2026-12-19).
+    await expect(page.locator(".save-toast")).toHaveText("✓ تمت المتابعة");
+
     await expect(tile("المتابعون")).toContainText("1");
-    await page.getByRole("button", { name: "♡ إعجاب" }).click();
-    await expect(page.getByRole("button", { name: "♥ أعجبتني" })).toBeVisible();
+    await page.getByRole("button", { name: "♡ سجّل إعجابك" }).click();
+    await expect(
+      page.getByRole("button", { name: "♥ ألغِ إعجابك" }),
+    ).toBeVisible();
+    await expect(page.locator(".save-toast")).toHaveText("✓ تم تسجيل إعجابك");
     await expect(tile("الإعجابات")).toContainText("1");
     expect(await counts()).toEqual({ f: 1, l: 1 });
     await page.screenshot({
@@ -114,8 +122,11 @@ test.describe("follow and like a family, with its statistics", () => {
     });
     // تبقى بعد إعادة التحميل، ثم يتراجع عن المتابعة.
     await page.reload();
-    await page.getByRole("button", { name: "✓ متابَعة" }).click();
-    await expect(page.getByRole("button", { name: "➕ متابعة" })).toBeVisible();
+    await page.getByRole("button", { name: "✓ تمت متابعتك" }).click();
+    await expect(
+      page.getByRole("button", { name: "➕ اضغط للمتابعة" }),
+    ).toBeVisible();
+    await expect(page.locator(".save-toast")).toHaveText("✓ تم إلغاء المتابعة");
     await expect(tile("المتابعون")).toContainText("0");
     expect(await counts()).toEqual({ f: 0, l: 1 });
     expect(
@@ -131,9 +142,9 @@ test.describe("follow and like a family, with its statistics", () => {
     ]);
     await page.goto(`/producers/${slug}`);
     await expect(tile("الإعجابات")).toContainText("1");
-    await expect(page.getByRole("button", { name: "➕ متابعة" })).toHaveCount(
-      0,
-    );
+    await expect(
+      page.getByRole("button", { name: "➕ اضغط للمتابعة" }),
+    ).toHaveCount(0);
     const res = await page.request.post("/api/family-social", {
       data: { producer: family, kind: "follow", on: true },
       headers: { origin: new URL(page.url()).origin },

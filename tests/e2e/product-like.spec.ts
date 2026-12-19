@@ -85,7 +85,7 @@ test.describe("like a product", () => {
     await page.goto(`/products/${product}`);
     const box = page.locator(".product-like");
     await expect(box).toContainText("0 إعجاب");
-    await box.getByRole("button", { name: "♡ إعجاب" }).click();
+    await box.getByRole("button", { name: "♡ سجّل إعجابك" }).click();
     await expect(page.getByText("سجّل الدخول لتعجب بالمنتج")).toBeVisible();
     expect(await likes()).toBe(0);
 
@@ -93,8 +93,10 @@ test.describe("like a product", () => {
       { name: "jdatna_session", value: memberToken, url: baseURL },
     ]);
     await page.goto(`/products/${product}`);
-    await box.getByRole("button", { name: "♡ إعجاب" }).click();
-    await expect(box.getByRole("button", { name: "♥ أعجبني" })).toBeVisible();
+    await box.getByRole("button", { name: "♡ سجّل إعجابك" }).click();
+    await expect(
+      box.getByRole("button", { name: "♥ ألغِ إعجابك" }),
+    ).toBeVisible();
     await expect(box).toContainText("1 إعجاب");
     expect(await likes()).toBe(1);
     await page.screenshot({
@@ -102,11 +104,13 @@ test.describe("like a product", () => {
     });
     // يبقى بعد إعادة التحميل، ثم يتراجع.
     await page.reload();
-    await box.getByRole("button", { name: "♥ أعجبني" }).click();
-    await expect(box.getByRole("button", { name: "♡ إعجاب" })).toBeVisible();
+    await box.getByRole("button", { name: "♥ ألغِ إعجابك" }).click();
+    await expect(
+      box.getByRole("button", { name: "♡ سجّل إعجابك" }),
+    ).toBeVisible();
     await expect(box).toContainText("0 إعجاب");
     expect(await likes()).toBe(0);
-    await box.getByRole("button", { name: "♡ إعجاب" }).click();
+    await box.getByRole("button", { name: "♡ سجّل إعجابك" }).click();
     await expect(box).toContainText("1 إعجاب");
     expect(
       await page.evaluate(

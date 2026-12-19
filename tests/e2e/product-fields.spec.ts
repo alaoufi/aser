@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { answerConfirm } from "./confirm";
 import type { Page } from "@playwright/test";
 
 const as = (page: Page, role: "admin" | "producer") =>
@@ -52,12 +53,14 @@ test("the admin hides, deletes and restores product form fields from category ma
   const box = page.getByRole("region", { name: "حقول إضافة المنتج" });
   await box.getByRole("button", { name: "إخفاء حقل المكونات" }).click();
   await expect(box.getByText("· مخفي")).toBeVisible();
-  page.once("dialog", (d) => d.accept());
   await box.getByRole("button", { name: "حذف حقل قصة الأكلة" }).click();
+  await answerConfirm(page);
   await expect(
     box.getByRole("button", { name: "استعادة حقل قصة الأكلة" }),
   ).toBeVisible();
-  await expect(page.locator(".save-toast")).toContainText("تم الحفظ");
+  await expect(page.locator(".save-toast")).toContainText(
+    "حُذف الحقل من النموذج",
+  );
   await box.getByRole("button", { name: "استعادة حقل قصة الأكلة" }).click();
   expect(sent).toEqual([
     { key: "ingredients", state: "hidden" },

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { autoConfirm } from "./confirm";
 
 /**
  * «ترتيب القوائم» (من «أي خدمة»): المدير الكامل يرتّب المجموعات والصفحات بالسهمين، وينقل صفحة
@@ -31,7 +32,7 @@ test("the owner reorders the admin menu and the sidebar follows at once", async 
     }
     return r.fulfill({ json: { layout: saved } });
   });
-  page.on("dialog", (d) => d.accept());
+  await autoConfirm(page);
   await page.goto("/admin/menu-layout");
   const main = page.locator("main");
   await expect(

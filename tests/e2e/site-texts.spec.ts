@@ -110,7 +110,7 @@ test("admin edits, deletes and restores visible site texts", async ({
   await choose("حفظ").first().click();
   await expect.poll(() => sent.length).toBe(1);
   expect(sent[0]).toEqual({ key: "table.empty", value: "الصحون جاية" });
-  await expect(page.locator(".save-toast")).toContainText("تم الحفظ");
+  await expect(page.locator(".save-toast")).toContainText("حُفظ النص");
   await expect(page.getByText("(معدّل)")).toBeVisible();
   await expect(page.getByLabel(/^المائدة الفارغة/)).toHaveText("الصحون جاية");
 

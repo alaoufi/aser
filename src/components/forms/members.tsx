@@ -280,6 +280,7 @@ export function MembersAdmin() {
     try {
       await api("/api/admin/members", {
         method: "DELETE",
+        saved: "حُذف العضو",
         body: JSON.stringify({ id: m.id, confirm: typed }),
       });
       setRemoving("");

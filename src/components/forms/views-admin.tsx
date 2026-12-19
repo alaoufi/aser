@@ -31,6 +31,7 @@ export function ViewsAdmin() {
       setData(
         await api<Data>("/api/admin/views", {
           method: "PUT",
+          saved: "حُفظ إعداد المشاهدات",
           body: JSON.stringify({ public: open }),
         }),
       );

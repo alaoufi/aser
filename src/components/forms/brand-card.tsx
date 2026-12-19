@@ -246,6 +246,7 @@ export function BrandCard({ name }: { name: string }) {
     try {
       const b = await api<Brand>("/api/producer/brand", {
         method: "PUT",
+        saved: "toast.brandSaved",
         body: JSON.stringify({
           palette: draft.palette,
           pattern: draft.pattern,

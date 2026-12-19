@@ -114,6 +114,7 @@ export function Offers({
     try {
       await api("/api/offers/preferences", {
         method: "PUT",
+        saved: "toast.offerPrefs",
         body: JSON.stringify({ groups }),
       });
       await load();

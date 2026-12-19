@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "@/components/public/confirm-host";
 import { SITE_URL } from "@/lib/seo";
 import { useEffect, useState } from "react";
 import { ORDERS_CHANGED } from "@/components/public/order-alert";
@@ -164,12 +165,13 @@ export function Orders({ producer = false }: { producer?: boolean }) {
     return () => window.removeEventListener(ORDERS_CHANGED, reload);
   }, [producer, session.user]);
   async function update(id: string, status: string, confirmText?: string) {
-    if (confirmText && !window.confirm(confirmText)) return;
+    if (confirmText && !(await askConfirm(confirmText))) return;
     setBusy(true);
     setError("");
     try {
       await api(endpoint, {
         method: "PATCH",
+        saved: "toast.orderStatus",
         body: JSON.stringify({ id, status }),
       });
       await load();
@@ -589,6 +591,7 @@ function CourierPickupForm({ order }: { order: Order }) {
     try {
       await api("/api/producer/orders/courier", {
         method: "PATCH",
+        saved: "toast.courierRequested",
         body: JSON.stringify({
           orderId: order.id,
           pickupLocation: String(form.get("pickupLocation") ?? ""),
@@ -664,6 +667,7 @@ function CourierAssign({ order }: { order: Order }) {
         "/api/producer/orders/courier",
         {
           method: "PUT",
+          saved: "toast.courierAssigned",
           body: JSON.stringify({
             orderId: order.id,
             courierUserId: String(form.get("courier") ?? ""),
