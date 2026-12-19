@@ -75,6 +75,7 @@ export function ShareButton({
   iconOnly,
   className,
   label,
+  onShared,
 }: {
   title: string;
   /** الرابط المختصر؛ بدونه يُشارك رابط الصفحة الحالية. */
@@ -90,6 +91,8 @@ export function ShareButton({
   /** أيقونة فقط بلا كلمة «مشاركة» (رأس الموقع)، واسمها لقارئ الشاشة. */
   iconOnly?: string;
   className?: string;
+  /** يُستدعى عند اختيار طريقة مشاركة (لعدّاد المشاركات، طلب المالك 2026-12-20). */
+  onShared?: () => void;
 }) {
   const { txb } = useTx();
   const [message, setMessage] = useState("");
@@ -196,7 +199,14 @@ export function ShareButton({
         {!iconOnly && <span>{label ?? <T k="c.share.t1" />}</span>}
       </summary>
       <div className="share-panel">
-        <ul aria-label={txb("x.widgets.share.listAria")}>
+        <ul
+          aria-label={txb("x.widgets.share.listAria")}
+          onClickCapture={(e) => {
+            // كل طريقة مشاركة تُحسب مرة، عدا زر إظهار رمز QR.
+            const el = (e.target as HTMLElement).closest("a,button");
+            if (el && !el.hasAttribute("aria-expanded")) onShared?.();
+          }}
+        >
           <li>
             <button
               type="button"
