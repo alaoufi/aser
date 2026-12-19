@@ -57,6 +57,7 @@ export function ConfirmHost() {
     setAsk(null);
   };
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: لوحة المفاتيح تتراجع بزر Esc (onCancel)، والضغط للخلفية فقط
     <dialog
       ref={dialog}
       className="confirm-dialog"
