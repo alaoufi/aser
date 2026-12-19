@@ -115,6 +115,19 @@ test.describe("recipe page share and rating", () => {
         )
       ).rows,
     ).toEqual([{ stars: 5 }]);
+    // الإعجاب بجانب المشاركة: «♡ سجّل إعجابك» ← «♥ ألغِ إعجابك» ورسالة بمعناها.
+    await page.getByRole("button", { name: "♡ سجّل إعجابك" }).click();
+    await expect(
+      page.getByRole("button", { name: "♥ ألغِ إعجابك" }),
+    ).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText("1 إعجاب")).toBeVisible();
+    await expect(page.locator(".save-toast")).toContainText("تم تسجيل إعجابك");
+    await page.reload();
+    await page.getByRole("button", { name: "♥ ألغِ إعجابك" }).click();
+    await expect(
+      page.getByRole("button", { name: "♡ سجّل إعجابك" }),
+    ).toBeVisible();
+    await expect(page.getByText("0 إعجاب")).toBeVisible();
     // بطاقة الطبخة في المكتبة تحمل التقييم.
     await page.goto("/recipes");
     await expect(
@@ -137,6 +150,9 @@ test.describe("recipe page share and rating", () => {
     const rating = page.getByRole("region", { name: "قيّم الطبخة" });
     await expect(rating).toContainText("التقييم لبقية الأعضاء؛ هذه طبختك.");
     await expect(rating.getByRole("radio")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "♡ سجّل إعجابك" }),
+    ).toHaveCount(0);
     // «حفظ PDF» بجانب المشاركة بالأعلى (طلب المالك 2026-12-19).
     await expect(
       page.getByRole("button", { name: "📄 حفظ PDF" }),

@@ -40,6 +40,9 @@ export type Recipe = {
   ratingCount: number;
   /** تقييم الزائر الحالي إن قيّمها. */
   myStars?: number | null;
+  /** عدد الإعجابات، وهل أعجب الزائر الحالي بها. */
+  likes: number;
+  liked?: boolean;
   mine?: boolean;
 };
 
@@ -64,7 +67,8 @@ const SELECT = `SELECT r.id,r.title,r.ingredients,r.method,r.benefits,r.notes,r.
   COALESCE((SELECT array_agg('/api/recipes/media/'||i.id ORDER BY i.created_at) FROM jdatna.recipe_images i
     WHERE i.recipe_id=r.id), '{}') AS images,
   (SELECT round(avg(x.stars)::numeric,1)::float FROM jdatna.recipe_ratings x WHERE x.recipe_id=r.id) AS rating,
-  (SELECT count(*)::int FROM jdatna.recipe_ratings x WHERE x.recipe_id=r.id) AS "ratingCount"
+  (SELECT count(*)::int FROM jdatna.recipe_ratings x WHERE x.recipe_id=r.id) AS "ratingCount",
+  (SELECT count(*)::int FROM jdatna.recipe_likes x WHERE x.recipe_id=r.id) AS likes
   FROM jdatna.recipes r JOIN jdatna.users u ON u.id=r.user_id`;
 
 type Row = Recipe & { userId: string };
@@ -130,7 +134,54 @@ export async function getRecipe(id: string, user: SessionUser | null) {
         )
       ).rows[0]?.stars ?? null)
     : null;
-  return { ...shape(row, user), myStars };
+  const liked = user
+    ? Boolean(
+        (
+          await db().query(
+            "SELECT 1 FROM jdatna.recipe_likes WHERE recipe_id=$1 AND user_id=$2",
+            [id, user.id],
+          )
+        ).rowCount,
+      )
+    : false;
+  return { ...shape(row, user), myStars, liked };
+}
+
+/**
+ * الإعجاب بالطبخة المنشورة (طلب المالك 2026-12-19): عضو مسجّل مرة واحدة، والضغط ثانية يلغيه. الكاتب لا يعجب
+ * بطبخته. يعيد العدد الجديد والحالة.
+ */
+export async function likeRecipe(
+  user: SessionUser,
+  id: string,
+  input: unknown,
+) {
+  const { on } = z.object({ on: z.boolean() }).strict().parse(input);
+  if (!z.uuid().safeParse(id).success)
+    throw new HttpError(404, await msg("x.err.recipes.notFound"));
+  await rateLimit(`recipe-like:${user.id}`, 120, 3600);
+  const recipe = (
+    await db().query("SELECT user_id,status FROM jdatna.recipes WHERE id=$1", [
+      id,
+    ])
+  ).rows[0] as { user_id: string; status: RecipeStatus } | undefined;
+  if (!recipe || recipe.status !== "approved")
+    throw new HttpError(404, await msg("x.err.recipes.notFound"));
+  if (recipe.user_id === user.id)
+    throw new HttpError(403, await msg("x.err.recipes.likeOwn"));
+  await db().query(
+    on
+      ? "INSERT INTO jdatna.recipe_likes(recipe_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING"
+      : "DELETE FROM jdatna.recipe_likes WHERE recipe_id=$1 AND user_id=$2",
+    [id, user.id],
+  );
+  const likes = (
+    await db().query(
+      "SELECT count(*)::int AS n FROM jdatna.recipe_likes WHERE recipe_id=$1",
+      [id],
+    )
+  ).rows[0].n as number;
+  return { likes, liked: on };
 }
 
 /**

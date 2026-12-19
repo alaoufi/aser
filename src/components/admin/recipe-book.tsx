@@ -71,6 +71,8 @@ type Source = {
   benefits: string;
   notes: string;
   images: string[];
+  /** أذن الكاتب بنشرها في الكتاب المطبوع («أسمح بنشرها في كتاب أكلات جدتنا المطبوع»). */
+  allowShare: boolean;
 };
 /** صف التبويبات نفسه في «مكتبة أكلات جدتنا»، و«طباعة كتاب» المختار (طلب المالك 2026-12-19). */
 function RecipesTabs() {
@@ -248,7 +250,8 @@ export function RecipeBookEditor({ id }: { id: string }) {
       .then(setBook)
       .catch((e) => setError((e as Error).message));
     api<{ recipes: Source[] }>("/api/admin/recipes?status=approved")
-      .then((d) => setSources(d.recipes))
+      // الكتاب لا يضم إلا ما أذن كاتبه بنشره فيه (قرار المالك 2026-12-19).
+      .then((d) => setSources(d.recipes.filter((x) => x.allowShare)))
       .catch(() => {});
   }, [id]);
   // تنبيه قبل مغادرة الصفحة بتعديلات غير محفوظة.
@@ -605,7 +608,7 @@ export function RecipeBookEditor({ id }: { id: string }) {
             >
               <option value="">
                 — اختر من {sources.filter((x) => !used.has(x.id)).length} طبخة
-                لم تدخل الكتاب —
+                أذن كاتبها بالنشر ولم تدخل الكتاب —
               </option>
               {sources
                 .filter((x) => !used.has(x.id))

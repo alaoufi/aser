@@ -16,7 +16,8 @@ test.describe("recipe book", () => {
   let pool: Pool;
   const editor = randomUUID(),
     author = randomUUID(),
-    recipe = randomUUID();
+    recipe = randomUUID(),
+    noBook = randomUUID();
   const site = randomBytes(32).toString("hex"),
     panel = randomBytes(32).toString("hex");
   const tag = randomUUID().slice(0, 5);
@@ -34,9 +35,10 @@ test.describe("recipe book", () => {
       [editor, phone(), author, phone()],
     );
     await pool.query(
-      `INSERT INTO jdatna.recipes(id,user_id,title,ingredients,method,author_name,status,reviewed_at)
-       VALUES($1,$2,$3,'كوب طحين\nلحم غنم','يُطبخ اللحم ثم يضاف العجين.','أم سالم','approved',now())`,
-      [recipe, author, `مرقوق الكتاب ${tag}`],
+      `INSERT INTO jdatna.recipes(id,user_id,title,ingredients,method,author_name,allow_share,status,reviewed_at)
+       VALUES($1,$2,$3,'كوب طحين\nلحم غنم','يُطبخ اللحم ثم يضاف العجين.','أم سالم',true,'approved',now()),
+             ($4,$2,$5,'رز ولحم','يطبخ على نار هادئة','أم سالم',false,'approved',now())`,
+      [recipe, author, `مرقوق الكتاب ${tag}`, noBook, `كبسة بلا إذن ${tag}`],
     );
     await pool.query(
       "INSERT INTO jdatna.sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '1 hour')",
@@ -51,7 +53,9 @@ test.describe("recipe book", () => {
     await pool.query("DELETE FROM jdatna.recipe_books WHERE created_by=$1", [
       editor,
     ]);
-    await pool.query("DELETE FROM jdatna.recipes WHERE id=$1", [recipe]);
+    await pool.query("DELETE FROM jdatna.recipes WHERE id=ANY($1)", [
+      [recipe, noBook],
+    ]);
     await pool.query("DELETE FROM jdatna.sessions WHERE user_id=$1", [editor]);
     await pool.query("DELETE FROM jdatna.users WHERE id=ANY($1)", [
       [editor, author],
@@ -99,6 +103,12 @@ test.describe("recipe book", () => {
     await page.getByLabel(/^إعداد/).fill(`فريق أكلات جدتنا ${tag}`);
     // الطبخة المنشورة في الفصل الأول، ثم تعديلها بتصرف.
     const first = page.getByRole("group", { name: "الفصل 1" });
+    // لا تُعرض للكتاب إلا الطبخات التي أذن كاتبها بنشرها فيه.
+    await expect(
+      first.getByLabel("أضف طبخة منشورة لهذا الفصل").locator("option", {
+        hasText: `كبسة بلا إذن ${tag}`,
+      }),
+    ).toHaveCount(0);
     await first
       .getByLabel("أضف طبخة منشورة لهذا الفصل")
       .selectOption({ label: `مرقوق الكتاب ${tag} — أم سالم` });

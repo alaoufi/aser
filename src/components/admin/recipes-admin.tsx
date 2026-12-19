@@ -122,7 +122,9 @@ export function RecipesAdmin() {
               ? " (اسمه الحقيقي)"
               : ` (الاسم الظاهر؛ كتبه: ${r.authorName})`}{" "}
             · {when(r.createdAt)} ·{" "}
-            {r.allowShare ? "يسمح بالطباعة والنشر" : "لا يسمح بالطباعة والنشر"}
+            {r.allowShare
+              ? "يأذن بنشرها في الكتاب"
+              : "لا يأذن بنشرها في الكتاب"}
           </p>
           {r.images.length > 0 && (
             <div className="recipe-thumbs">
