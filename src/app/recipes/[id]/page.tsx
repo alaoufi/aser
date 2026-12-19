@@ -104,6 +104,7 @@ export default async function RecipePage({
           liked={Boolean(r.liked)}
           pdfDownloads={r.pdfDownloads}
           shares={r.shares}
+          views={r.views}
           signedIn={Boolean(user)}
           mine={Boolean(r.mine)}
         />

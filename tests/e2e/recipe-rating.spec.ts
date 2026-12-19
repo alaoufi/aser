@@ -146,6 +146,19 @@ test.describe("recipe page share and rating", () => {
         ).rows.map((r) => r.body),
       )
       .toEqual(["أعجب سارة بطبختك «مرقوق التقييم»"]);
+    // المشاهدات: فتح العضو للصفحة يُحسب (فتحها الزائر والعضو أكثر من مرة في هذا الاختبار).
+    await expect
+      .poll(async () =>
+        Number(
+          (
+            await page
+              .getByRole("definition")
+              .filter({ hasText: "👁" })
+              .textContent()
+          )?.replace(/\D/g, ""),
+        ),
+      )
+      .toBeGreaterThan(0);
     // «حفظ PDF»: ملف PDF حقيقي بمحتوى، ثم «حفظ على الجهاز» أو «إرسال»، والعدّاد يزيد.
     await page.getByRole("button", { name: "📄 حفظ PDF" }).click();
     const actions = page.getByRole("group", { name: "📄 حفظ PDF" });
@@ -207,6 +220,24 @@ test.describe("recipe page share and rating", () => {
     const rating = page.getByRole("region", { name: "قيّم الطبخة" });
     await expect(rating).toContainText("التقييم لبقية الأعضاء؛ هذه طبختك.");
     await expect(rating.getByRole("radio")).toHaveCount(0);
+    // زيارة الكاتب لصفحة طبخته لا تُحسب مشاهدة.
+    const before =
+      (
+        await pool.query(
+          "SELECT views FROM jdatna.recipe_counters WHERE recipe_id=$1",
+          [recipe],
+        )
+      ).rows[0]?.views ?? 0;
+    await page.reload();
+    await page.waitForTimeout(1500);
+    expect(
+      (
+        await pool.query(
+          "SELECT views FROM jdatna.recipe_counters WHERE recipe_id=$1",
+          [recipe],
+        )
+      ).rows[0]?.views ?? 0,
+    ).toBe(before);
     await expect(
       page.getByRole("button", { name: "♡ سجّل إعجابك" }),
     ).toHaveCount(0);
