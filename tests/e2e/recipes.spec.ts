@@ -103,7 +103,7 @@ test.describe("recipes library", () => {
       `نورة ${tag}`,
     );
     await page.getByLabel("الاسم الذي يظهر مع الطبخة").fill("أم سعد");
-    await page.getByLabel("أسمح بطباعتها ونشرها").check();
+    await page.getByLabel("أسمح بنشرها في كتاب أكلات جدتنا المطبوع").check();
     await page.getByRole("button", { name: "أرسل الطبخة للمراجعة" }).click();
     await expect(page).toHaveURL(/\/recipes\/[0-9a-f-]{36}\?sent=1$/);
     await expect(page.getByRole("status")).toContainText("وصلت طبختك");
@@ -149,7 +149,7 @@ test.describe("recipes library", () => {
     await admin.goto("/admin/recipes");
     const card = admin.getByRole("article", { name: title });
     await expect(card).toContainText("كوبان طحين");
-    await expect(card).toContainText("يسمح بالطباعة والنشر");
+    await expect(card).toContainText("يأذن بنشرها في الكتاب");
     await card.getByRole("button", { name: "اعتماد ونشر" }).click();
     await expect(card).toHaveCount(0);
     expect(
@@ -193,7 +193,7 @@ test.describe("recipes library", () => {
     await guest.close();
   });
 
-  test("real name attribution, and no print or share without permission", async ({
+  test("real name attribution; print and share for every published recipe", async ({
     page,
     request,
   }) => {
@@ -207,8 +207,13 @@ test.describe("recipes library", () => {
     await page.goto(`/recipes/${id}`);
     await expect(page.getByText(`بقلم: نورة ${tag}`)).toBeVisible();
     await expect(page.getByText("اسم مستعار")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "🖨️ طباعة" })).toHaveCount(0);
-    await expect(page.locator(".page-share")).toHaveCount(0);
+    // الإذن («أسمح بنشرها في كتاب…») للكتاب المطبوع وحده؛ الطباعة والمشاركة والـ PDF لكل طبخة منشورة
+    // (قرار المالك 2026-12-19).
+    await expect(page.getByRole("button", { name: "🖨️ طباعة" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "📄 حفظ PDF" }),
+    ).toBeVisible();
+    await expect(page.locator(".share-prominent > summary")).toBeVisible();
     // الإضافة تحتاج حسابًا. حد الإغراق (90 تعديلًا في الدقيقة لكل عنوان) قد يسبق عند تتابع الملفات، فيُنتظر.
     const post = () =>
       request.post("/api/recipes", {
