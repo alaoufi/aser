@@ -88,8 +88,15 @@ export default async function RecipePage({
       <p className="muted">
         {t("recipes.by", "بقلم: {name}").replace("{name}", r.byline)}
       </p>
-      {r.allowShare && r.status === "approved" && (
-        <RecipeShareTop title={r.title} />
+      {r.status === "approved" && (
+        <RecipeShareTop
+          title={r.title}
+          id={r.id}
+          likes={r.likes}
+          liked={Boolean(r.liked)}
+          signedIn={Boolean(user)}
+          mine={Boolean(r.mine)}
+        />
       )}
       {r.status === "approved" && (
         <RecipeRating
@@ -112,9 +119,7 @@ export default async function RecipePage({
       {section(t("recipes.method", "الطريقة"), r.method)}
       {section(t("recipes.benefits", "فوائدها"), r.benefits)}
       {section(t("recipes.notes", "ملاحظات"), r.notes)}
-      {r.allowShare && r.status === "approved" && (
-        <RecipeShare title={r.title} />
-      )}
+      {r.status === "approved" && <RecipeShare title={r.title} />}
       {r.mine && <RecipeDelete id={r.id} title={r.title} />}
       <p className="print-only recipe-print-source">
         {t("recipes.printSource", "من مكتبة أكلات جدتنا: {url}").replace(

@@ -6013,3 +6013,19 @@ html[data-filtering] .search-results {
     padding-top: 8px;
   }
 }
+/* الإعجاب بالطبخة بجانب المشاركة (طلب المالك 2026-12-19). */
+.recipe-like {
+  min-height: 48px;
+}
+.recipe-like.is-on {
+  border-color: #b3261e;
+  color: #b3261e;
+}
+.recipe-likes {
+  color: var(--muted, #6b5a4a);
+  font-size: 14px;
+}
+.recipe-like-note {
+  flex-basis: 100%;
+  margin: 0;
+}

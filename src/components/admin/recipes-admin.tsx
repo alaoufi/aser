@@ -1,5 +1,6 @@
 "use client";
 import { askConfirm } from "@/components/public/confirm-host";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, s } from "@/components/forms/shared";
 
@@ -41,6 +42,11 @@ const pre = { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } as const;
 
 export function RecipesAdmin() {
   const [status, setStatus] = useState<Status>("pending");
+  // العودة من تبويب «طباعة كتاب» إلى حالة بعينها (?status=approved).
+  useEffect(() => {
+    const st = new URLSearchParams(window.location.search).get("status");
+    if (st === "approved" || st === "rejected") setStatus(st);
+  }, []);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -93,6 +99,10 @@ export function RecipesAdmin() {
             {LABEL[k]} ({data?.counts[k] ?? 0})
           </button>
         ))}
+        {/* «طباعة كتاب» تبويب بجانب الحالات بالشكل نفسه (طلب المالك 2026-12-19). */}
+        <Link className={s.buttonSecondary} href="/admin/recipes/book">
+          📖 طباعة كتاب
+        </Link>
       </div>
       {error && (
         <p role="alert" className={s.error}>
@@ -112,7 +122,9 @@ export function RecipesAdmin() {
               ? " (اسمه الحقيقي)"
               : ` (الاسم الظاهر؛ كتبه: ${r.authorName})`}{" "}
             · {when(r.createdAt)} ·{" "}
-            {r.allowShare ? "يسمح بالطباعة والنشر" : "لا يسمح بالطباعة والنشر"}
+            {r.allowShare
+              ? "يأذن بنشرها في الكتاب"
+              : "لا يأذن بنشرها في الكتاب"}
           </p>
           {r.images.length > 0 && (
             <div className="recipe-thumbs">

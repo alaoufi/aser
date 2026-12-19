@@ -84,6 +84,45 @@ test(
         recipes.rateRecipe(as(a), pending, { stars: 5 }),
         (e: { status?: number }) => e.status === 404,
       );
+      // الإعجاب (2026-12-19): مرة واحدة لكل عضو، والإلغاء يعيده، والكاتب لا يعجب بطبخته.
+      assert.deepEqual(
+        await recipes.likeRecipe(as(a), published, { on: true }),
+        {
+          likes: 1,
+          liked: true,
+        },
+      );
+      assert.deepEqual(
+        await recipes.likeRecipe(as(a), published, { on: true }),
+        {
+          likes: 1,
+          liked: true,
+        },
+      );
+      assert.deepEqual(
+        await recipes.likeRecipe(as(b), published, { on: true }),
+        {
+          likes: 2,
+          liked: true,
+        },
+      );
+      assert.equal((await recipes.getRecipe(published, as(a)))?.liked, true);
+      assert.equal((await recipes.getRecipe(published, null))?.likes, 2);
+      assert.deepEqual(
+        await recipes.likeRecipe(as(a), published, { on: false }),
+        {
+          likes: 1,
+          liked: false,
+        },
+      );
+      await assert.rejects(
+        recipes.likeRecipe(as(author), published, { on: true }),
+        (e: { status?: number }) => e.status === 403,
+      );
+      await assert.rejects(
+        recipes.likeRecipe(as(a), pending, { on: true }),
+        (e: { status?: number }) => e.status === 404,
+      );
       for (const stars of [0, 6, 2.5])
         await assert.rejects(recipes.rateRecipe(as(a), published, { stars }));
     } finally {

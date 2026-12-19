@@ -232,8 +232,45 @@ export function RecipeShare({ title }: { title: string }) {
  * زر مشاركة بارز أعلى صفحة الطبخة تحت اسم الكاتب، وبجانبه «حفظ PDF» (طلب المالك 2026-12-19): يفتح نافذة
  * الطباعة باسم الطبخة اسمًا للملف، فيختار «حفظ كـ PDF» أو الطابعة.
  */
-export function RecipeShareTop({ title }: { title: string }) {
+export function RecipeShareTop({
+  title,
+  id,
+  likes,
+  liked,
+  signedIn,
+  mine,
+}: {
+  title: string;
+  id: string;
+  likes: number;
+  liked: boolean;
+  signedIn: boolean;
+  mine: boolean;
+}) {
   const { txb } = useTx();
+  const [state, setState] = useState({ likes, liked });
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  async function like() {
+    if (!signedIn) return setNote("login");
+    setBusy(true);
+    setNote("");
+    try {
+      setState(
+        await api(`/api/recipes/${id}/like`, {
+          method: "PUT",
+          body: JSON.stringify({ on: !state.liked }),
+          saved: state.liked ? "family.toast.unliked" : "family.toast.liked",
+        }),
+      );
+    } catch (e) {
+      setNote((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <div className="recipe-top-actions no-print">
       <PageShare
@@ -242,6 +279,20 @@ export function RecipeShareTop({ title }: { title: string }) {
         label={txb("recipes.shareTop")}
         prominent
       />
+      {!mine && (
+        <button
+          type="button"
+          className={`button secondary recipe-like${state.liked ? " is-on" : ""}`}
+          aria-pressed={state.liked}
+          disabled={busy || !ready}
+          onClick={like}
+        >
+          {txb(state.liked ? "recipes.liked" : "recipes.like")}
+        </button>
+      )}
+      <span className="recipe-likes">
+        {txb("recipes.likesCount", { n: state.likes })}
+      </span>
       <button
         type="button"
         className="button secondary recipe-pdf"
@@ -249,6 +300,17 @@ export function RecipeShareTop({ title }: { title: string }) {
       >
         {txb("recipes.pdf")}
       </button>
+      {note === "login" ? (
+        <p role="status" className="recipe-like-note">
+          <Link href="/login">{txb("recipes.likeLogin")}</Link>
+        </p>
+      ) : (
+        note && (
+          <p role="alert" className="recipe-like-note">
+            {note}
+          </p>
+        )
+      )}
     </div>
   );
 }

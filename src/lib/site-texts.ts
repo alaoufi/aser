@@ -770,7 +770,7 @@ export const siteTextDefaults = {
   "guide.recipes.step3":
     "اختر الاسم الذي يظهر مع طبختك، أو «انسبها لاسمي الحقيقي» ليظهر اسم حسابك.",
   "guide.recipes.step4":
-    "اختر «أسمح بطباعتها ونشرها» ليظهر للزوار «شارك الطبخة» و«📄 حفظ PDF» أعلى الصفحة، و«🖨️ طباعة» أسفلها.",
+    "لكل طبخة منشورة «شارك الطبخة» و«♡ سجّل إعجابك» و«📄 حفظ PDF» أعلى الصفحة، و«🖨️ طباعة» أسفلها. واختر «أسمح بنشرها في كتاب أكلات جدتنا المطبوع» إن رغبت أن تدخل طبختك في الكتاب.",
   "guide.recipes.step5":
     "تراجع الإدارة كل طبخة قبل نشرها، ويصلك إشعار بالقرار. تتابع حالتها في «طبخاتي» أعلى المكتبة، وتحذفها متى شئت من صفحتها.",
   "guide.recipes.step6":
@@ -1507,6 +1507,10 @@ export const siteTextDefaults = {
   "recipes.share": "مشاركة الطبخة",
   "recipes.shareTop": "شارك الطبخة",
   "recipes.pdf": "📄 حفظ PDF",
+  "recipes.like": "♡ سجّل إعجابك",
+  "recipes.liked": "♥ ألغِ إعجابك",
+  "recipes.likesCount": "{n} إعجاب",
+  "recipes.likeLogin": "سجّل الدخول لتعجب بالطبخة",
   "recipes.printSource": "من مكتبة أكلات جدتنا: {url}",
   "recipes.rate.title": "قيّم الطبخة",
   "recipes.rate.yours": "تقييمك: {stars} من 5. اضغط نجمة لتغييره.",
@@ -1536,7 +1540,7 @@ export const siteTextDefaults = {
   "recipes.form.notes": "ملاحظات (اختياري)",
   "recipes.form.author": "الاسم الذي يظهر مع الطبخة",
   "recipes.form.realName": "انسبها لاسمي الحقيقي ({name})",
-  "recipes.form.allowShare": "أسمح بطباعتها ونشرها",
+  "recipes.form.allowShare": "أسمح بنشرها في كتاب أكلات جدتنا المطبوع",
   "recipes.form.submit": "أرسل الطبخة للمراجعة",
   "recipes.form.sending": "جارٍ الإرسال…",
   "recipes.form.sent": "وصلت طبختك ✓ وتظهر في المكتبة بعد مراجعة الإدارة.",
