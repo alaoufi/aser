@@ -101,6 +101,7 @@ test("site texts can be searched by place, label or wording", async ({
         texts: [
           t("home.search", "وش تطلب اليوم"),
           t("table.title", "مائدة اليوم"),
+          t("x.pages.privacy.title", "سياسة الخصوصية"),
           t(
             "approval.message",
             "مبارك، تم اعتماد تسجيلك. نسأل الله لنا ولكم التوفيق",
@@ -126,26 +127,43 @@ test("site texts can be searched by place, label or wording", async ({
   await expect(page.getByText("1 نتيجة")).toBeVisible();
   await search.fill("كلمة غير موجودة");
   await expect(page.getByText("لا توجد نصوص مطابقة.")).toBeVisible();
-  // القائمة المنسدلة للأقسام (طلب المالك 2026-11-28): الرسائل وحدها، أو الواجهة العامة وحدها.
+  // تبويبات الأقسام (طلب المالك 2026-12-19، كانت قائمة منسدلة): الرسائل وحدها، أو الواجهة العامة وحدها.
   await search.fill("");
-  const section = page.getByRole("combobox", { name: "القسم", exact: true });
+  const sections = page.getByRole("tablist", { name: "القسم", exact: true });
   await expect
-    .poll(() => section.locator("option").allTextContents())
-    .toEqual(["كل الأقسام", "الواجهة العامة (2)", "الرسائل (1)"]);
-  await section.selectOption("الرسائل");
+    .poll(() => sections.getByRole("tab").allTextContents())
+    .toEqual(["كل الأقسام", "الواجهة العامة (3)", "الرسائل (1)"]);
+  await expect(
+    sections.getByRole("tab", { name: "كل الأقسام" }),
+  ).toHaveAttribute("aria-selected", "true");
+  await sections.getByRole("tab", { name: "الرسائل (1)" }).click();
   await expect(
     page.getByRole("group", { name: /رسالة المباركة بعد الاعتماد/ }),
   ).toBeVisible();
   await expect(
     page.getByRole("group", { name: "عنوان المائدة", exact: true }),
   ).toHaveCount(0);
-  await section.selectOption("الواجهة العامة");
+  await sections.getByRole("tab", { name: "الواجهة العامة (3)" }).click();
   await expect(
     page.getByRole("group", { name: "عنوان المائدة", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("group", { name: /رسالة المباركة بعد الاعتماد/ }),
   ).toHaveCount(0);
+  // وفي القسم تبويب لكل صفحة أو مكان: سياسة الخصوصية وحدها، مثلًا.
+  const pages = page.getByRole("tablist", { name: "صفحات الواجهة العامة" });
+  await expect
+    .poll(() => pages.getByRole("tab").allTextContents())
+    .toEqual(["كل الواجهة العامة", "الرئيسية (2)", "سياسة الخصوصية (1)"]);
+  await pages.getByRole("tab", { name: "سياسة الخصوصية (1)" }).click();
+  await expect(page.getByText("عنوان الصفحة", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("group", { name: "عنوان المائدة", exact: true }),
+  ).toHaveCount(0);
+  await pages.getByRole("tab", { name: "الرئيسية (2)" }).click();
+  await expect(
+    page.getByRole("group", { name: "عنوان المائدة", exact: true }),
+  ).toBeVisible();
   await page.screenshot({ path: "test-results/texts-sections.png" });
 });
 

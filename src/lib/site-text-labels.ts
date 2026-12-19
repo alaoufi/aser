@@ -23,12 +23,18 @@ import type { SiteTextKey } from "./site-texts";
 function extraLabels<K extends string>(extra: {
   labels: Record<K, string>;
   group: string;
+  subgroups?: Record<string, string>;
 }) {
   return Object.fromEntries(
-    Object.entries<string>(extra.labels).map(([key, label]) => [
-      key,
-      [extra.group, label],
-    ]),
+    Object.entries<string>(extra.labels).map(([key, label]) => {
+      // «سياسة الخصوصية: عنوان الصفحة» ← مجموعة «سياسة الخصوصية» والوصف «عنوان الصفحة».
+      const cut = label.indexOf(":");
+      const sub = cut > 0 ? extra.subgroups?.[label.slice(0, cut)] : undefined;
+      return [
+        key,
+        sub ? [sub, label.slice(cut + 1).trim()] : [extra.group, label],
+      ];
+    }),
   ) as Record<K, [group: string, label: string]>;
 }
 
@@ -923,8 +929,11 @@ export const siteTextLabels: Record<
   "msg.family.shown.body": ["رسائل الأسرة", "إظهار الأسرة: النص"],
   "table.hint": ["الرئيسية", "تحت المائدة قبل اختيار طبق"],
   "table.details": ["الرئيسية", "رابط التفاصيل تحت المائدة"],
-  "admin.texts.section": ["إدارة نصوص الموقع", "قائمة الأقسام: العنوان"],
-  "admin.texts.allSections": ["إدارة نصوص الموقع", "قائمة الأقسام: الكل"],
+  "admin.texts.section": [
+    "إدارة نصوص الموقع",
+    "تبويبات الأقسام: اسمها المقروء",
+  ],
+  "admin.texts.allSections": ["إدارة نصوص الموقع", "تبويبات الأقسام: الكل"],
   "msg.order.new.title": [
     "رسائل الطلبات",
     "طلب جديد للأسرة: العنوان ({product})",
@@ -2576,6 +2585,10 @@ export const siteTextSections: readonly (readonly [
       "بطاقات المنتجات والأسر",
       "حكايتنا",
       "الدعم والتواصل",
+      "سياسة الخصوصية",
+      "شروط الاستخدام",
+      "حذف الحساب",
+      "صفحات الخطأ",
       "زر المشاركة",
       "مشاركة التطبيق",
       "صفحة التطبيق",
