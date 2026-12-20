@@ -149,6 +149,39 @@ test.describe("recipe library list and author edit", () => {
     await expect(page.getByText(/تبقى منشورة بعد التعديل/)).toBeVisible();
     const name = page.getByLabel(/اسم الطبخة/);
     await expect(name).toHaveValue(titles[0]);
+    // لا حقل يتجاوز عرض الشاشة (كان حقل الصور في كروم أندرويد يزيح مربع التأكيد).
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    // النواقص (2026-12-20): لا تأكيد ولا حفظ، ورسالة تسمّي الحقول، وإطار أحمر تحته ما ينقصه.
+    await name.fill("");
+    await expect(async () => {
+      await page.getByRole("button", { name: "💾 حفظ التعديل" }).click();
+      await expect(page.locator("#recipe-form-error")).toBeVisible({
+        timeout: 1500,
+      });
+    }).toPass({ timeout: 20_000 });
+    await expect(page.locator(".confirm-dialog[open]")).toHaveCount(0);
+    await expect(page.locator("#recipe-form-error")).toHaveText(
+      "لم تُحفظ الطبخة: أكمل الحقول المحددة بالأحمر (اسم الطبخة، التصنيف)",
+    );
+    await expect(name).toHaveAttribute("aria-invalid", "true");
+    await expect(name).toBeFocused();
+    await expect(page.locator("#recipe-err-title")).toHaveText(
+      "اكتب اسم الطبخة",
+    );
+    await expect(page.locator("#recipe-err-categoryId")).toHaveText(
+      "اختر تصنيفًا من القائمة",
+    );
+    expect(
+      await name.evaluate((el) => getComputedStyle(el).borderTopColor),
+    ).toBe("rgb(179, 38, 30)");
+    // الكتابة في الحقل تزيل علامته.
+    await name.fill(titles[0]);
+    await expect(name).not.toHaveAttribute("aria-invalid", "true");
+    await expect(page.locator("#recipe-err-title")).toHaveCount(0);
     await expect(page.getByLabel(/الاسم الذي يظهر/)).toHaveValue("أم فهد");
     await name.fill(`أرز بالدجاج ${tag}`);
     // التصنيف من أقسام الأكلات (الطبخة القديمة بلا تصنيف).
