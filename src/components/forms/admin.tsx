@@ -20,7 +20,7 @@ import {
   TextsAdmin,
 } from "./admin-tools";
 import { familyAccountState, type FamilyState } from "@/lib/family-status";
-import { Guard, Message, api, s, useSession } from "./shared";
+import { Guard, Message, api, s, showSaved, useSession } from "./shared";
 import { canAny, isManager } from "@/lib/permissions";
 import { NAV_GROUPS, allowedItem } from "@/lib/admin-nav";
 import { MembersAdmin } from "./members";
@@ -78,9 +78,35 @@ const today = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(
     new Date(),
   );
+/** اسم الأسرة في رسائل الحفظ: كل رسالة تقول ماذا حُفظ ولمن (طلب المالك 2026-12-20). */
+const familyName = (p: { tradeName?: string | null; name: string }) =>
+  p.tradeName || p.name;
+const dayOf = (iso: string | null | undefined) =>
+  iso
+    ? new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", {
+        dateStyle: "long",
+        timeZone: "Asia/Riyadh",
+      }).format(new Date(iso))
+    : "";
+const MONTHS: Record<number, string> = {
+  1: "شهرًا",
+  2: "شهرين",
+  3: "ثلاثة أشهر",
+};
 /** معتمدة لكن الإدارة كتبت لها نواقص عند الاعتماد (لا تُطالَب بها الأسرة؛ للمتابعة هنا). */
 function hasMissing(p: Application) {
   return p.status === "approved" && Boolean(p.reviewReason?.trim());
+}
+/**
+ * «من لديهم نواقص» (طلب المالك 2026-12-20): كل أسرة نشطة ينقصها المستند الرسمي (غير المستثناة)،
+ * أو كتبت لها الإدارة نواقص عند الاعتماد. تُرتَّب بأقرب مهلة.
+ */
+function lacking(p: Application) {
+  return (
+    p.status === "approved" &&
+    p.docsStatus !== "exempt" &&
+    (!p.documentId || hasMissing(p))
+  );
 }
 /** تعهدت بالمستندات خلال 15 يومًا ومضت المدة ولم ترفعها: للمتابعة (الأسرة تبقى ظاهرة). */
 function docsLate(p: Application) {
@@ -164,7 +190,7 @@ function LicenseExpiry({
             try {
               await api(`/api/admin/producers/${producer.id}/license`, {
                 method: "POST",
-                saved: "حُفظت الرخصة",
+                saved: `حُفظ تاريخ انتهاء رخصة «${familyName(producer)}»: ${value}`,
                 body: JSON.stringify({ expiresAt: value }),
               });
               setDone(tx("license.saved"));
@@ -191,18 +217,32 @@ function DocsControls({
   onSaved: () => Promise<void>;
 }) {
   const { tx, txb } = useTx();
-  const [days, setDays] = useState(15);
+  // التمديد بالأشهر (طلب المالك 2026-12-20): شهر أو شهران أو ثلاثة، ويُضاف إلى المهلة الحالية.
+  const [months, setMonths] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const act = async (body: Record<string, unknown>) => {
+  const [done, setDone] = useState("");
+  const act = async (body: {
+    action: "extend" | "hide" | "show";
+    months?: number;
+  }) => {
     setBusy(true);
     setError("");
+    setDone("");
     try {
-      await api(`/api/admin/producers/${producer.id}/docs`, {
-        method: "POST",
-        saved: "حُفظ قرار المستند",
-        body: JSON.stringify(body),
-      });
+      const r = await api<{ docsDueAt: string | null; hidden: number }>(
+        `/api/admin/producers/${producer.id}/docs`,
+        { method: "POST", saved: false, body: JSON.stringify(body) },
+      );
+      const name = familyName(producer);
+      const text =
+        body.action === "extend"
+          ? `تم تمديد مهلة مستندات أسرة «${name}» ${MONTHS[body.months ?? 1]}، حتى ${dayOf(r.docsDueAt)}. وصلها إشعار بذلك.`
+          : body.action === "hide"
+            ? `أُخفيت منتجات أسرة «${name}» (${r.hidden ?? 0} منتج) حتى ترفع المستندات. وصلها إشعار بذلك.`
+            : `أُظهرت منتجات أسرة «${name}» من جديد. وصلها إشعار بذلك.`;
+      setDone(text);
+      showSaved(text);
       await onSaved();
     } catch (e) {
       setError((e as Error).message);
@@ -216,18 +256,23 @@ function DocsControls({
       {producer.docsHiddenAt && (
         <p className={s.notice}>{tx("docs.admin.hiddenNow")}</p>
       )}
-      <Message error={error} />
+      {producer.docsDueAt && (
+        <p className={s.muted}>
+          المهلة الحالية حتى {dayOf(producer.docsDueAt)}.
+        </p>
+      )}
+      <Message error={error} success={done} />
       <div className={s.actions}>
         <label className={s.inlineField}>
           <span className="sr-only">{tx("docs.admin.days")}</span>
           <select
             aria-label={tx("docs.admin.days")}
-            value={days}
-            onChange={(e) => setDays(Number(e.target.value))}
+            value={months}
+            onChange={(e) => setMonths(Number(e.target.value))}
           >
-            {[7, 15, 30].map((d) => (
-              <option key={d} value={d}>
-                {tx("docs.admin.daysOption", { n: d })}
+            {[1, 2, 3].map((m) => (
+              <option key={m} value={m}>
+                {MONTHS[m]}
               </option>
             ))}
           </select>
@@ -235,7 +280,7 @@ function DocsControls({
         <button
           type="button"
           className={s.button}
-          onClick={() => act({ action: "extend", days })}
+          onClick={() => act({ action: "extend", months })}
         >
           {txb("docs.admin.extend")}
         </button>
@@ -282,7 +327,16 @@ function Review({
         `/api/admin/producers/${encodeURIComponent(producer.id)}/review`,
         {
           method: "POST",
-          saved: "حُفظ قرار اعتماد الأسرة",
+          saved:
+            (
+              {
+                approved: `فُعّل حساب أسرة «${familyName(producer)}»`,
+                complete: `اعتُمدت أسرة «${familyName(producer)}» مكتملة الشروط`,
+                exempt: `فُعّلت أسرة «${familyName(producer)}» مستثناة من الشروط`,
+                rejected: `طُلب من أسرة «${familyName(producer)}» استكمال النواقص`,
+                suspended: `أُوقف حساب أسرة «${familyName(producer)}»`,
+              } as Record<string, string>
+            )[String(f.get("decision"))] ?? "حُفظ قرار المراجعة",
           body: JSON.stringify({
             decision: f.get("decision"),
             reason: f.get("reason"),
@@ -494,7 +548,10 @@ function FamilyRow({
       if (confirm === "activate" || confirm === "suspend")
         await api(`/api/admin/producers/${id}/review`, {
           method: "POST",
-          saved: "حُدّثت حالة الأسرة",
+          saved:
+            confirm === "activate"
+              ? `فُعّل حساب أسرة «${familyName(p)}»`
+              : `أُوقف حساب أسرة «${familyName(p)}»`,
           body: JSON.stringify(
             confirm === "activate"
               ? { decision: "approved", eligibilityConfirmed: true }
@@ -504,7 +561,14 @@ function FamilyRow({
       else
         await api(`/api/admin/producers/${id}/action`, {
           method: "POST",
-          saved: "حُفظ الإجراء على الأسرة",
+          saved: (
+            {
+              verify: `وُثّقت أسرة «${familyName(p)}» (شارة التوثيق)`,
+              unverify: `أُزيل توثيق أسرة «${familyName(p)}»`,
+              hide: `أُخفيت أسرة «${familyName(p)}» عن العملاء`,
+              unhide: `أُظهرت أسرة «${familyName(p)}» للعملاء`,
+            } as Record<string, string>
+          )[confirm],
           body: JSON.stringify(
             confirm === "hide"
               ? { action: "hide", reason: reason.trim() }
@@ -775,6 +839,7 @@ export function Admin({ section }: { section?: string } = {}) {
             <div className={s.actions} role="group" aria-label="تصفية الأسر">
               {(
                 [
+                  ["missing", "من لديهم نواقص"],
                   ["review", "تحت المراجعة"],
                   ["incomplete", "بانتظار إكمال المطلوب"],
                   ["active", "نشط"],
@@ -782,7 +847,6 @@ export function Admin({ section }: { section?: string } = {}) {
                   ["suspended", "موقوف"],
                   ["hidden", "مخفية"],
                   ["verified", "موثّقة"],
-                  ["missing", "من لديهم نواقص"],
                   ["late", "تأخرت في المستندات"],
                   ["exempt", "مستثنى من الشروط"],
                   ["all", "الكل"],
@@ -800,7 +864,7 @@ export function Admin({ section }: { section?: string } = {}) {
                     ? producers.length
                     : producers.filter((p) =>
                         id === "missing"
-                          ? hasMissing(p)
+                          ? lacking(p)
                           : id === "late"
                             ? docsLate(p)
                             : id === "exempt"
@@ -843,7 +907,7 @@ export function Admin({ section }: { section?: string } = {}) {
                       (p) =>
                         (filter === "all" ||
                           (filter === "missing"
-                            ? hasMissing(p)
+                            ? lacking(p)
                             : filter === "late"
                               ? docsLate(p)
                               : filter === "exempt"
@@ -860,6 +924,13 @@ export function Admin({ section }: { section?: string } = {}) {
                             .filter(Boolean)
                             .some((v) => String(v).toLowerCase().includes(q))),
                     );
+                    // النواقص: الأقرب مهلةً أولًا، ثم بلا مهلة.
+                    if (filter === "missing")
+                      shown.sort(
+                        (a, b) =>
+                          (a.docsDueAt ? Date.parse(a.docsDueAt) : Infinity) -
+                          (b.docsDueAt ? Date.parse(b.docsDueAt) : Infinity),
+                      );
                     return shown.length ? (
                       shown.map((p) => (
                         <FamilyRow
@@ -868,7 +939,7 @@ export function Admin({ section }: { section?: string } = {}) {
                           onSaved={async () => {
                             await load();
                             window.dispatchEvent(new Event(APPROVALS_CHANGED));
-                            setSuccess("تم حفظ قرار المراجعة.");
+                            // لا رسالة عامة هنا: كل إجراء يعلن ما فعله بالتحديد (طلب المالك 2026-12-20).
                           }}
                         />
                       ))

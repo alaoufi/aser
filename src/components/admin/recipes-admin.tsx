@@ -87,7 +87,14 @@ export function RecipesAdmin() {
       setData(
         await api<Data>(`/api/admin/recipes?status=${status}`, {
           method: "PUT",
-          saved: "حُفظ قرار الطبخة",
+          saved: (() => {
+            const title = data?.recipes.find((r) => r.id === id)?.title ?? "";
+            return action === "approve"
+              ? `نُشرت طبخة «${title}» وأُبلغ كاتبها`
+              : action === "reject"
+                ? `رُفضت طبخة «${title}» وأُبلغ كاتبها بالسبب`
+                : `حُذفت طبخة «${title}»`;
+          })(),
           body: JSON.stringify({ id, action, note }),
         }),
       );
@@ -104,7 +111,7 @@ export function RecipesAdmin() {
       setData(
         await api<Data>(`/api/admin/recipes/category?status=${status}`, {
           method: "PUT",
-          saved: "حُفظ تصنيف الطبخة",
+          saved: `حُفظ تصنيف طبخة «${data?.recipes.find((r) => r.id === id)?.title ?? ""}»: ${data?.categories.find((c) => c.id === categoryId)?.label ?? "بلا تصنيف"}`,
           body: JSON.stringify({ id, categoryId: categoryId || null }),
         }),
       );

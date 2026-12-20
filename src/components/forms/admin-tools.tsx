@@ -631,7 +631,7 @@ export function ProductsAdmin() {
     try {
       await api(`/api/admin/producers/${p.producerId}/review`, {
         method: "POST",
-        saved: "حُفظ قرار المراجعة",
+        saved: `أُوقفت أسرة «${p.producerName}»`,
         body: JSON.stringify({ decision: "suspended", reason }),
       });
       await r.refresh();

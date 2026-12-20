@@ -164,6 +164,11 @@ function announceSaved(url: string, method = "GET", saved?: string | false) {
     }),
   );
 }
+/** رسالة حفظ بنص يُعرف بعد الرد (مثل «حتى تاريخ كذا»)، بدل رسالة ثابتة قبل الطلب. */
+export function showSaved(text: string) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(SAVED_EVENT, { detail: text }));
+}
 type SessionData = { user: SessionUser | null; registrationOpen: boolean };
 const SESSION_CHANGERS = ["/api/auth", "/api/logout", "/api/account/delete"];
 /**

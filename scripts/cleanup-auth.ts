@@ -11,6 +11,12 @@ async function main() {
     const { notifyLateDocuments } = await import("../src/server/management");
     lateDocuments = await notifyLateDocuments();
   } catch {}
+  // تنبيه قبل انتهاء المهلة بعشرة أيام، للأسرة والإدارة (طلب المالك 2026-12-20).
+  let docsDueSoon = 0;
+  try {
+    const { notifyDocsDueSoon } = await import("../src/server/management");
+    docsDueSoon = await notifyDocsDueSoon();
+  } catch {}
   // تذكير أسبوعي للأسر ذات المهلة والمستثناة، وللإدارة عنها (قرار المالك 2026-11-28).
   let docsReminders = 0;
   try {
@@ -41,6 +47,7 @@ async function main() {
       removed,
       batchPerTable: batch,
       lateDocuments,
+      docsDueSoon,
       docsReminders,
       receiptReminders,
       smsCheck,
