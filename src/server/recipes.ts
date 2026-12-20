@@ -113,6 +113,10 @@ const shape = (row: Row, user?: SessionUser | null): Recipe => {
 
 let teaser: { at: number; value: { count: number; titles: string[] } } | null =
   null;
+/** أي اعتماد أو رفض أو حذف أو تعديل يُظهر أثره في إعلان الرئيسية فورًا (طلب المالك 2026-12-20: «التكامل»). */
+const dropTeaser = () => {
+  teaser = null;
+};
 /**
  * لإعلان المكتبة في الرئيسية (طلب المالك 2026-12-18): عدد الطبخات المعتمدة وأحدث 10 أسماء.
  * يُحفظ في الذاكرة دقيقة واحدة حتى لا يضيف استعلامًا لكل فتح للرئيسية.
@@ -399,6 +403,7 @@ export async function updateMyRecipe(
       v.categoryId,
     ],
   );
+  dropTeaser();
   await notifyReviewers(v.title, recipe.id, recipe.status === "approved");
   return {
     id: recipe.id,
@@ -445,6 +450,7 @@ export async function addRecipeImage(
 const removeObjects = (keys: string[]) => dropPrivate(...keys);
 
 async function deleteRecipeRow(id: string) {
+  dropTeaser();
   const keys = (
     await db().query(
       "SELECT object_key FROM jdatna.recipe_images WHERE recipe_id=$1",
@@ -508,12 +514,95 @@ export async function adminRecipes(user: SessionUser, status: RecipeStatus) {
       "SELECT status,count(*)::int AS n FROM jdatna.recipes GROUP BY status",
     )
   ).rows as { status: RecipeStatus; n: number }[];
+  const { getCategories } = await import("./catalog");
+  const { categoryLabel } = await import("../lib/category-label");
+  const { suggestRecipeCategory } = await import("./recipe-categorize");
+  const all = await getCategories();
+  const uncategorized = Number(
+    (
+      await db().query(
+        "SELECT count(*)::int AS n FROM jdatna.recipes WHERE category_id IS NULL",
+      )
+    ).rows[0].n,
+  );
   return {
-    recipes: rows.map((r) => shape(r)),
+    recipes: rows.map((r) => ({
+      ...shape(r),
+      // اقتراح للطبخة بلا تصنيف، يظهر للإدارة لتعتمده أو تختار غيره.
+      suggestedCategoryId: r.categoryId
+        ? null
+        : suggestRecipeCategory(r.title, all),
+    })),
     counts: Object.fromEntries(counts.map((c) => [c.status, c.n])) as Partial<
       Record<RecipeStatus, number>
     >,
+    categories: all.map((c) => ({ id: c.id, label: categoryLabel(c, all) })),
+    uncategorized,
   };
+}
+
+/**
+ * الإدارة تصنّف أي طبخة بقسم من أقسام الموقع (طلب المالك 2026-12-20)، دون تغيير حالتها ولا إشعار كاتبها.
+ */
+export async function adminSetRecipeCategory(
+  user: SessionUser,
+  input: unknown,
+) {
+  assertReviewer(user);
+  const v = z
+    .object({
+      id: z.uuid(),
+      categoryId: z
+        .string()
+        .trim()
+        .max(30)
+        .nullish()
+        .transform((x) => x || null),
+    })
+    .strict()
+    .parse(input);
+  await checkCategory(v.categoryId);
+  const done = await db().query(
+    "UPDATE jdatna.recipes SET category_id=$2,updated_at=now() WHERE id=$1",
+    [v.id, v.categoryId],
+  );
+  if (!done.rowCount) throw new HttpError(404, "الطبخة غير موجودة");
+  return { ok: true };
+}
+
+/**
+ * «صنّف الطبخات الموجودة حسب أقسامها» (طلب المالك 2026-12-20): كل طبخة بلا تصنيف تأخذ القسم المقترح من اسمها،
+ * وما لم يُعرف قسمه يبقى للتصنيف اليدوي. لا يمس طبخة لها تصنيف.
+ */
+export async function adminAutoCategorize(user: SessionUser) {
+  assertReviewer(user);
+  const { getCategories } = await import("./catalog");
+  const { suggestRecipeCategory } = await import("./recipe-categorize");
+  const categories = await getCategories();
+  const rows = (
+    await db().query(
+      "SELECT id,title FROM jdatna.recipes WHERE category_id IS NULL ORDER BY created_at",
+    )
+  ).rows as { id: string; title: string }[];
+  const done: { title: string; category: string }[] = [];
+  const left: string[] = [];
+  for (const r of rows) {
+    const id = suggestRecipeCategory(r.title, categories);
+    if (!id) {
+      left.push(r.title);
+      continue;
+    }
+    const updated = await db().query(
+      "UPDATE jdatna.recipes SET category_id=$2,updated_at=now() WHERE id=$1 AND category_id IS NULL",
+      [r.id, id],
+    );
+    if (updated.rowCount)
+      done.push({
+        title: r.title,
+        category: categories.find((c) => c.id === id)?.name ?? id,
+      });
+  }
+  return { done, left };
 }
 
 /** اعتماد الطبخة أو رفضها بسبب، أو حذفها. ويُبلَّغ كاتبها بالقرار. */
@@ -546,6 +635,7 @@ export async function reviewRecipe(user: SessionUser, input: unknown) {
      WHERE id=$1`,
     [v.id, v.action === "approve" ? "approved" : "rejected", v.note, user.id],
   );
+  dropTeaser();
   await handleAdminAlert(
     "recipe:" + v.id,
     user,
