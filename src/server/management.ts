@@ -1166,6 +1166,46 @@ export async function manageProduct(user: SessionUser, input: unknown) {
 }
 
 /**
+ * تنبيه قبل انتهاء مهلة المستندات بعشرة أيام (طلب المالك 2026-12-20)، مرة لكل مهلة: للأسرة وللإدارة.
+ * التمديد يعيد تفعيله للمهلة الجديدة. يعمل مع الصيانة الدورية (scripts/cleanup-auth.ts).
+ */
+export async function notifyDocsDueSoon(limit = 50) {
+  const soon = (
+    await db().query(
+      `UPDATE jdatna.producer_profiles p SET docs_soon_notified_at=now()
+       WHERE p.id IN (
+         SELECT x.id FROM jdatna.producer_profiles x
+         WHERE x.docs_due_at BETWEEN now() AND now()+interval '10 days'
+           AND x.docs_soon_notified_at IS NULL AND x.status='approved' AND x.docs_status IS NULL
+           AND NOT EXISTS(SELECT 1 FROM jdatna.producer_verifications v WHERE v.producer_id=x.id AND v.document_id IS NOT NULL)
+         ORDER BY x.docs_due_at LIMIT $1)
+       RETURNING p.id,p.user_id AS "userId",COALESCE(p.trade_name,p.name) AS name,p.docs_due_at AS "dueAt"`,
+      [limit],
+    )
+  ).rows as { id: string; userId: string; name: string; dueAt: Date }[];
+  const { notifyUser } = await import("./push");
+  for (const f of soon) {
+    const due = new Date(f.dueAt).toLocaleDateString("ar-SA-u-nu-latn", {
+      timeZone: "Asia/Riyadh",
+    });
+    await notifyUser(f.userId, {
+      title: await msg("msg.docs.soon.title"),
+      body: await msg("msg.docs.soon.body", { due }),
+      url: "/dashboard/identity",
+      tag: "family-docs",
+    }).catch(() => {});
+    await notifyApprovers(
+      f.name,
+      await msg("alert.family.soon.body", { name: f.name, due }),
+      await msg("alert.family.soon.title"),
+      `/admin/producers?family=${f.id}`,
+      `family-soon-${f.id}`,
+    );
+  }
+  return soon.length;
+}
+
+/**
  * قرار المالك 2026-11-26: الأسرة المتعهدة بالمستندات إذا مضت 15 يومًا دون رفعها، تُنبَّه الإدارة
  * (مرة لكل أسرة) وتبقى الأسرة ظاهرة. يعمل مع الصيانة الدورية (scripts/cleanup-auth.ts).
  */
@@ -1411,7 +1451,8 @@ const docsActionSchema = z.discriminatedUnion("action", [
   z
     .object({
       action: z.literal("extend"),
-      days: z.union([z.literal(7), z.literal(15), z.literal(30)]),
+      // بالأشهر (طلب المالك 2026-12-20: «شهر، شهران، ثلاثة»).
+      months: z.union([z.literal(1), z.literal(2), z.literal(3)]),
     })
     .strict(),
   z.object({ action: z.literal("hide") }).strict(),
@@ -1419,7 +1460,7 @@ const docsActionSchema = z.discriminatedUnion("action", [
 ]);
 
 /**
- * مهلة المستندات (قرار المالك 2026-11-26): بعد انتهائها تختار الإدارة «تمديد» (7 أو 15 أو 30 يومًا،
+ * مهلة المستندات (قرار المالك 2026-11-26): تختار الإدارة «تمديد» (شهرًا أو شهرين أو ثلاثة، منذ 2026-12-20،
  * وتعود المنتجات إن كانت مخفية)، أو «إخفاء المنتجات حتى رفع المستندات» (الظاهرة منها فقط، فتعود كما
  * كانت عند رفع المستند)، أو «إظهار المنتجات». الأسرة تُنبَّه بكل قرار.
  */
@@ -1445,8 +1486,9 @@ export async function producerDocsAction(
     let hidden = 0;
     if (v.action === "extend") {
       await client.query(
-        "UPDATE jdatna.producer_profiles SET docs_due_at=now()+make_interval(days=>$2),docs_late_notified_at=NULL WHERE id=$1",
-        [id, v.days],
+        // التمديد يُضاف إلى المهلة القائمة إن لم تنته، فلا يقصّرها، ويُعاد تنبيه «قبل 10 أيام».
+        "UPDATE jdatna.producer_profiles SET docs_due_at=GREATEST(docs_due_at,now())+make_interval(months=>$2),docs_late_notified_at=NULL,docs_soon_notified_at=NULL WHERE id=$1",
+        [id, v.months],
       );
       await restoreDocsHold(client, id);
     } else if (v.action === "hide") {

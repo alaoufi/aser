@@ -200,7 +200,8 @@ test("admin activates a document-free application with a note listing what is mi
   await expect(confirm).toHaveAttribute("required", "");
   await confirm.check();
   await page.getByRole("button", { name: "حفظ قرار المراجعة" }).click();
-  await expect(page.getByRole("status")).toHaveText("تم حفظ قرار المراجعة.");
+  // الرسالة تقول ما حدث لمن (طلب المالك 2026-12-20) بدل «تم حفظ قرار المراجعة».
+  await expect(page.locator(".save-toast")).toContainText("فُعّل حساب أسرة «");
   expect(body).toEqual({
     decision: "approved",
     reason: "تم التفعيل. نرجو إرفاق شهادة الأسرة المنتجة",

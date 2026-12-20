@@ -1038,7 +1038,18 @@ export function AdminCouriers({
     try {
       await api(`/api/admin/couriers/${encodeURIComponent(id)}/review`, {
         method: "POST",
-        saved: "حُفظ قرار مراجعة المندوب",
+        saved: (() => {
+          const name = list?.find((k) => k.id === id)?.name ?? "";
+          return (
+            (
+              {
+                approved: `اعتُمد المندوب «${name}»`,
+                rejected: `رُفض طلب المندوب «${name}» وأُبلغ بالسبب`,
+                suspended: `أُوقف المندوب «${name}»`,
+              } as Record<string, string>
+            )[String(f.get("decision"))] ?? "حُفظ قرار مراجعة المندوب"
+          );
+        })(),
         body: JSON.stringify({
           decision: f.get("decision"),
           reason: f.get("reason"),

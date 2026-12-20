@@ -169,9 +169,7 @@ test.describe("recipes library", () => {
         .getByRole("link", { name: "الأقسام", exact: true }),
     ).toHaveAttribute("href", "/admin/categories");
     await adminCat.selectOption("");
-    await expect(admin.locator(".save-toast")).toContainText(
-      "حُفظ تصنيف الطبخة",
-    );
+    await expect(admin.locator(".save-toast")).toContainText("حُفظ تصنيف طبخة");
     await expect
       .poll(
         async () =>

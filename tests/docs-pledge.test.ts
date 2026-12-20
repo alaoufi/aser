@@ -252,16 +252,27 @@ test(
         manageProduct(late, { id: visibleProduct, action: "show" }),
         { status: 403 },
       );
-      // التمديد: مهلة جديدة، والمنتجات تعود كما كانت.
+      // التمديد بالأشهر (2026-12-20): المهلة المنتهية تُمدَّد من اليوم، والمنتجات تعود كما كانت.
       const ext = await producerDocsAction(admin, p3.id, {
         action: "extend",
-        days: 7,
+        months: 1,
       });
       assert.equal(ext.docsHiddenAt, null);
-      assert.equal(
-        Math.round((new Date(ext.docsDueAt).getTime() - Date.now()) / 86400000),
-        7,
+      const days = Math.round(
+        (new Date(ext.docsDueAt).getTime() - Date.now()) / 86400000,
       );
+      assert.ok(days >= 28 && days <= 31, `شهر تقريبًا: ${days}`);
+      // والمهلة القائمة يُضاف إليها ولا تُقصَّر: شهران فوقها.
+      const ext2 = await producerDocsAction(admin, p3.id, {
+        action: "extend",
+        months: 2,
+      });
+      const added = Math.round(
+        (new Date(ext2.docsDueAt).getTime() -
+          new Date(ext.docsDueAt).getTime()) /
+          86400000,
+      );
+      assert.ok(added >= 59 && added <= 62, `شهران فوق المهلة: ${added}`);
       assert.deepEqual((await state()).sort(), original.sort());
       assert.equal(
         (
@@ -274,7 +285,7 @@ test(
         "يُنبَّه من جديد إن انتهت المهلة الممددة",
       );
       await assert.rejects(
-        producerDocsAction(admin, p3.id, { action: "extend", days: 9 }),
+        producerDocsAction(admin, p3.id, { action: "extend", months: 6 }),
       );
       // إخفاء ثم رفع المستند: تعود المنتجات تلقائيًا.
       await producerDocsAction(admin, p3.id, { action: "hide" });

@@ -271,6 +271,7 @@ export function ProfileForm({
       }
       const saved = await api<{ status: string }>("/api/producer/profile", {
         method: "POST",
+        saved: "toast.profileSaved",
         body: JSON.stringify({
           ...optional,
           ...(!profile ? { categoryIds } : {}),

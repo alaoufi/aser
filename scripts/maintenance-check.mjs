@@ -9,7 +9,11 @@
  * يطبع التقرير (Markdown) على المخرج القياسي، ويخرج بـ1 إن وُجد خلل. لا يكتب ملفات: سير العمل يحفظ المخرج.
  */
 
-const base = (process.argv[2] || process.env.SITE_URL || "https://jdtna.sa").replace(/\/$/, "");
+const base = (
+  process.argv[2] ||
+  process.env.SITE_URL ||
+  "https://jdtna.sa"
+).replace(/\/$/, "");
 const MAX_PAGES = Number(process.env.MAX_PAGES || 400);
 const SLOW_MS = Number(process.env.SLOW_MS || 4000);
 const origin = new URL(base).origin;
@@ -29,9 +33,22 @@ async function get(url, { text = false, follow = true } = {}) {
         signal: AbortSignal.timeout(20_000),
       });
       const body = text ? await r.text() : (await r.arrayBuffer(), "");
-      return { status: r.status, ms: Date.now() - started, body, type: r.headers.get("content-type") ?? "", finalUrl: r.url };
+      return {
+        status: r.status,
+        ms: Date.now() - started,
+        body,
+        type: r.headers.get("content-type") ?? "",
+        finalUrl: r.url,
+      };
     } catch (e) {
-      if (attempt === 1) return { status: 0, ms: Date.now() - started, body: "", type: "", error: String(e?.message ?? e) };
+      if (attempt === 1)
+        return {
+          status: 0,
+          ms: Date.now() - started,
+          body: "",
+          type: "",
+          error: String(e?.message ?? e),
+        };
     }
   }
 }
@@ -59,8 +76,14 @@ function internalLinks(html, pageUrl) {
         }
       }
     }
-    if (u.pathname.startsWith("/api/") && !u.pathname.startsWith("/api/media/")) continue;
-    if (/^\/(admin|dashboard|courier|orders|messages|me|account|notifications|my-subscriptions)(\/|$)/.test(u.pathname)) continue;
+    if (u.pathname.startsWith("/api/") && !u.pathname.startsWith("/api/media/"))
+      continue;
+    if (
+      /^\/(admin|dashboard|courier|orders|messages|me|account|notifications|my-subscriptions)(\/|$)/.test(
+        u.pathname,
+      )
+    )
+      continue;
     u.hash = "";
     out.add(u.toString());
   }
@@ -84,16 +107,31 @@ let version = null;
 try {
   const h = JSON.parse(health.body);
   version = h.version ?? null;
-  if (h.status !== "ready" || !h.database) add("الخادم غير جاهز", `${base}/api/health`, health.body.slice(0, 200));
+  if (h.status !== "ready" || !h.database)
+    add("الخادم غير جاهز", `${base}/api/health`, health.body.slice(0, 200));
 } catch {
   add("الخادم لا يرد بصحة صالحة", `${base}/api/health`, `رد ${health.status}`);
 }
 // 2) robots وخريطة الموقع.
 const robots = await get(`${base}/robots.txt`, { text: true });
-if (robots.status !== 200 || !/sitemap/i.test(robots.body)) add("robots.txt ناقص", `${base}/robots.txt`, `رد ${robots.status}`);
+if (robots.status !== 200 || !/sitemap/i.test(robots.body))
+  add("robots.txt ناقص", `${base}/robots.txt`, `رد ${robots.status}`);
 const sitemap = await get(`${base}/sitemap.xml`, { text: true });
-const pages = new Set([`${base}/`, `${base}/browse`, `${base}/producers`, `${base}/offers`, `${base}/subscriptions`, `${base}/about`, `${base}/guide`, `${base}/suggestions`, `${base}/support`, `${base}/privacy`, `${base}/terms`]);
-if (sitemap.status !== 200) add("خريطة الموقع لا تفتح", `${base}/sitemap.xml`, `رد ${sitemap.status}`);
+const pages = new Set([
+  `${base}/`,
+  `${base}/browse`,
+  `${base}/producers`,
+  `${base}/offers`,
+  `${base}/subscriptions`,
+  `${base}/about`,
+  `${base}/guide`,
+  `${base}/suggestions`,
+  `${base}/support`,
+  `${base}/privacy`,
+  `${base}/terms`,
+]);
+if (sitemap.status !== 200)
+  add("خريطة الموقع لا تفتح", `${base}/sitemap.xml`, `رد ${sitemap.status}`);
 else
   for (const m of sitemap.body.matchAll(/<loc>([^<]+)<\/loc>/g)) {
     try {
@@ -121,8 +159,12 @@ for (const page of list) {
   }
   if (r.ms > SLOW_MS) slow.push({ url: page, ms: r.ms });
   if (/text\/html/.test(r.type)) {
-    if (/Application error|Internal Server Error|حدث خطأ غير متوقع/.test(r.body)) add("خطأ ظاهر في الصفحة", page, "");
-    for (const l of internalLinks(r.body, page)) if (!links.has(l)) links.set(l, page);
+    if (
+      /Application error|Internal Server Error|حدث خطأ غير متوقع/.test(r.body)
+    )
+      add("خطأ ظاهر في الصفحة", page, "");
+    for (const l of internalLinks(r.body, page))
+      if (!links.has(l)) links.set(l, page);
     // روابط المشاركة المختصرة (في زر «مشاركة»، لا في href) تُفحص أيضًا (طلب المالك 2026-12-07).
     for (const m of r.body.matchAll(/\/s\/([2-9a-zA-Z]{6,12})(?![\w/])/g)) {
       const share = `${base}/s/${m[1]}`;
@@ -131,10 +173,13 @@ for (const page of list) {
     // «إحصائيات المنصة» أسفل الصفحة الرئيسية.
     if (page === `${base}/` && !stats) {
       const block = r.body.match(/class="site-stats"[\s\S]*?<\/dl>/)?.[0] ?? "";
-      const nums = [...block.matchAll(/<dd[^>]*>([\d,٠-٩]+)<\/dd>/g)].map((m) => m[1]);
+      const nums = [...block.matchAll(/<dd[^>]*>([\d,٠-٩]+)<\/dd>/g)].map(
+        (m) => m[1],
+      );
       stats = nums;
       // المربع يختفي إذا لم تكن أسر ولا منتجات؛ إن ظهر فأرقامه الثلاثة لازمة.
-      if (block && nums.length < 3) add("إحصائيات المنصة ناقصة", page, `وُجد ${nums.length} من 3`);
+      if (block && nums.length < 3)
+        add("إحصائيات المنصة ناقصة", page, `وُجد ${nums.length} من 3`);
     }
   }
 }
@@ -150,8 +195,17 @@ for (const [share, from] of [...shares].slice(0, 60)) {
   }
   const final = await get(share);
   const path = final.finalUrl ? new URL(final.finalUrl).pathname : "";
-  if (hop.status !== 301 || final.status !== 200 || !/^\/(products|producers)\//.test(path))
-    add("رابط مشاركة لا يفتح صفحته", share, `تحويل ${hop.status} ثم ${final.status} إلى ${path || "لا شيء"}`, from);
+  if (
+    hop.status !== 301 ||
+    final.status !== 200 ||
+    !/^\/(products|producers)\//.test(path)
+  )
+    add(
+      "رابط مشاركة لا يفتح صفحته",
+      share,
+      `تحويل ${hop.status} ثم ${final.status} إلى ${path || "لا شيء"}`,
+      from,
+    );
   else if (final.ms > SLOW_MS) slow.push({ url: share, ms: final.ms });
 }
 
@@ -176,8 +230,17 @@ const md = [
   `- إحصائيات المنصة أسفل الرئيسية: ${stats ? stats.join(" · ") : "لم تُقرأ"}`,
   ``,
   problems.length ? `## الخلل (${problems.length})` : "## لا خلل",
-  ...problems.map((p) => `- **${p.kind}**: ${p.url}${p.detail ? ` (${p.detail})` : ""}${p.from ? ` ← في ${p.from}` : ""}`),
-  ...(slow.length ? ["", `## صفحات بطيئة (أكثر من ${SLOW_MS / 1000} ث)`, ...report.slow.map((s) => `- ${s.url}: ${(s.ms / 1000).toFixed(1)} ث`)] : []),
+  ...problems.map(
+    (p) =>
+      `- **${p.kind}**: ${p.url}${p.detail ? ` (${p.detail})` : ""}${p.from ? ` ← في ${p.from}` : ""}`,
+  ),
+  ...(slow.length
+    ? [
+        "",
+        `## صفحات بطيئة (أكثر من ${SLOW_MS / 1000} ث)`,
+        ...report.slow.map((s) => `- ${s.url}: ${(s.ms / 1000).toFixed(1)} ث`),
+      ]
+    : []),
 ].join("\n");
 console.log(md);
 process.exit(problems.length ? 1 : 0);
