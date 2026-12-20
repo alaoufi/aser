@@ -5,7 +5,11 @@ import { addRecipe, publicRecipes, recipeSort } from "@/server/recipes";
 export const GET = api(async (request) => {
   const sp = new URL(request.url).searchParams;
   return json({
-    recipes: await publicRecipes(sp.get("q") ?? "", recipeSort(sp.get("sort"))),
+    recipes: await publicRecipes(
+      sp.get("q") ?? "",
+      recipeSort(sp.get("sort")),
+      sp.get("cat") ?? "",
+    ),
   });
 });
 export const POST = api(async (request) => {

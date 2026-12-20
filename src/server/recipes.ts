@@ -147,16 +147,23 @@ export const recipeSort = (v: unknown): RecipeSort =>
   typeof v === "string" && v in RECIPE_SORTS ? (v as RecipeSort) : "new";
 
 /** الطبخات المعتمدة للعامة، مع بحث اختياري في الاسم والمكونات، وترتيب يختاره الزائر. */
-export async function publicRecipes(q?: string, sort: RecipeSort = "new") {
+export async function publicRecipes(
+  q?: string,
+  sort: RecipeSort = "new",
+  /** تصنيف (قسم) يشمل أقسامه الفرعية (طلب المالك 2026-12-20)؛ فارغ = الكل. */
+  category = "",
+) {
   const term = (q ?? "").trim().slice(0, 80);
   const rows = (
     await db().query(
       `${SELECT} WHERE r.status='approved'
        AND ($1='' OR ${normalized("r.title")} LIKE '%'||$1||'%' OR ${normalized("r.ingredients")} LIKE '%'||$1||'%'
          OR ${normalized("COALESCE(cat.name,'')")} LIKE '%'||$1||'%')
+       AND ($2='' OR r.category_id IN (WITH RECURSIVE d AS (SELECT id FROM jdatna.categories WHERE id=$2
+         UNION SELECT c.id FROM jdatna.categories c JOIN d ON c.parent_id=d.id) SELECT id FROM d))
        ORDER BY ${RECIPE_SORTS[recipeSort(sort)]} LIMIT 200`,
       // بحث متسامح مع الحروف المتشابهة كما في بحث المنتجات.
-      [normalizeArabic(term.replace(/[%_\\]/g, ""))],
+      [normalizeArabic(term.replace(/[%_\\]/g, "")), category.slice(0, 30)],
     )
   ).rows as Row[];
   return rows.map((r) => shape(r));

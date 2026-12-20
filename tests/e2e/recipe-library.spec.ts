@@ -17,6 +17,8 @@ test.describe("recipe library list and author edit", () => {
     b = randomUUID();
   const ids = [randomUUID(), randomUUID(), randomUUID()];
   const tag = randomBytes(3).toString("hex");
+  const catParent = `tp${tag}`,
+    catChild = `tc${tag}`;
   // العناوين: «ب» الأكثر مشاهدة، و«ج» الأحدث، و«أ» أولها أبجديًا.
   const titles = [`أرز ${tag}`, `بامية ${tag}`, `جريش ${tag}`];
   const tokenA = randomBytes(32).toString("hex"),
@@ -43,6 +45,23 @@ test.describe("recipe library list and author edit", () => {
       "INSERT INTO jdatna.recipe_counters(recipe_id,views) VALUES($1,5),($2,50),($3,1)",
       ids,
     );
+    // قسم رئيسي وفرعي للفلتر: «بامية» في الفرعي و«جريش» في الرئيسي، و«أرز» بلا تصنيف.
+    await pool.query(
+      "INSERT INTO jdatna.categories(id,name,slug,icon) VALUES($1,$2,$1,'✦')",
+      [catParent, `أطباق ${tag}`],
+    );
+    await pool.query(
+      "INSERT INTO jdatna.categories(id,name,slug,icon,parent_id) VALUES($1,$2,$1,'✦',$3)",
+      [catChild, `مطبوخ ${tag}`, catParent],
+    );
+    await pool.query("UPDATE jdatna.recipes SET category_id=$2 WHERE id=$1", [
+      ids[1],
+      catChild,
+    ]);
+    await pool.query("UPDATE jdatna.recipes SET category_id=$2 WHERE id=$1", [
+      ids[2],
+      catParent,
+    ]);
     await pool.query(
       `INSERT INTO jdatna.sessions(token_hash,user_id,expires_at) VALUES
         ($1,$2,now()+interval '1 hour'),($3,$4,now()+interval '1 hour')`,
@@ -57,6 +76,8 @@ test.describe("recipe library list and author edit", () => {
       ids.flatMap((id) => ["recipe:" + id, "recipe-edit:" + id]),
     ]);
     await pool.query("DELETE FROM jdatna.recipes WHERE id=ANY($1)", [ids]);
+    await pool.query("DELETE FROM jdatna.categories WHERE id=$1", [catChild]);
+    await pool.query("DELETE FROM jdatna.categories WHERE id=$1", [catParent]);
     await pool.query("DELETE FROM jdatna.sessions WHERE user_id=ANY($1)", [
       [a, b],
     ]);
@@ -113,6 +134,48 @@ test.describe("recipe library list and author edit", () => {
       .first()
       .evaluate((a) => getComputedStyle(a, "::before").content);
     expect(first).toContain("counter");
+  });
+
+  test("filter by category, including its sub-categories", async ({ page }) => {
+    await page.goto(`/recipes?q=${tag}`);
+    const cat = page.getByLabel("التصنيف");
+    // الأقسام التي عليها طبخات فقط، والرئيسي يجمع عدد فرعيه.
+    await expect(cat.locator(`option[value="${catParent}"]`)).toHaveText(
+      `أطباق ${tag} (2)`,
+    );
+    await expect(cat.locator(`option[value="${catChild}"]`)).toHaveText(
+      `أطباق ${tag} — مطبوخ ${tag} (1)`,
+    );
+    await expect(cat).toHaveValue("");
+    // الاختيار يطبَّق فورًا ويبقى البحث والترتيب.
+    await page.goto(`/recipes?q=${tag}&sort=title`);
+    await expect(async () => {
+      await page.getByLabel("التصنيف").selectOption(catChild);
+      await expect(page).toHaveURL(new RegExp(`cat=${catChild}`), {
+        timeout: 2000,
+      });
+    }).toPass({ timeout: 20_000 });
+    const url = new URL(page.url());
+    expect(url.searchParams.get("q")).toBe(tag);
+    expect(url.searchParams.get("sort")).toBe("title");
+    await expect(
+      page.getByRole("heading", {
+        name: `طبخات «أطباق ${tag} — مطبوخ ${tag}» (1)`,
+      }),
+    ).toBeVisible();
+    expect(await order(page)).toEqual(["بامية"]);
+    // القسم الرئيسي يعرض طبخاته وطبخات فرعه.
+    await page.goto(`/recipes?q=${tag}&sort=title&cat=${catParent}`);
+    expect(await order(page)).toEqual(["بامية", "جريش"]);
+    await expect(
+      page.locator(".recipe-row-category", { hasText: `مطبوخ ${tag}` }),
+    ).toHaveCount(1);
+    // «كل التصنيفات» وتصنيف مجهول يعرضان الكل.
+    await page.goto(`/recipes?q=${tag}&sort=title&cat=`);
+    expect(await order(page)).toEqual(["أرز", "بامية", "جريش"]);
+    await page.goto(`/recipes?q=${tag}&sort=title&cat=nothing`);
+    expect(await order(page)).toEqual(["أرز", "بامية", "جريش"]);
+    await expect(page.getByLabel("التصنيف")).toHaveValue("");
   });
 
   test("only the author edits, after a confirmation, and it returns to review", async ({
