@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getSiteTexts } from "@/server/settings";
 import { publicRecipes, RECIPE_SORTS, recipeSort } from "@/server/recipes";
 import { RecipeSortSelect } from "@/components/public/recipe-sort";
+import { recipeCategoryFilter } from "@/server/recipe-categories";
 import { RecipesMine } from "@/components/public/recipes";
 import { pageTitle } from "@/app/page-title";
 
@@ -20,15 +21,22 @@ export const dynamic = "force-dynamic";
 export default async function RecipesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string | string[]; sort?: string | string[] }>;
+  searchParams: Promise<{
+    q?: string | string[];
+    sort?: string | string[];
+    cat?: string | string[];
+  }>;
 }) {
   const sp = await searchParams;
   const first = (v?: string | string[]) => (Array.isArray(v) ? v[0] : v);
   const q = first(sp.q)?.trim().slice(0, 80) ?? "";
   const sort = recipeSort(first(sp.sort));
+  const categories = await recipeCategoryFilter();
+  // تصنيف غير موجود في القائمة يُهمل (يعرض الكل) بدل نتيجة فارغة مضللة.
+  const picked = categories.find((c) => c.id === first(sp.cat));
   const [texts, recipes] = await Promise.all([
     getSiteTexts(),
-    publicRecipes(q, sort),
+    publicRecipes(q, sort, picked?.id ?? ""),
   ]);
   const sortLabel = (k: string) =>
     texts[`recipes.sort.${k}` as keyof typeof texts] || k;
@@ -58,17 +66,37 @@ export default async function RecipesPage({
             label: sortLabel(k),
           }))}
         />
+        {categories.length > 0 && (
+          <RecipeSortSelect
+            name="cat"
+            label={texts["recipes.filter.category"] || "التصنيف"}
+            value={picked?.id ?? ""}
+            options={[
+              {
+                value: "",
+                label: texts["recipes.filter.all"] || "كل التصنيفات",
+              },
+              ...categories.map((c) => ({
+                value: c.id,
+                label: `${c.label} (${c.n})`,
+              })),
+            ]}
+          />
+        )}
       </form>
       {/* كل الطبخات المنشورة لكل الأعضاء، قائمة مرتبة (طلب المالك 2026-12-20). */}
       <h2 className="recipes-all-title">
-        {(texts["recipes.all"] || "كل الطبخات ({n})").replace(
-          "{n}",
-          String(recipes.length),
-        )}
+        {(picked
+          ? (texts["recipes.inCategory"] || "طبخات «{cat}» ({n})").replace(
+              "{cat}",
+              picked.label,
+            )
+          : texts["recipes.all"] || "كل الطبخات ({n})"
+        ).replace("{n}", String(recipes.length))}
       </h2>
       {recipes.length === 0 ? (
         <p className="muted">
-          {q
+          {q || picked
             ? texts["recipes.noResults"] || "لا توجد طبخة بهذا البحث."
             : texts["recipes.empty"] || "لا توجد طبخات منشورة بعد."}
         </p>

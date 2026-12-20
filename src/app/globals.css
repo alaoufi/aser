@@ -5211,6 +5211,10 @@ section.home-producers {
   flex: 1;
   min-height: 44px;
 }
+/* «الترتيب» و«التصنيف» بعرض واحد فتتحاذى القائمتان (9.19.4.3). */
+.recipes-sort > span {
+  flex: 0 0 4.5em;
+}
 .recipes-all-title {
   margin: 8px 0 10px;
   font-size: 1.1rem;
