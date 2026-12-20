@@ -134,3 +134,85 @@ test("admin sees how many families and products each section has", async ({
   );
   expect(overflow).toBeLessThanOrEqual(1);
 });
+
+// نقل المنتجات من قسم لآخر (طلب المالك 2026-12-20): كلها ليتحرر القسم للحذف، أو منتجًا إلى قسمه الصحيح.
+test("products move to another section, all at once or one by one, after a confirmation", async ({
+  page,
+}) => {
+  await page.route("**/api/session", (r) =>
+    r.fulfill({
+      json: {
+        user: { id: "a", name: "مدير", phone: "+966500000009", role: "admin" },
+        registrationOpen: true,
+      },
+    }),
+  );
+  await page.route("**/api/admin/summary", (r) =>
+    r.fulfill({ json: { summary: {} } }),
+  );
+  await page.route("**/api/admin/producers", (r) =>
+    r.fulfill({ json: { producers: [] } }),
+  );
+  await page.route("**/api/admin/categories", (r) =>
+    r.fulfill({ json: { categories } }),
+  );
+  let items = [
+    { id: "p1", name: "كنافة", producerName: "مطبخ ام فهد", visible: true },
+    { id: "p2", name: "قهوة", producerName: "بيت نورة", visible: false },
+  ];
+  const posted: unknown[] = [];
+  await page.route("**/api/admin/categories/products**", (r) => {
+    if (r.request().method() === "GET")
+      return r.fulfill({ json: { products: items } });
+    const body = r.request().postDataJSON() as { productIds?: string[] };
+    posted.push(body);
+    const moved = body.productIds ?? items.map((i) => i.id);
+    items = items.filter((i) => !moved.includes(i.id));
+    return r.fulfill({
+      json: {
+        moved: moved.length,
+        familiesAdded: 1,
+        fromName: "الحلويات",
+        toName: "مشروبات باردة",
+      },
+    });
+  });
+  await page.goto("/admin/categories");
+  await page
+    .getByRole("button", { name: /الحلويات/ })
+    .first()
+    .click();
+  const box = page.getByRole("group", { name: "نقل المنتجات إلى قسم آخر" });
+  await expect(box.getByText("كنافة — مطبخ ام فهد")).toBeVisible();
+  await expect(box.getByText("قهوة — بيت نورة (مخفي)")).toBeVisible();
+  // بلا قسم مختار لا يُنقل شيء.
+  await expect(
+    box.getByRole("button", { name: "نقل كل المنتجات (2)" }),
+  ).toBeDisabled();
+  await box.getByLabel("انقل إلى القسم").selectOption("3");
+  await box.screenshot({ path: "test-results/category-move.png" });
+  // منتج واحد إلى قسمه الصحيح، بتأكيد.
+  await box.getByRole("button", { name: "نقل قهوة" }).click();
+  const confirm = page.locator(".confirm-dialog[open]");
+  await expect(confirm).toContainText(
+    "نقل «قهوة» إلى «المشروبات — مشروبات باردة»؟",
+  );
+  await confirm.getByRole("button", { name: "نعم، انقل" }).click();
+  await expect.poll(() => posted.length).toBe(1);
+  expect(posted[0]).toEqual({ from: "1", to: "3", productIds: ["p2"] });
+  await expect(page.locator(".save-toast")).toContainText(
+    "نُقل 1 منتج من «الحلويات» إلى «مشروبات باردة»، وأُضيف «مشروبات باردة» لأقسام 1 أسرة.",
+  );
+  await expect(box.getByText("قهوة — بيت نورة (مخفي)")).toHaveCount(0);
+  // الكل: «تراجع» لا ينقل، ثم «نعم».
+  await box.getByRole("button", { name: "نقل كل المنتجات (1)" }).click();
+  await confirm.getByRole("button", { name: "تراجع" }).click();
+  expect(posted.length).toBe(1);
+  await box.getByRole("button", { name: "نقل كل المنتجات (1)" }).click();
+  await confirm.getByRole("button", { name: "نعم، انقل" }).click();
+  await expect.poll(() => posted.length).toBe(2);
+  expect(posted[1]).toEqual({ from: "1", to: "3" });
+  await expect(
+    box.getByText("لا منتجات على هذا القسم الآن، ويمكن حذفه."),
+  ).toBeVisible();
+});

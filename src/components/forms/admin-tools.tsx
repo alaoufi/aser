@@ -20,7 +20,7 @@ import {
   siteTextSection,
   siteTextSections,
 } from "@/lib/site-text-labels";
-import { api, Message, s } from "./shared";
+import { api, Message, s, showSaved } from "./shared";
 import { useTx } from "@/components/site-texts";
 import { PasswordField } from "./password-field";
 import { adminCache, fetchAdmin } from "./admin-cache";
@@ -258,6 +258,137 @@ export function CategoriesAdmin() {
     </section>
   );
 }
+/**
+ * نقل منتجات القسم إلى قسم آخر (طلب المالك 2026-12-20): كلها ليتحرر القسم فيُحذف، أو منتجًا بعينه إلى قسمه
+ * الصحيح. القسم الجديد يُضاف لأقسام الأسرة تلقائيًا. كل نقل بتأكيد، ورسالته تقول ماذا نُقل وإلى أين.
+ */
+function CategoryMove({
+  from,
+  all,
+  onMoved,
+}: {
+  from: AdminCategory;
+  all: AdminCategory[];
+  onMoved: () => Promise<void>;
+}) {
+  type Item = {
+    id: string;
+    name: string;
+    producerName: string;
+    visible: boolean;
+  };
+  const [items, setItems] = useState<Item[] | null>(null);
+  const [to, setTo] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState("");
+  const url = `/api/admin/categories/products?id=${encodeURIComponent(from.id)}`;
+  const load = () =>
+    api<{ products: Item[] }>(url)
+      .then((d) => setItems(d.products))
+      .catch((e) => setError((e as Error).message));
+  useEffect(() => {
+    void load();
+    // يُعاد التحميل عند فتح قسم آخر.
+  }, [url]);
+  const targets = all.filter((c) => c.id !== from.id);
+  const toName = targets.find((c) => c.id === to);
+  async function move(productIds?: string[]) {
+    if (!to || !toName) {
+      setError("اختر القسم الذي تُنقل إليه المنتجات أولًا.");
+      return;
+    }
+    const what = productIds
+      ? `«${items?.find((i) => i.id === productIds[0])?.name ?? ""}»`
+      : `كل منتجات «${from.name}» (${items?.length ?? 0})`;
+    if (
+      !(await askConfirm(
+        `نقل ${what} إلى «${categoryLabel(toName, all)}»؟ يُضاف القسم الجديد لأقسام الأسرة إن لم يكن فيها.`,
+        { yes: "نعم، انقل" },
+      ))
+    )
+      return;
+    setBusy(true);
+    setError("");
+    setDone("");
+    try {
+      const r = await api<{
+        moved: number;
+        familiesAdded: number;
+        fromName: string;
+        toName: string;
+      }>("/api/admin/categories/products", {
+        method: "POST",
+        saved: false,
+        body: JSON.stringify({ from: from.id, to, productIds }),
+      });
+      const text = `نُقل ${r.moved} منتج من «${r.fromName}» إلى «${r.toName}»${r.familiesAdded ? `، وأُضيف «${r.toName}» لأقسام ${r.familiesAdded} أسرة` : ""}.`;
+      setDone(text);
+      showSaved(text);
+      await load();
+      await onMoved();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <fieldset className={s.docsControls} disabled={busy}>
+      <legend>نقل المنتجات إلى قسم آخر</legend>
+      <Message error={error} success={done} />
+      <label className={s.field}>
+        انقل إلى القسم
+        <select value={to} onChange={(e) => setTo(e.target.value)}>
+          <option value="">اختر القسم</option>
+          {targets.map((c) => (
+            <option key={c.id} value={c.id}>
+              {categoryLabel(c, all)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {items === null ? (
+        <p role="status">جارٍ تحميل منتجات القسم…</p>
+      ) : items.length === 0 ? (
+        <p className={s.muted}>لا منتجات على هذا القسم الآن، ويمكن حذفه.</p>
+      ) : (
+        <>
+          <div className={s.actions}>
+            <button
+              type="button"
+              className={s.button}
+              disabled={!to}
+              onClick={() => move()}
+            >
+              نقل كل المنتجات ({items.length})
+            </button>
+          </div>
+          <ul className={s.list}>
+            {items.map((i) => (
+              <li key={i.id}>
+                <span>
+                  {i.name} — {i.producerName}
+                  {!i.visible && " (مخفي)"}
+                </span>{" "}
+                <button
+                  type="button"
+                  className={s.buttonSecondary}
+                  disabled={!to}
+                  aria-label={`نقل ${i.name}`}
+                  onClick={() => move([i.id])}
+                >
+                  نقل هذا المنتج
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </fieldset>
+  );
+}
+
 function CategoryEditor({
   resource: r,
   all,
@@ -383,6 +514,9 @@ function CategoryEditor({
           </>
         )}
       </div>
+      {editing && products > 0 && (
+        <CategoryMove from={editing} all={all} onMoved={r.refresh} />
+      )}
       {editing && blocked && (
         <p className={s.notice}>
           لا يمكن حذف هذا القسم الآن: احذف أقسامه الفرعية أو انقلها أولًا (
