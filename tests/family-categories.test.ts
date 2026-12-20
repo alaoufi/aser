@@ -9,20 +9,6 @@ import {
   ownProfile,
 } from "../src/server/management";
 import { publicCategories } from "../src/server/catalog";
-import { visibleCategoryTree } from "../src/lib/category-label";
-
-test("public category tree keeps used categories and their ancestors only", () => {
-  const all = [
-    { id: "a", name: "أ", slug: "a", icon: "✦", parentId: null },
-    { id: "b", name: "ب", slug: "b", icon: "✦", parentId: "a" },
-    { id: "c", name: "ج", slug: "c", icon: "✦", parentId: null },
-  ];
-  assert.deepEqual(
-    visibleCategoryTree(all, ["b"]).map((c) => c.id),
-    ["a", "b"],
-  );
-  assert.deepEqual(visibleCategoryTree(all, []), []);
-});
 
 test(
   "isolated family categories: required at signup, editable without review, gate products and public visibility",
@@ -87,7 +73,12 @@ test(
       );
       const visible = async (id: string) =>
         (await publicCategories()).some((c) => c.id === id);
-      assert.equal(await visible(catA), false, "chosen but no product: hidden");
+      // قرار المالك 2026-12-20: القسم يظهر فور إضافته ولو فارغًا، بعدد 0.
+      assert.equal(await visible(catA), true, "new empty category is public");
+      assert.equal(
+        (await publicCategories()).find((c) => c.id === catA)?.productCount,
+        0,
+      );
 
       // المنتج من أقسام الأسرة فقط.
       const product = {
@@ -104,8 +95,12 @@ test(
       productId = (
         await saveProduct(user, { ...product, categoryIds: [catA] }, false)
       ).id;
+      const count = async (id: string) =>
+        (await publicCategories()).find((c) => c.id === id)?.productCount;
       assert.equal(await visible(catA), true, "chosen and has product: shown");
-      assert.equal(await visible(catB), false, "nobody chose it: hidden");
+      assert.equal(await count(catA), 1);
+      assert.equal(await visible(catB), true, "nobody chose it: shown empty");
+      assert.equal(await count(catB), 0);
 
       // تعديل الأقسام لاحقًا لا يعيد الملف للمراجعة، ولا يزيل قسمًا عليه منتجات.
       await saveProducerCategories(user, { categoryIds: [catA, catB] });
@@ -122,7 +117,7 @@ test(
         ).rows[0].status,
         "approved",
       );
-      assert.equal(await visible(catB), false, "chosen but no product: hidden");
+      assert.equal(await count(catB), 0, "chosen but no product: zero");
       await assert.rejects(
         saveProducerCategories(user, { categoryIds: [catB] }),
         { status: 409 },
@@ -135,7 +130,12 @@ test(
       await pool.query("UPDATE jdatna.products SET visible=false WHERE id=$1", [
         productId,
       ]);
-      assert.equal(await visible(catA), false, "hidden product: hidden");
+      assert.equal(await count(catA), 0, "hidden product is not counted");
+      // إخفاء القسم من الإدارة وحده يُخفيه عن العامة.
+      await pool.query("UPDATE jdatna.categories SET hidden=true WHERE id=$1", [
+        catB,
+      ]);
+      assert.equal(await visible(catB), false, "hidden by admin: hidden");
     } finally {
       if (productId) {
         await pool.query(

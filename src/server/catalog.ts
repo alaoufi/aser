@@ -6,7 +6,7 @@ import { db, databaseConfigured } from "./db";
 import { categories, cities } from "./constants";
 import { notCookingTodaySql } from "./cooking-availability";
 import { compareCities } from "../lib/regions";
-import { sortCategoryTree, visibleCategoryTree } from "../lib/category-label";
+import { sortCategoryTree } from "../lib/category-label";
 /** الأقسام؛ المخفية من الإدارة لا تظهر للزوار ولا في اختيار الأسر، وتظهر للإدارة فقط. */
 export async function getCategories(
   includeHidden = false,
@@ -22,8 +22,9 @@ export async function getCategories(
     : sortCategoryTree(categories);
 }
 /**
- * أقسام الواجهة العامة: لا يظهر القسم إلا إذا اختارته أسرة منتجة معتمدة
- * وعليه منتج منشور لأسرة معتمدة. الإدارة ونماذج الأسر تستخدم getCategories.
+ * أقسام الواجهة العامة: كل قسم ظاهر في الإدارة يظهر فور إضافته في الرئيسية والبحث وكل القوائم، ولو فارغًا
+ * (قرار المالك 2026-12-20: «أي إضافة أو تعديل يتحدث في أي مكان بالموقع»، بدل قرار 2026-11-09 بإخفاء الفارغ).
+ * الإخفاء بزر «إخفاء» في الإدارة. ومع كل قسم عدد الأسر والمنتجات التي تصل للعميل (0 للفارغ).
  */
 export async function publicCategories(region = ""): Promise<Category[]> {
   if (!databaseConfigured()) return [];
@@ -55,13 +56,11 @@ export async function publicCategories(region = ""): Promise<Category[]> {
       families.get(id)!.add(r.family);
       products.get(id)!.add(r.product);
     }
-  return visibleCategoryTree(all, [...new Set(rows.map((r) => r.id))]).map(
-    (c) => ({
-      ...c,
-      familyCount: families.get(c.id)?.size ?? 0,
-      productCount: products.get(c.id)?.size ?? 0,
-    }),
-  );
+  return all.map((c) => ({
+    ...c,
+    familyCount: families.get(c.id)?.size ?? 0,
+    productCount: products.get(c.id)?.size ?? 0,
+  }));
 }
 /**
  * المدن بالترتيب المتبع: الرياض ثم مكة المكرمة ثم المدينة المنورة…، وداخل كل منطقة مقرها أولًا.

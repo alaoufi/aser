@@ -22,9 +22,11 @@ test("browse offers four search methods: word, available, family and category", 
 
   await modes.getByRole("link", { name: "حسب القسم" }).click();
   await expect(page).toHaveURL(/by=category/);
-  // لا تظهر أقسام بلا منتجات منشورة؛ صفحة القسم نفسها تبقى تعمل برابطها.
+  // صفحة القسم نفسها تبقى تعمل برابطها.
   const sections = page.getByRole("region", { name: "الأقسام" });
-  await expect(sections).toContainText("لا توجد أقسام فيها منتجات بعد");
+  // كل الأقسام الظاهرة تُعرض فورًا ولو فارغة، بعبارة «لا يوجد متاح» (قرار المالك 2026-12-20).
+  await expect(sections).toContainText("الأرز والولائم");
+  await expect(sections).toContainText("لا يوجد متاح");
   await page.goto("/browse?by=category&category=1");
   await expect(page.getByRole("region", { name: "الأقسام" })).toHaveCount(0);
 

@@ -121,9 +121,11 @@ test(
         "UPDATE jdatna.products SET status='unavailable' WHERE id=ANY($1::uuid[])",
         [[prod.here, prod.ship, prod.far]],
       );
+      // القسم يبقى ظاهرًا (قرار المالك 2026-12-20) بعدد 0 حين لا يصل منه شيء.
       assert.equal(
-        (await publicCategories(a.region_id)).some((c) => c.id === cat),
-        false,
+        (await publicCategories(a.region_id)).find((c) => c.id === cat)
+          ?.productCount,
+        0,
       );
       assert.equal(
         (await browseLists({ region: a.region_id })).categoryCounts[cat],
