@@ -6,6 +6,7 @@ import { RecipePdfButton, type RecipeForPdf } from "./recipe-pdf";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { T, useTx } from "@/components/site-texts";
+import type { SiteTextKey } from "@/lib/site-texts";
 import { api, useSession } from "@/components/forms/session";
 
 /**
@@ -102,8 +103,75 @@ export function RecipeForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [realName, setRealName] = useState(initial?.useRealName ?? false);
+  /** الحقول الناقصة: كل حقل يُحاط بالأحمر وتحته ما ينقصه (طلب المالك 2026-12-20). */
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const maxImages = MAX_IMAGES - (initial?.imagesCount ?? 0);
   if (!ready) return null;
+  const invalid = (name: string) =>
+    errors[name]
+      ? {
+          "aria-invalid": true as const,
+          "aria-describedby": `recipe-err-${name}`,
+        }
+      : {};
+  const fieldError = (name: string) =>
+    errors[name] ? (
+      <small id={`recipe-err-${name}`} className="field-error">
+        {errors[name]}
+      </small>
+    ) : null;
+  const labelClass = (name: string) =>
+    errors[name] ? "field-invalid" : undefined;
+  /** يمنع الحفظ مع النواقص: رسالة تسمّي الحقول، وينتقل لأولها. */
+  function missing(form: HTMLFormElement, f: FormData) {
+    const text = (k: string) => String(f.get(k) ?? "").trim();
+    const checks: [string, boolean, SiteTextKey, SiteTextKey][] = [
+      [
+        "title",
+        text("title").length < 2,
+        "x.err.recipe.title",
+        "recipes.form.name",
+      ],
+      [
+        "categoryId",
+        !text("categoryId"),
+        "x.err.recipe.category",
+        "recipes.form.category",
+      ],
+      [
+        "ingredients",
+        text("ingredients").length < 3,
+        "x.err.recipe.ingredients",
+        "recipes.form.ingredients",
+      ],
+      [
+        "method",
+        text("method").length < 3,
+        "x.err.recipe.method",
+        "recipes.form.method",
+      ],
+      [
+        "authorName",
+        text("authorName").length < 2,
+        "x.err.recipe.authorName",
+        "recipes.form.author",
+      ],
+    ];
+    const bad = checks.filter(([, isBad]) => isBad);
+    setErrors(Object.fromEntries(bad.map(([n, , msg]) => [n, txb(msg)])));
+    if (!bad.length) return false;
+    setError(
+      txb("recipes.form.missing", {
+        fields: bad.map(([, , , label]) => txb(label)).join("، "),
+      }),
+    );
+    const first = form.elements.namedItem(bad[0][0]);
+    if (first instanceof HTMLElement) {
+      first.scrollIntoView({ block: "center", behavior: "smooth" });
+      first.focus({ preventScroll: true });
+    }
+    return true;
+  }
   if (!user)
     return (
       <p>
@@ -114,11 +182,15 @@ export function RecipeForm({
     );
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const f = new FormData(form);
+    setError("");
+    if (missing(form, f)) return;
     const files = f
       .getAll("images")
       .filter((x): x is File => x instanceof File && x.size > 0);
     if (files.length > maxImages) {
+      setErrors({ images: txb("recipes.form.tooMany") });
       setError(txb("recipes.form.tooMany"));
       return;
     }
@@ -176,11 +248,22 @@ export function RecipeForm({
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
+      document
+        .getElementById("recipe-form-error")
+        ?.scrollIntoView({ block: "center", behavior: "smooth" });
     }
   }
   return (
-    <form className="recipe-form" onSubmit={submit}>
-      <label>
+    <form
+      className="recipe-form"
+      onSubmit={submit}
+      noValidate
+      onInput={(e) => {
+        const name = (e.target as HTMLInputElement).name;
+        if (errors[name]) setErrors(({ [name]: _, ...rest }) => rest);
+      }}
+    >
+      <label className={labelClass("title")}>
         <T k="recipes.form.name" />
         <input
           name="title"
@@ -188,14 +271,20 @@ export function RecipeForm({
           minLength={2}
           maxLength={120}
           defaultValue={initial?.title}
+          {...invalid("title")}
         />
+        {fieldError("title")}
       </label>
-      <label>
+      <label className={labelClass("categoryId")}>
         <T k="recipes.form.category" />
         <select
           name="categoryId"
           required
           defaultValue={initial?.categoryId ?? ""}
+          {...invalid("categoryId")}
+          onChange={() =>
+            errors.categoryId && setErrors(({ categoryId: _, ...rest }) => rest)
+          }
         >
           <option value="" disabled>
             {txb("recipes.form.categoryPick")}
@@ -206,8 +295,9 @@ export function RecipeForm({
             </option>
           ))}
         </select>
+        {fieldError("categoryId")}
       </label>
-      <label>
+      <label className={labelClass("ingredients")}>
         <T k="recipes.form.ingredients" />
         <textarea
           name="ingredients"
@@ -217,9 +307,11 @@ export function RecipeForm({
           rows={6}
           placeholder={txb("recipes.form.ingredientsHint")}
           defaultValue={initial?.ingredients}
+          {...invalid("ingredients")}
         />
+        {fieldError("ingredients")}
       </label>
-      <label>
+      <label className={labelClass("method")}>
         <T k="recipes.form.method" />
         <textarea
           name="method"
@@ -228,7 +320,9 @@ export function RecipeForm({
           maxLength={10000}
           rows={8}
           defaultValue={initial?.method}
+          {...invalid("method")}
         />
+        {fieldError("method")}
       </label>
       <label>
         <T k="recipes.form.benefits" />
@@ -240,14 +334,16 @@ export function RecipeForm({
         />
       </label>
       {maxImages > 0 && (
-        <label>
+        <label className={labelClass("images")}>
           <T k="recipes.form.images" />
           <input
             type="file"
             name="images"
             accept="image/jpeg,image/png"
             multiple
+            {...invalid("images")}
           />
+          {fieldError("images")}
         </label>
       )}
       <label>
@@ -259,7 +355,7 @@ export function RecipeForm({
           defaultValue={initial?.notes}
         />
       </label>
-      <label>
+      <label className={labelClass("authorName")}>
         <T k="recipes.form.author" />
         <input
           name="authorName"
@@ -268,7 +364,9 @@ export function RecipeForm({
           maxLength={80}
           defaultValue={initial?.authorName ?? user.name}
           disabled={realName}
+          {...invalid("authorName")}
         />
+        {fieldError("authorName")}
       </label>
       {realName && <input type="hidden" name="authorName" value={user.name} />}
       <label className="recipe-check">
@@ -288,7 +386,11 @@ export function RecipeForm({
         />
         <T k="recipes.form.allowShare" />
       </label>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" id="recipe-form-error" className="form-error-box">
+          {error}
+        </p>
+      )}
       <button type="submit" className="button" disabled={busy}>
         {busy
           ? txb("recipes.form.sending")

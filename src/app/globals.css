@@ -5312,12 +5312,51 @@ section.home-producers {
 }
 .recipe-form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   max-width: 640px;
+  min-width: 0;
 }
 .recipe-form label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
+  font-weight: 600;
+  min-width: 0;
+}
+/* لا يتجاوز أي حقل عرض الشاشة: حقل الصور في كروم أندرويد كان يوسّع الصفحة فيُزيح مربع التأكيد (2026-12-20). */
+.recipe-form input:not([type="checkbox"]),
+.recipe-form select,
+.recipe-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.recipe-form input[type="file"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* الحقل الناقص بإطار أحمر وتحته ما ينقصه (طلب المالك 2026-12-20). */
+.recipe-form .field-invalid :is(input, select, textarea) {
+  border-color: #b3261e;
+  box-shadow: 0 0 0 2px rgba(179, 38, 30, 0.22);
+}
+.recipe-form .field-error,
+.recipe-form .field-invalid {
+  color: #b3261e;
+}
+.recipe-form .field-error {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.recipe-form .form-error-box {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #e8b4ad;
+  border-radius: 10px;
+  background: #fdecea;
+  color: #8c1d13;
   font-weight: 600;
 }
 .recipe-form .recipe-check {
