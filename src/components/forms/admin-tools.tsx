@@ -1492,7 +1492,7 @@ function TextRow({
           {label}
           {status && <small> ({status})</small>}
         </label>
-        <details className={s.textMenu} ref={menu}>
+        <details className={s.textMenu} ref={menu} data-keep-open>
           <summary aria-label={tx("admin.texts.menu", { name: label })}>
             ⋮
           </summary>

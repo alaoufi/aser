@@ -660,7 +660,7 @@ function Conversation({
           )}
         </h2>
         <span id={CHAT_HEAD_ACTION} className={c.headAction} />
-        <details className={c.safety} ref={menu}>
+        <details className={c.safety} ref={menu} data-keep-open>
           <summary aria-label={txb("x.account.chat.menuAria")}>⋮</summary>
           <div className={c.safetyMenu}>
             <button

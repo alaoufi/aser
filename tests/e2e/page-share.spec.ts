@@ -40,12 +40,21 @@ for (const path of pages)
       a.addEventListener("click", (e) => e.preventDefault()),
     );
     await whatsapp.click();
-    // الرابط مرمّز داخل رابط واتساب، وحروفه العربية مرمّزة فيه أيضًا.
+    // الرابط مرمّز داخل رابط واتساب، وحروفه العربية مرمّزة فيه أيضًا. يُقرأ من العنصر مباشرة لأن القائمة
+    // أُغلقت بعد الاختيار.
     const href = decodeURIComponent(
-      decodeURIComponent((await whatsapp.getAttribute("href")) ?? ""),
+      decodeURIComponent(
+        await share
+          .locator('a[href*="wa.me"], a[href*="whatsapp"]')
+          .first()
+          .evaluate((a) => (a as HTMLAnchorElement).href),
+      ),
     );
     const pathname = decodeURIComponent(path.split("?")[0]);
     expect(href).toContain(`https://jdtna.sa${pathname}`);
+    // اختيار تطبيق يُغلق القائمة (طلب المالك 2026-12-20)، فتُفتح من جديد لبقية التطبيقات.
+    await expect(whatsapp).toBeHidden();
+    await share.locator("summary").click();
     for (const app of [/تيليجرام/, /فيسبوك/, /تويتر|إكس/, /سناب/])
       await expect(list.getByRole("link", { name: app })).toBeVisible();
     await expect(
