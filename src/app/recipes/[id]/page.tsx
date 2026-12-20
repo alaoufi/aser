@@ -88,6 +88,15 @@ export default async function RecipePage({
       <h1>{r.title}</h1>
       <p className="muted">
         {t("recipes.by", "بقلم: {name}").replace("{name}", r.byline)}
+        {r.category && (
+          <>
+            {" · "}
+            {t("recipes.category", "التصنيف: {name}").replace(
+              "{name}",
+              r.category,
+            )}
+          </>
+        )}
       </p>
       {r.status === "approved" && (
         <RecipeShareTop

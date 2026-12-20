@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getSiteTexts } from "@/server/settings";
 import { RecipeForm } from "@/components/public/recipes";
 import { pageTitle } from "@/app/page-title";
+import { recipeCategoryOptions } from "@/server/recipe-categories";
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -13,14 +14,17 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** إضافة طبخة لأي عضو مسجّل؛ تُراجع قبل نشرها (طلب المالك 2026-12-16). */
 export default async function NewRecipePage() {
-  const texts = await getSiteTexts();
+  const [texts, categories] = await Promise.all([
+    getSiteTexts(),
+    recipeCategoryOptions(),
+  ]);
   return (
     <article className="wrap page-space recipes-page">
       <p>
         <Link href="/recipes">{texts["recipes.back"] || "← كل الطبخات"}</Link>
       </p>
       <h1>{texts["recipes.form.title"] || "أضف طبختك"}</h1>
-      <RecipeForm />
+      <RecipeForm categories={categories} />
     </article>
   );
 }

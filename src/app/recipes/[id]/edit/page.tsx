@@ -7,6 +7,7 @@ import { sessionUser } from "@/server/auth";
 import { getRecipe } from "@/server/recipes";
 import { RecipeForm } from "@/components/public/recipes";
 import { pageTitle } from "@/app/page-title";
+import { recipeCategoryOptions } from "@/server/recipe-categories";
 
 export const dynamic = "force-dynamic";
 
@@ -26,9 +27,10 @@ export default async function EditRecipePage({
   const user = await sessionUser(
     new Request("http://local/", { headers: new Headers(await headers()) }),
   ).catch(() => null);
-  const [texts, r] = await Promise.all([
+  const [texts, r, categories] = await Promise.all([
     getSiteTexts(),
     getRecipe((await params).id, user),
+    recipeCategoryOptions(),
   ]);
   if (!r?.mine) notFound();
   return (
@@ -42,10 +44,11 @@ export default async function EditRecipePage({
       {r.status === "approved" && (
         <p className="recipe-notice">
           {texts["recipes.edit.reviewNote"] ||
-            "بعد حفظ التعديل تعود الطبخة للمراجعة، وتُنشر من جديد بعد موافقة الإدارة."}
+            "طبختك منشورة، وتبقى منشورة بعد التعديل، وتصل الإدارة رسالة بالتعديل."}
         </p>
       )}
       <RecipeForm
+        categories={categories}
         initial={{
           id: r.id,
           title: r.title,
@@ -58,6 +61,7 @@ export default async function EditRecipePage({
           allowShare: r.allowShare,
           approved: r.status === "approved",
           imagesCount: r.images.length,
+          categoryId: r.categoryId,
         }}
       />
     </article>

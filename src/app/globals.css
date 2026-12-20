@@ -5220,66 +5220,68 @@ section.home-producers {
   min-width: 0;
   min-height: 44px;
 }
-.recipes-grid {
+/* «كل الطبخات» قائمة مرقّمة بلا صور: الطبخة والاسم والتصنيف (9.19.4.1، طلب المالك 2026-12-20). */
+.recipes-list {
   list-style: none;
   padding: 0;
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 14px;
+  gap: 8px;
   counter-reset: recipe;
 }
-/* رقم الطبخة في القائمة المرتبة. */
-.recipes-grid > li {
-  position: relative;
+.recipes-list > li {
   counter-increment: recipe;
 }
-.recipes-grid > li::before {
-  content: counter(recipe);
-  position: absolute;
-  top: 16px;
-  inset-inline-start: 16px;
-  z-index: 1;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: #7a4a24;
-  color: #fff;
-  font-weight: 700;
-  font-size: 0.9rem;
-  line-height: 28px;
-  text-align: center;
-  pointer-events: none;
-}
-.recipe-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  height: 100%;
-  padding: 10px;
+.recipe-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    "num title cat"
+    "num by cat";
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 2px;
+  padding: 10px 12px;
   border: 1px solid #e4d6c3;
-  border-radius: 14px;
+  border-radius: 12px;
   background: #fffaf2;
   color: inherit;
   text-decoration: none;
 }
-.recipe-card img,
-.recipe-card-mark {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border-radius: 10px;
-  background: #f1e6d6;
+.recipe-row::before {
+  content: counter(recipe);
+  grid-area: num;
+  min-width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: #7a4a24;
+  color: #fff;
+  font-weight: 700;
+  line-height: 30px;
+  text-align: center;
 }
-.recipe-card-mark {
-  display: grid;
-  place-items: center;
-  font-size: 34px;
-  color: #9c2f1e;
+.recipe-row strong {
+  grid-area: title;
+  font-size: 1.05rem;
 }
-.recipe-card small {
+.recipe-row small {
+  grid-area: by;
   color: #6b5a48;
+}
+.recipe-row-category {
+  grid-area: cat;
+  max-width: 40vw;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f1e6d6;
+  color: #5b3a1e;
+  font-size: 0.85rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.recipe-row:hover,
+.recipe-row:focus-visible {
+  border-color: #7a4a24;
 }
 .recipes-mine ul {
   list-style: none;
@@ -6216,13 +6218,6 @@ html[data-filtering] .search-results {
   padding-top: 26px !important;
   text-align: center;
 }
-/* عدد مشاهدات الطبخة في بطاقتها بالمكتبة (طلب المالك 2026-12-20). */
-.recipe-card-views {
-  color: #6b5a48;
-  font-size: 13px;
-  margin-top: auto;
-}
-
 /* ترتيب أعلى صفحة الطبخة (ملاحظة المالك 2026-12-20: «تنسيق وترتيب»): ثلاثة أزرار متساوية في سطر واحد،
    ولوحة الـ PDF وشريط العدادات بعرض السطر تحتها. */
 .recipe-top-actions {

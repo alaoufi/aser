@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { PageShare } from "@/components/public/page-share";
 import Link from "next/link";
-import { StarDefs, Stars } from "@/components/public/stars";
 import { getSiteTexts } from "@/server/settings";
 import { publicRecipes, RECIPE_SORTS, recipeSort } from "@/server/recipes";
 import { RecipeSortSelect } from "@/components/public/recipe-sort";
@@ -36,7 +35,6 @@ export default async function RecipesPage({
   return (
     <article className="wrap page-space recipes-page">
       <h1>{texts["recipes.title"] || "مكتبة أكلات جدتنا"}</h1>
-      <StarDefs />
       <PageShare page="recipes" />
       {texts["recipes.intro"] && <p>{texts["recipes.intro"]}</p>}
       <RecipesMine />
@@ -75,17 +73,11 @@ export default async function RecipesPage({
             : texts["recipes.empty"] || "لا توجد طبخات منشورة بعد."}
         </p>
       ) : (
-        <ol className="recipes-grid">
+        <ol className="recipes-list">
+          {/* قائمة بلا صور: الطبخة والاسم والتصنيف فقط (طلب المالك 2026-12-20). */}
           {recipes.map((r) => (
             <li key={r.id}>
-              <Link href={`/recipes/${r.id}`} className="recipe-card">
-                {r.images[0] ? (
-                  <img src={r.images[0]} alt="" loading="lazy" />
-                ) : (
-                  <span className="recipe-card-mark" aria-hidden="true">
-                    ♧
-                  </span>
-                )}
+              <Link href={`/recipes/${r.id}`} className="recipe-row">
                 <strong>{r.title}</strong>
                 <small>
                   {(texts["recipes.by"] || "بقلم: {name}").replace(
@@ -93,15 +85,8 @@ export default async function RecipesPage({
                     r.byline,
                   )}
                 </small>
-                {r.ratingCount > 0 && (
-                  <Stars value={r.rating} count={r.ratingCount} size={14} />
-                )}
-                {/* المشاهدات في البطاقة (طلب المالك 2026-12-20). */}
-                <span className="recipe-card-views">
-                  {(texts["recipes.card.views"] || "👁 {n} مشاهدة").replace(
-                    "{n}",
-                    String(r.views),
-                  )}
+                <span className="recipe-row-category">
+                  {r.category || texts["recipes.noCategory"] || "بلا تصنيف"}
                 </span>
               </Link>
             </li>
