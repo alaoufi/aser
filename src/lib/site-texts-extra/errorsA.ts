@@ -148,6 +148,7 @@ export const texts = {
   "x.err.recipe.notFound": "الطبخة غير موجودة",
   "x.err.recipe.imagesMax": "الحد {n} صور لكل طبخة",
   "x.err.recipe.imageRequired": "اختر صورة الطبخة",
+  "x.err.recipe.category": "اختر تصنيفًا من القائمة",
   "x.err.dir.phoneInvalid": "رقم الجوال غير صحيح",
   "x.err.dir.name": "اكتب الاسم",
   "x.err.dir.full": "الدليل يتسع لـ {n} جهة",

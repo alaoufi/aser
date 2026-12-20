@@ -5,7 +5,7 @@ import { answerConfirm, clickAndConfirm } from "./confirm";
 
 /**
  * المكتبة (طلب المالك 2026-12-20، قاعدة اختبار معزولة): «كل الطبخات» لكل الأعضاء قائمة مرقّمة بترتيب يختاره الزائر،
- * وتعديل الطبخة لكاتبها فقط مع تأكيد قبل الحفظ، والمنشورة تعود للمراجعة.
+ * وتعديل الطبخة لكاتبها فقط مع تأكيد قبل الحفظ؛ المنشورة تبقى منشورة ويصل الإدارة تنبيه، والمرفوضة تعود للمراجعة.
  */
 test.describe("recipe library list and author edit", () => {
   test.skip(
@@ -53,6 +53,9 @@ test.describe("recipe library list and author edit", () => {
     await pool.query("DELETE FROM jdatna.notifications WHERE user_id=ANY($1)", [
       [a, b],
     ]);
+    await pool.query("DELETE FROM jdatna.admin_inbox WHERE tag=ANY($1)", [
+      ids.flatMap((id) => ["recipe:" + id, "recipe-edit:" + id]),
+    ]);
     await pool.query("DELETE FROM jdatna.recipes WHERE id=ANY($1)", [ids]);
     await pool.query("DELETE FROM jdatna.sessions WHERE user_id=ANY($1)", [
       [a, b],
@@ -74,7 +77,7 @@ test.describe("recipe library list and author edit", () => {
       },
     ]);
   const order = async (page: import("@playwright/test").Page) =>
-    (await page.locator(".recipes-grid .recipe-card strong").allTextContents())
+    (await page.locator(".recipes-list .recipe-row strong").allTextContents())
       .filter((t) => t.endsWith(tag))
       .map((t) => t.split(" ")[0]);
 
@@ -106,9 +109,9 @@ test.describe("recipe library list and author edit", () => {
     expect(await order(page)).toEqual(["جريش", "بامية", "أرز"]);
     // الرقم ظاهر على كل بطاقة.
     const first = await page
-      .locator(".recipes-grid > li")
+      .locator(".recipes-list .recipe-row")
       .first()
-      .evaluate((li) => getComputedStyle(li, "::before").content);
+      .evaluate((a) => getComputedStyle(a, "::before").content);
     expect(first).toContain("counter");
   });
 
@@ -143,16 +146,24 @@ test.describe("recipe library list and author edit", () => {
     await page.goto(`/recipes/${ids[0]}`);
     await page.getByRole("link", { name: "✏️ تعديل الطبخة" }).click();
     await expect(page).toHaveURL(new RegExp(`/recipes/${ids[0]}/edit$`));
-    await expect(page.getByText(/تعود الطبخة للمراجعة/)).toBeVisible();
+    await expect(page.getByText(/تبقى منشورة بعد التعديل/)).toBeVisible();
     const name = page.getByLabel(/اسم الطبخة/);
     await expect(name).toHaveValue(titles[0]);
     await expect(page.getByLabel(/الاسم الذي يظهر/)).toHaveValue("أم فهد");
     await name.fill(`أرز بالدجاج ${tag}`);
+    // التصنيف من أقسام الأكلات (الطبخة القديمة بلا تصنيف).
+    const category = page.getByLabel("التصنيف");
+    await expect(category).toHaveValue("");
+    const categoryId = await category
+      .locator("option")
+      .nth(1)
+      .getAttribute("value");
+    await category.selectOption(categoryId!);
     const save = page.getByRole("button", { name: "💾 حفظ التعديل" });
     // «تراجع» لا يحفظ شيئًا.
     await clickAndConfirm(page, save, {
       yes: false,
-      text: /ستختفي من المكتبة/,
+      text: /تبقى منشورة كما هي/,
     });
     expect(
       (
@@ -163,33 +174,85 @@ test.describe("recipe library list and author edit", () => {
     ).toBe(titles[0]);
     await save.click();
     await answerConfirm(page, { text: `أرز بالدجاج ${tag}` });
-    await expect(
-      page.getByText("تم حفظ تعديل الطبخة، وأُرسلت للمراجعة"),
-    ).toBeVisible();
+    await expect(page.locator(".save-toast")).toContainText(
+      "تم حفظ تعديل الطبخة",
+      { timeout: 20_000 },
+    );
     await expect(page).toHaveURL(new RegExp(`/recipes/${ids[0]}$`));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       `أرز بالدجاج ${tag}`,
     );
     const row = (
       await pool.query(
-        "SELECT title,status,author_name FROM jdatna.recipes WHERE id=$1",
+        "SELECT title,status,author_name,category_id FROM jdatna.recipes WHERE id=$1",
         [ids[0]],
       )
     ).rows[0];
+    // قرار المالك: المنشورة تبقى منشورة، وتصل الإدارة رسالة «تم تعديل طبخة» برابطها.
     expect(row).toEqual({
       title: `أرز بالدجاج ${tag}`,
-      status: "pending",
+      status: "approved",
       author_name: "أم فهد",
+      category_id: categoryId,
     });
-    // صارت بانتظار المراجعة فاختفت من القائمة العامة.
+    expect(
+      (
+        await pool.query(
+          "SELECT title,body,url FROM jdatna.admin_inbox WHERE tag=$1",
+          ["recipe-edit:" + ids[0]],
+        )
+      ).rows,
+    ).toEqual([
+      {
+        title: "تم تعديل طبخة",
+        body: `أرز بالدجاج ${tag}`,
+        url: `/recipes/${ids[0]}`,
+      },
+    ]);
     await page.goto(`/recipes?q=${tag}`);
     await expect(
-      page.getByRole("heading", { name: "كل الطبخات (2)" }),
+      page.getByRole("heading", { name: "كل الطبخات (3)" }),
     ).toBeVisible();
-    // تُعاد للنشر لبقية الاختبار على الجهاز الآخر.
+    await expect(
+      page.getByRole("link", { name: new RegExp(`أرز بالدجاج ${tag}`) }),
+    ).toContainText("بقلم: أم فهد");
+
+    // المرفوضة تعود للمراجعة بعد التعديل.
     await pool.query(
-      "UPDATE jdatna.recipes SET status='approved',title=$2 WHERE id=$1",
-      [ids[0], titles[0]],
+      "UPDATE jdatna.recipes SET status='rejected',review_note='ناقصة' WHERE id=$1",
+      [ids[0]],
     );
+    const again = await page.request.patch(`/api/recipes/${ids[0]}`, {
+      data: {
+        title: `أرز بالدجاج ${tag}`,
+        ingredients: "كوب أرز\nبصل مفروم",
+        method: "يُطبخ على نار هادئة.",
+        authorName: "أم فهد",
+        categoryId,
+      },
+      headers: { Origin: baseURL ?? "http://127.0.0.1:3000" },
+    });
+    expect(again.status()).toBe(200);
+    expect(
+      (
+        await pool.query(
+          "SELECT status,review_note FROM jdatna.recipes WHERE id=$1",
+          [ids[0]],
+        )
+      ).rows[0],
+    ).toEqual({ status: "pending", review_note: "" });
+    // تصنيف غير موجود يُرفض برسالة واضحة.
+    const bad = await page.request.patch(`/api/recipes/${ids[0]}`, {
+      data: {
+        title: "أرز",
+        ingredients: "كوب أرز",
+        method: "يطبخ",
+        authorName: "أم فهد",
+        categoryId: "zz-none",
+      },
+      headers: { Origin: baseURL ?? "http://127.0.0.1:3000" },
+    });
+    expect(bad.status()).toBe(400);
+    expect((await bad.json()).error).toBe("اختر تصنيفًا من القائمة");
   });
 });

@@ -91,6 +91,15 @@ test.describe("recipes library", () => {
     await page.getByRole("link", { name: "➕ أضف طبختك" }).click();
     await expect(page).toHaveURL(/\/recipes\/new$/);
     await page.getByLabel("اسم الطبخة").fill(title);
+    // التصنيف من أقسام الأكلات نفسها (2026-12-20)، وهو مطلوب.
+    const category = page.getByLabel("التصنيف");
+    await expect(category.locator("option").nth(1)).toBeAttached();
+    const categoryId = await category
+      .locator("option")
+      .nth(1)
+      .getAttribute("value");
+    const categoryName = await category.locator("option").nth(1).textContent();
+    await category.selectOption(categoryId!);
     await page
       .getByLabel("المكونات والمقادير")
       .fill("كوبان طحين\nنصف كيلو لحم\nكوسة وباذنجان");
@@ -114,7 +123,7 @@ test.describe("recipes library", () => {
     const id = new URL(page.url()).pathname.split("/").pop()!;
     const row = (
       await pool.query(
-        "SELECT status,allow_share,use_real_name,notes FROM jdatna.recipes WHERE id=$1",
+        "SELECT status,allow_share,use_real_name,notes,category_id FROM jdatna.recipes WHERE id=$1",
         [id],
       )
     ).rows[0];
@@ -123,6 +132,7 @@ test.describe("recipes library", () => {
       allow_share: true,
       use_real_name: false,
       notes: "يُقدَّم حارًا",
+      category_id: categoryId,
     });
     // «طبخاتي» تعرض حالتها.
     await page.goto("/recipes");
@@ -169,7 +179,23 @@ test.describe("recipes library", () => {
 
     // الآن للجميع: في البحث بمكوّن، وفي صفحتها زرّا الطباعة والمشاركة.
     await guest.goto(`/recipes?q=${encodeURIComponent("كوسة")}`);
-    await guest.getByRole("link", { name: new RegExp(title) }).click();
+    // القائمة بلا صور: الطبخة والاسم والتصنيف.
+    const listed = guest.getByRole("link", { name: new RegExp(title) });
+    await expect(listed).toContainText("بقلم: أم سعد");
+    await expect(listed.locator(".recipe-row-category")).toHaveText(
+      categoryName!.split(" — ").pop()!,
+    );
+    await expect(listed.getByRole("img")).toHaveCount(0);
+    // البحث باسم التصنيف يجدها أيضًا.
+    await guest.goto(
+      `/recipes?q=${encodeURIComponent(categoryName!.split(" — ").pop()!)}`,
+    );
+    // الانتقال بالرابط نفسه (الضغطة قبل اكتمال تحميل خادم التطوير قد تضيع).
+    await guest.goto(
+      (await guest
+        .getByRole("link", { name: new RegExp(title) })
+        .getAttribute("href"))!,
+    );
     await expect(guest.getByRole("heading", { level: 1 })).toHaveText(title);
     await expect(
       guest.getByRole("heading", { name: "المكونات والمقادير" }),

@@ -83,10 +83,19 @@ export type RecipeDraft = {
   allowShare: boolean;
   approved: boolean;
   imagesCount: number;
+  categoryId: string | null;
 };
+/** خيار تصنيف: من أقسام الأكلات نفسها، بالاسم الكامل للقسم الفرعي. */
+export type RecipeCategoryOption = { id: string; label: string };
 
 /** نموذج إضافة طبخة أو تعديلها: النص أولًا، ثم الصور واحدة واحدة. التعديل يُحفظ بعد تأكيد. */
-export function RecipeForm({ initial }: { initial?: RecipeDraft } = {}) {
+export function RecipeForm({
+  initial,
+  categories,
+}: {
+  initial?: RecipeDraft;
+  categories: RecipeCategoryOption[];
+}) {
   const { user, ready } = useSession();
   const { txb } = useTx();
   const router = useRouter();
@@ -143,6 +152,7 @@ export function RecipeForm({ initial }: { initial?: RecipeDraft } = {}) {
             authorName: f.get("authorName"),
             useRealName: f.get("useRealName") === "on",
             allowShare: f.get("allowShare") === "on",
+            categoryId: f.get("categoryId") || null,
           }),
         },
       );
@@ -179,6 +189,23 @@ export function RecipeForm({ initial }: { initial?: RecipeDraft } = {}) {
           maxLength={120}
           defaultValue={initial?.title}
         />
+      </label>
+      <label>
+        <T k="recipes.form.category" />
+        <select
+          name="categoryId"
+          required
+          defaultValue={initial?.categoryId ?? ""}
+        >
+          <option value="" disabled>
+            {txb("recipes.form.categoryPick")}
+          </option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.label}
+            </option>
+          ))}
+        </select>
       </label>
       <label>
         <T k="recipes.form.ingredients" />

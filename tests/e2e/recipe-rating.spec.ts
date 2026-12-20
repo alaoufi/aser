@@ -203,16 +203,12 @@ test.describe("recipe page share and rating", () => {
         )
       ).rows,
     ).toEqual([{ pdf_downloads: 1, shares: 1 }]);
-    // بطاقة الطبخة في المكتبة تحمل التقييم وعدد المشاهدات.
+    // المكتبة قائمة بلا صور (2026-12-20): الطبخة والاسم والتصنيف فقط.
     await page.goto("/recipes");
-    await expect(
-      page.getByRole("link", { name: /مرقوق التقييم/ }).getByRole("img"),
-    ).toBeVisible();
-    await expect(
-      page
-        .getByRole("link", { name: /مرقوق التقييم/ })
-        .locator(".recipe-card-views"),
-    ).toHaveText(/^👁 [1-9]\d* مشاهدة$/);
+    const row = page.getByRole("link", { name: /مرقوق التقييم/ });
+    await expect(row).toContainText("بقلم: أم سالم");
+    await expect(row.locator(".recipe-row-category")).toHaveText("بلا تصنيف");
+    await expect(row.getByRole("img")).toHaveCount(0);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

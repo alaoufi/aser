@@ -158,6 +158,7 @@ export const labels: Record<keyof typeof texts, string> = {
   "x.err.recipe.notFound": "الطبخات: طبخة غير موجودة",
   "x.err.recipe.imagesMax": "صور الطبخة: بلوغ الحد الأعلى للصور ({n} العدد)",
   "x.err.recipe.imageRequired": "صور الطبخة: الرفع بلا صورة",
+  "x.err.recipe.category": "إضافة طبخة أو تعديلها: التصنيف غير موجود أو مخفي",
   "x.err.dir.phoneInvalid": "دليلي: رقم الجوال غير صحيح",
   "x.err.dir.name": "دليلي: الاسم فارغ",
   "x.err.dir.full": "دليلي: بلوغ الحد الأعلى للجهات ({n} العدد)",

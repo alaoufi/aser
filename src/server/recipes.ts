@@ -48,6 +48,9 @@ export type Recipe = {
   shares: number;
   /** مشاهدات صفحة الطبخة. */
   views: number;
+  /** التصنيف من أقسام الأكلات (طلب المالك 2026-12-20)، أو null للطبخات القديمة. */
+  categoryId: string | null;
+  category: string | null;
   mine?: boolean;
 };
 
@@ -62,8 +65,29 @@ const recipeSchema = z
     authorName: z.string().trim().min(2, "اكتب الاسم الذي يظهر").max(80),
     useRealName: z.boolean().default(false),
     allowShare: z.boolean().default(false),
+    categoryId: z
+      .string()
+      .trim()
+      .max(30)
+      .nullish()
+      .transform((v) => v || null),
   })
   .strict();
+
+/** التصنيف قسم ظاهر من أقسام الأكلات؛ غيره يُرفض برسالة واضحة. */
+async function checkCategory(id: string | null) {
+  if (!id) return;
+  const ok = (
+    await db().query(
+      "SELECT 1 FROM jdatna.categories WHERE id=$1 AND NOT hidden",
+      [id],
+    )
+  ).rowCount;
+  if (!ok)
+    throw new HttpError(400, "اختر تصنيفًا من القائمة", {
+      textKey: "x.err.recipe.category",
+    });
+}
 
 const SELECT = `SELECT r.id,r.title,r.ingredients,r.method,r.benefits,r.notes,r.author_name AS "authorName",
   r.use_real_name AS "useRealName",r.allow_share AS "allowShare",r.status,r.review_note AS "reviewNote",
@@ -76,8 +100,10 @@ const SELECT = `SELECT r.id,r.title,r.ingredients,r.method,r.benefits,r.notes,r.
   (SELECT count(*)::int FROM jdatna.recipe_likes x WHERE x.recipe_id=r.id) AS likes,
   COALESCE((SELECT c.pdf_downloads FROM jdatna.recipe_counters c WHERE c.recipe_id=r.id),0) AS "pdfDownloads",
   COALESCE((SELECT c.shares FROM jdatna.recipe_counters c WHERE c.recipe_id=r.id),0) AS shares,
-  COALESCE((SELECT c.views FROM jdatna.recipe_counters c WHERE c.recipe_id=r.id),0) AS views
-  FROM jdatna.recipes r JOIN jdatna.users u ON u.id=r.user_id`;
+  COALESCE((SELECT c.views FROM jdatna.recipe_counters c WHERE c.recipe_id=r.id),0) AS views,
+  r.category_id AS "categoryId",cat.name AS category
+  FROM jdatna.recipes r JOIN jdatna.users u ON u.id=r.user_id
+  LEFT JOIN jdatna.categories cat ON cat.id=r.category_id`;
 
 type Row = Recipe & { userId: string };
 const shape = (row: Row, user?: SessionUser | null): Recipe => {
@@ -126,7 +152,8 @@ export async function publicRecipes(q?: string, sort: RecipeSort = "new") {
   const rows = (
     await db().query(
       `${SELECT} WHERE r.status='approved'
-       AND ($1='' OR ${normalized("r.title")} LIKE '%'||$1||'%' OR ${normalized("r.ingredients")} LIKE '%'||$1||'%')
+       AND ($1='' OR ${normalized("r.title")} LIKE '%'||$1||'%' OR ${normalized("r.ingredients")} LIKE '%'||$1||'%'
+         OR ${normalized("COALESCE(cat.name,'')")} LIKE '%'||$1||'%')
        ORDER BY ${RECIPE_SORTS[recipeSort(sort)]} LIMIT 200`,
       // بحث متسامح مع الحروف المتشابهة كما في بحث المنتجات.
       [normalizeArabic(term.replace(/[%_\\]/g, ""))],
@@ -260,17 +287,22 @@ export async function myRecipes(user: SessionUser) {
   return rows.map((r) => shape(r, user));
 }
 
-async function notifyReviewers(title: string, id: string) {
+/**
+ * تنبيه مسؤولي المكتبة: طبخة جديدة للمراجعة، أو تعديل طبخة (رابطها نفسه، طلب المالك 2026-12-20).
+ */
+async function notifyReviewers(title: string, id: string, edited = false) {
   try {
     const { notifyUser } = await import("./push");
     const { recordAdminAlert } = await import("./admin-inbox");
-    const url = "/admin/recipes";
-    const alert = await msg("alert.recipe.title");
+    const url = edited ? `/recipes/${id}` : "/admin/recipes";
+    const alert = await msg(
+      edited ? "alert.recipe.editedTitle" : "alert.recipe.title",
+    );
     await recordAdminAlert("recipes", {
       title: alert,
       body: title,
       url,
-      tag: "recipe:" + id,
+      tag: (edited ? "recipe-edit:" : "recipe:") + id,
     });
     const reviewers = (
       await db().query(
@@ -283,7 +315,7 @@ async function notifyReviewers(title: string, id: string) {
           title: alert,
           body: title,
           url,
-          tag: "recipe:" + id,
+          tag: (edited ? "recipe-edit:" : "recipe:") + id,
         }),
       ),
     );
@@ -293,11 +325,12 @@ async function notifyReviewers(title: string, id: string) {
 /** إضافة طبخة: تُحفظ «بانتظار المراجعة» وتُبلَّغ الإدارة. */
 export async function addRecipe(user: SessionUser, input: unknown) {
   const v = recipeSchema.parse(input);
+  await checkCategory(v.categoryId);
   await rateLimit("recipes:" + user.id, 20, 24 * 3600);
   const id = randomUUID();
   await db().query(
-    `INSERT INTO jdatna.recipes(id,user_id,title,ingredients,method,benefits,notes,author_name,use_real_name,allow_share)
-     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+    `INSERT INTO jdatna.recipes(id,user_id,title,ingredients,method,benefits,notes,author_name,use_real_name,allow_share,category_id)
+     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
     [
       id,
       user.id,
@@ -309,6 +342,7 @@ export async function addRecipe(user: SessionUser, input: unknown) {
       v.authorName,
       v.useRealName,
       v.allowShare,
+      v.categoryId,
     ],
   );
   await notifyReviewers(v.title, id);
@@ -328,8 +362,8 @@ async function ownRecipe(user: SessionUser, id: string) {
 }
 
 /**
- * الكاتب يعدّل طبخته (طلب المالك 2026-12-20). المنشورة تعود للمراجعة كما تفعل إضافة صورة لها،
- * حتى لا يُنشر نص لم تره الإدارة. العدادات والتقييمات والإعجابات تبقى كما هي.
+ * الكاتب يعدّل طبخته (طلب المالك 2026-12-20): المنشورة تبقى منشورة ويصل الإدارة تنبيه «تم تعديل طبخة» برابطها،
+ * والمرفوضة تعود للمراجعة. العدادات والتقييمات والإعجابات تبقى كما هي.
  */
 export async function updateMyRecipe(
   user: SessionUser,
@@ -338,10 +372,13 @@ export async function updateMyRecipe(
 ) {
   const recipe = await ownRecipe(user, id);
   const v = recipeSchema.parse(input);
+  await checkCategory(v.categoryId);
   await rateLimit("recipes:edit:" + user.id, 60, 24 * 3600);
   await db().query(
     `UPDATE jdatna.recipes SET title=$2,ingredients=$3,method=$4,benefits=$5,notes=$6,author_name=$7,
-       use_real_name=$8,allow_share=$9,status='pending',review_note='',updated_at=now() WHERE id=$1`,
+       use_real_name=$8,allow_share=$9,category_id=$10,
+       status=CASE WHEN status='rejected' THEN 'pending' ELSE status END,
+       review_note=CASE WHEN status='rejected' THEN '' ELSE review_note END,updated_at=now() WHERE id=$1`,
     [
       recipe.id,
       v.title,
@@ -352,13 +389,17 @@ export async function updateMyRecipe(
       v.authorName,
       v.useRealName,
       v.allowShare,
+      v.categoryId,
     ],
   );
-  await notifyReviewers(v.title, recipe.id);
-  return { id: recipe.id, status: "pending" as const };
+  await notifyReviewers(v.title, recipe.id, recipe.status === "approved");
+  return {
+    id: recipe.id,
+    status: recipe.status === "rejected" ? ("pending" as const) : recipe.status,
+  };
 }
 
-/** صورة للطبخة (حتى 4): تُصغَّر وتُشفَّر كصور المنتجات. الصورة بعد الاعتماد تعيدها للمراجعة. */
+/** صورة للطبخة (حتى 4): تُصغَّر وتُشفَّر كصور المنتجات. المنشورة تبقى منشورة (قرار المالك 2026-12-20)، والمرفوضة تعود للمراجعة. */
 export async function addRecipeImage(
   user: SessionUser,
   recipeId: string,
@@ -386,7 +427,7 @@ export async function addRecipeImage(
     "INSERT INTO jdatna.recipe_images(id,recipe_id,object_key,size) VALUES($1,$2,$3,$4)",
     [id, recipe.id, key, data.length],
   );
-  if (recipe.status !== "pending")
+  if (recipe.status === "rejected")
     await db().query(
       "UPDATE jdatna.recipes SET status='pending',updated_at=now() WHERE id=$1",
       [recipe.id],
