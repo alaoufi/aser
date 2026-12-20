@@ -6,7 +6,8 @@ import { useEffect } from "react";
  * على أي مكان تختفي كذلك»). القائمة = `details` لوحتها فوق الصفحة (موضعها absolute أو fixed)، فلا تتأثر
  * الأقسام المطوية العادية («تفاصيل»، «خيارات أكثر»). تُغلق:
  * - بالضغط خارجها؛
- * - باختيار رابط أو زر منها (بعد تنفيذه)، إلا زرًا يفتح شيئًا داخلها (`aria-expanded`) أو داخل `data-keep-open`؛
+ * - باختيار رابط أو زر منها (بعد تنفيذه)، إلا زرًا يفتح شيئًا داخلها (`aria-expanded`)، أو داخل نافذة
+ *   فُتحت منها (`role=dialog`)، أو داخل `data-keep-open`؛
  * - بزر Escape.
  */
 const isPopup = (d: HTMLDetailsElement) => {
@@ -35,7 +36,8 @@ export function PopupDismiss() {
       if (!t?.closest || t.closest("summary")) return;
       const item = t.closest<HTMLElement>("a[href], button, [role=menuitem]");
       if (!item || item.hasAttribute("aria-expanded")) return;
-      if (item.closest("[data-keep-open]")) return;
+      // نافذة فُتحت من القائمة (مثل لوحة الألوان في قائمة الجوال) أو ما عُلّم بالإبقاء: لا تُغلق القائمة.
+      if (item.closest("[data-keep-open], [role=dialog]")) return;
       const menu = item.closest<HTMLDetailsElement>("details[open]");
       if (!menu || !isPopup(menu)) return;
       // بعد معالج الزر نفسه (نسخ الرابط، المشاركة…) لا قبله.

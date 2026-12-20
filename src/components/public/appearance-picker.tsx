@@ -84,8 +84,6 @@ export function AppearancePicker({
   }, [open]);
   function choose(key: PaletteKey) {
     setCurrent(key);
-    // الاختيار يُغلق القائمة (طلب المالك 2026-12-20).
-    setOpen(false);
     if (key === "sadu") delete document.documentElement.dataset.palette;
     else document.documentElement.dataset.palette = key;
     try {
