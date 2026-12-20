@@ -27,7 +27,13 @@ export async function getCategories(
  * الإخفاء بزر «إخفاء» في الإدارة. ومع كل قسم عدد الأسر والمنتجات التي تصل للعميل (0 للفارغ).
  */
 export async function publicCategories(region = ""): Promise<Category[]> {
-  if (!databaseConfigured()) return [];
+  // بلا قاعدة بيانات (تجربة الواجهة): الأقسام الافتراضية نفسها بأعداد صفرية، كما مع القاعدة.
+  if (!databaseConfigured())
+    return (await getCategories()).map((c) => ({
+      ...c,
+      familyCount: 0,
+      productCount: 0,
+    }));
   const [all, used] = await Promise.all([
     getCategories(),
     // قسم فيه منتج قابل للطلب (غير «غير متوفر»)، وفي نطاق العميل إن حُدد: منطقته أو يُشحن للمملكة.
