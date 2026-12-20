@@ -107,14 +107,27 @@ export async function recipesTeaser() {
   return value;
 }
 
-/** الطبخات المعتمدة للعامة، مع بحث اختياري في الاسم والمكونات. */
-export async function publicRecipes(q?: string) {
+/** ترتيب قائمة المكتبة (طلب المالك 2026-12-20): قائمة بيضاء حتى لا يدخل نص المستخدم في SQL. */
+export const RECIPE_SORTS = {
+  new: "r.reviewed_at DESC NULLS LAST",
+  views: "views DESC, r.reviewed_at DESC NULLS LAST",
+  likes: "likes DESC, r.reviewed_at DESC NULLS LAST",
+  rating:
+    'rating DESC NULLS LAST, "ratingCount" DESC, r.reviewed_at DESC NULLS LAST',
+  title: 'r.title COLLATE "C"',
+} as const;
+export type RecipeSort = keyof typeof RECIPE_SORTS;
+export const recipeSort = (v: unknown): RecipeSort =>
+  typeof v === "string" && v in RECIPE_SORTS ? (v as RecipeSort) : "new";
+
+/** الطبخات المعتمدة للعامة، مع بحث اختياري في الاسم والمكونات، وترتيب يختاره الزائر. */
+export async function publicRecipes(q?: string, sort: RecipeSort = "new") {
   const term = (q ?? "").trim().slice(0, 80);
   const rows = (
     await db().query(
       `${SELECT} WHERE r.status='approved'
        AND ($1='' OR ${normalized("r.title")} LIKE '%'||$1||'%' OR ${normalized("r.ingredients")} LIKE '%'||$1||'%')
-       ORDER BY r.reviewed_at DESC NULLS LAST LIMIT 200`,
+       ORDER BY ${RECIPE_SORTS[recipeSort(sort)]} LIMIT 200`,
       // بحث متسامح مع الحروف المتشابهة كما في بحث المنتجات.
       [normalizeArabic(term.replace(/[%_\\]/g, ""))],
     )
@@ -312,6 +325,37 @@ async function ownRecipe(user: SessionUser, id: string) {
   ).rows[0] as { id: string; status: RecipeStatus } | undefined;
   if (!row) throw new HttpError(404, "الطبخة غير موجودة");
   return row;
+}
+
+/**
+ * الكاتب يعدّل طبخته (طلب المالك 2026-12-20). المنشورة تعود للمراجعة كما تفعل إضافة صورة لها،
+ * حتى لا يُنشر نص لم تره الإدارة. العدادات والتقييمات والإعجابات تبقى كما هي.
+ */
+export async function updateMyRecipe(
+  user: SessionUser,
+  id: string,
+  input: unknown,
+) {
+  const recipe = await ownRecipe(user, id);
+  const v = recipeSchema.parse(input);
+  await rateLimit("recipes:edit:" + user.id, 60, 24 * 3600);
+  await db().query(
+    `UPDATE jdatna.recipes SET title=$2,ingredients=$3,method=$4,benefits=$5,notes=$6,author_name=$7,
+       use_real_name=$8,allow_share=$9,status='pending',review_note='',updated_at=now() WHERE id=$1`,
+    [
+      recipe.id,
+      v.title,
+      v.ingredients,
+      v.method,
+      v.benefits,
+      v.notes,
+      v.authorName,
+      v.useRealName,
+      v.allowShare,
+    ],
+  );
+  await notifyReviewers(v.title, recipe.id);
+  return { id: recipe.id, status: "pending" as const };
 }
 
 /** صورة للطبخة (حتى 4): تُصغَّر وتُشفَّر كصور المنتجات. الصورة بعد الاعتماد تعيدها للمراجعة. */

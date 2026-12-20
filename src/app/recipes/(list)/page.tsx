@@ -3,7 +3,8 @@ import { PageShare } from "@/components/public/page-share";
 import Link from "next/link";
 import { StarDefs, Stars } from "@/components/public/stars";
 import { getSiteTexts } from "@/server/settings";
-import { publicRecipes } from "@/server/recipes";
+import { publicRecipes, RECIPE_SORTS, recipeSort } from "@/server/recipes";
+import { RecipeSortSelect } from "@/components/public/recipe-sort";
 import { RecipesMine } from "@/components/public/recipes";
 import { pageTitle } from "@/app/page-title";
 
@@ -20,14 +21,18 @@ export const dynamic = "force-dynamic";
 export default async function RecipesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string | string[] }>;
+  searchParams: Promise<{ q?: string | string[]; sort?: string | string[] }>;
 }) {
-  const raw = (await searchParams).q;
-  const q = (Array.isArray(raw) ? raw[0] : raw)?.trim().slice(0, 80) ?? "";
+  const sp = await searchParams;
+  const first = (v?: string | string[]) => (Array.isArray(v) ? v[0] : v);
+  const q = first(sp.q)?.trim().slice(0, 80) ?? "";
+  const sort = recipeSort(first(sp.sort));
   const [texts, recipes] = await Promise.all([
     getSiteTexts(),
-    publicRecipes(q),
+    publicRecipes(q, sort),
   ]);
+  const sortLabel = (k: string) =>
+    texts[`recipes.sort.${k}` as keyof typeof texts] || k;
   return (
     <article className="wrap page-space recipes-page">
       <h1>{texts["recipes.title"] || "مكتبة أكلات جدتنا"}</h1>
@@ -47,7 +52,22 @@ export default async function RecipesPage({
         <button type="submit" className="button secondary">
           {texts["recipes.searchButton"] || "ابحث"}
         </button>
+        <RecipeSortSelect
+          label={texts["recipes.sort"] || "الترتيب"}
+          value={sort}
+          options={Object.keys(RECIPE_SORTS).map((k) => ({
+            value: k,
+            label: sortLabel(k),
+          }))}
+        />
       </form>
+      {/* كل الطبخات المنشورة لكل الأعضاء، قائمة مرتبة (طلب المالك 2026-12-20). */}
+      <h2 className="recipes-all-title">
+        {(texts["recipes.all"] || "كل الطبخات ({n})").replace(
+          "{n}",
+          String(recipes.length),
+        )}
+      </h2>
       {recipes.length === 0 ? (
         <p className="muted">
           {q
@@ -55,7 +75,7 @@ export default async function RecipesPage({
             : texts["recipes.empty"] || "لا توجد طبخات منشورة بعد."}
         </p>
       ) : (
-        <ul className="recipes-grid">
+        <ol className="recipes-grid">
           {recipes.map((r) => (
             <li key={r.id}>
               <Link href={`/recipes/${r.id}`} className="recipe-card">
@@ -86,7 +106,7 @@ export default async function RecipesPage({
               </Link>
             </li>
           ))}
-        </ul>
+        </ol>
       )}
     </article>
   );

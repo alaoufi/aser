@@ -145,6 +145,7 @@ export const texts = {
   "x.misc.title.privacy": "سياسة الخصوصية",
   "x.misc.title.producers": "الأسر المنتجة — أكل بيت من بيوت أهلنا",
   "x.misc.title.recipeNew": "أضف طبختك",
+  "x.misc.title.recipeEdit": "تعديل الطبخة",
   "x.misc.title.recipes": "مكتبة أكلات جدتنا",
   "x.misc.title.search": "البحث",
   "x.misc.title.suggestions": "الاقتراحات",

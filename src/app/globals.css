@@ -5196,8 +5196,24 @@ section.home-producers {
 /* «مكتبة الطبخات» (9.19.0.0، طلب المالك 2026-12-16). */
 .recipes-search {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin: 16px 0;
+}
+/* الترتيب وعنوان «كل الطبخات» (9.19.4.0، طلب المالك 2026-12-20). */
+.recipes-sort {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-basis: 100%;
+}
+.recipes-sort select {
+  flex: 1;
+  min-height: 44px;
+}
+.recipes-all-title {
+  margin: 8px 0 10px;
+  font-size: 1.1rem;
 }
 .recipes-search input {
   flex: 1;
@@ -5211,6 +5227,30 @@ section.home-producers {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: 14px;
+  counter-reset: recipe;
+}
+/* رقم الطبخة في القائمة المرتبة. */
+.recipes-grid > li {
+  position: relative;
+  counter-increment: recipe;
+}
+.recipes-grid > li::before {
+  content: counter(recipe);
+  position: absolute;
+  top: 16px;
+  inset-inline-start: 16px;
+  z-index: 1;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #7a4a24;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9rem;
+  line-height: 28px;
+  text-align: center;
+  pointer-events: none;
 }
 .recipe-card {
   display: flex;
