@@ -172,7 +172,10 @@ function Flags({ onChange }: { onChange: () => void }) {
     try {
       await api(`/api/admin/moderation/flags/${id}`, {
         method: "POST",
-        saved: "حُفظ القرار",
+        saved:
+          decision === "ok"
+            ? "حُفظ القرار: الرسالة سليمة، أُزيلت من قائمة البلاغات"
+            : "حُفظ القرار: نُبّه المرسل على مخالفته",
         body: JSON.stringify({ decision, note }),
       });
       setOpen(null);

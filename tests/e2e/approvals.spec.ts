@@ -258,10 +258,19 @@ test("admin extends a late family's document deadline or hides its products unti
     path: "test-results/docs-admin.png",
     fullPage: true,
   });
-  await box.getByLabel("مدة التمديد").selectOption("30");
+  // التمديد بالأشهر، ورسالة تقول ماذا مُدّد ولمن (طلب المالك 2026-12-20).
+  await expect(box.getByLabel("مدة التمديد").locator("option")).toHaveText([
+    "شهرًا",
+    "شهرين",
+    "ثلاثة أشهر",
+  ]);
+  await box.getByLabel("مدة التمديد").selectOption("3");
   await box.getByRole("button", { name: "تمديد المهلة" }).click();
   await expect.poll(() => sent.length).toBe(2);
-  expect(sent[1]).toEqual({ action: "extend", days: 30 });
+  expect(sent[1]).toEqual({ action: "extend", months: 3 });
+  await expect(page.locator(".save-toast")).toContainText(
+    "تم تمديد مهلة مستندات أسرة «شاهي متأخرة» ثلاثة أشهر",
+  );
   await expect(
     box.getByRole("button", { name: "إخفاء المنتجات حتى رفع المستندات" }),
   ).toBeVisible();

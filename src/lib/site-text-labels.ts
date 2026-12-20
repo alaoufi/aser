@@ -417,6 +417,7 @@ export const siteTextLabels: Record<
   ],
   "guide.family.step8": ["دليل المستخدم", "انضمام الأسرة: الخطوة 8"],
   "guide.family.step9": ["دليل المستخدم", "انضمام الأسرة: الخطوة 9"],
+  "guide.family.step10": ["دليل المستخدم", "انضمام الأسرة: الخطوة 10"],
   "guide.family.link1": [
     "دليل المستخدم",
     "انضمام الأسرة وعرض المنتجات: الرابط 1",
@@ -608,7 +609,6 @@ export const siteTextLabels: Record<
   "docs.admin.title": ["تسجيل الأسرة", "عنوان قرار المهلة في بطاقة الأسرة"],
   "docs.admin.hiddenNow": ["تسجيل الأسرة", "حالة: المنتجات مخفية"],
   "docs.admin.days": ["تسجيل الأسرة", "اسم قائمة مدة التمديد"],
-  "docs.admin.daysOption": ["تسجيل الأسرة", "خيار مدة التمديد"],
   "docs.admin.extend": ["تسجيل الأسرة", "زر التمديد"],
   "docs.admin.hide": ["تسجيل الأسرة", "زر الإخفاء"],
   "docs.admin.productTag": ["تسجيل الأسرة", "وسم المنتج عند الإدارة"],
@@ -1145,6 +1145,14 @@ export const siteTextLabels: Record<
   ],
   "msg.courier.approved.title": ["رسائل المندوبين", "اعتماد المندوب: العنوان"],
   "msg.courier.approved.body": ["رسائل المندوبين", "اعتماد المندوب: النص"],
+  "msg.docs.soon.title": [
+    "رسائل مستندات الأسرة",
+    "قبل انتهاء المهلة بعشرة أيام: العنوان",
+  ],
+  "msg.docs.soon.body": [
+    "رسائل مستندات الأسرة",
+    "قبل انتهاء المهلة بعشرة أيام: النص ({due} التاريخ)",
+  ],
   "msg.docs.late.title": ["رسائل مستندات الأسرة", "انتهاء المهلة: العنوان"],
   "msg.docs.late.body": ["رسائل مستندات الأسرة", "انتهاء المهلة: النص"],
   "msg.docs.extend.title": ["رسائل مستندات الأسرة", "تمديد المهلة: العنوان"],
@@ -1166,6 +1174,14 @@ export const siteTextLabels: Record<
   "alert.family.document.body": [
     "تنبيهات الإدارة",
     "مستند جديد: النص ({name})",
+  ],
+  "alert.family.soon.title": [
+    "تنبيهات الإدارة",
+    "مهلة مستندات تنتهي خلال 10 أيام: العنوان",
+  ],
+  "alert.family.soon.body": [
+    "تنبيهات الإدارة",
+    "مهلة مستندات تنتهي خلال 10 أيام: النص ({name}، {due})",
   ],
   "alert.family.late.title": ["تنبيهات الإدارة", "تأخر المستندات: العنوان"],
   "alert.family.late.body": [
