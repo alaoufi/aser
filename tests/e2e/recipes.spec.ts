@@ -160,6 +160,41 @@ test.describe("recipes library", () => {
     const card = admin.getByRole("article", { name: title });
     await expect(card).toContainText("كوبان طحين");
     await expect(card).toContainText("يأذن بنشرها في الكتاب");
+    // التصنيف من أقسام الموقع نفسها، وتغييره من الإدارة (2026-12-20).
+    const adminCat = card.getByLabel(`تصنيف ${title}`);
+    await expect(adminCat).toHaveValue(categoryId!);
+    await expect(
+      admin
+        .locator('section[aria-labelledby="recipes-admin-title"]')
+        .getByRole("link", { name: "الأقسام", exact: true }),
+    ).toHaveAttribute("href", "/admin/categories");
+    await adminCat.selectOption("");
+    await expect(admin.locator(".save-toast")).toContainText(
+      "حُفظ تصنيف الطبخة",
+    );
+    await expect
+      .poll(
+        async () =>
+          (
+            await pool.query(
+              "SELECT category_id FROM jdatna.recipes WHERE id=$1",
+              [id],
+            )
+          ).rows[0].category_id,
+      )
+      .toBe(null);
+    await adminCat.selectOption(categoryId!);
+    await expect
+      .poll(
+        async () =>
+          (
+            await pool.query(
+              "SELECT category_id FROM jdatna.recipes WHERE id=$1",
+              [id],
+            )
+          ).rows[0].category_id,
+      )
+      .toBe(categoryId);
     await card.getByRole("button", { name: "اعتماد ونشر" }).click();
     await expect(card).toHaveCount(0);
     expect(

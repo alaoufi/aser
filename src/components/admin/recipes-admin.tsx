@@ -29,8 +29,21 @@ type Recipe = {
   pdfDownloads: number;
   shares: number;
   views: number;
+  categoryId: string | null;
+  category: string | null;
+  suggestedCategoryId: string | null;
 };
-type Data = { recipes: Recipe[]; counts: Partial<Record<Status, number>> };
+type Data = {
+  recipes: Recipe[];
+  counts: Partial<Record<Status, number>>;
+  /** أقسام الموقع نفسها؛ تُدار من «الأقسام» فيكون التحكم واحدًا (طلب المالك 2026-12-20). */
+  categories: { id: string; label: string }[];
+  uncategorized: number;
+};
+type AutoResult = {
+  done: { title: string; category: string }[];
+  left: string[];
+};
 const LABEL: Record<Status, string> = {
   pending: "بانتظار المراجعة",
   approved: "منشورة",
@@ -54,6 +67,7 @@ export function RecipesAdmin() {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [auto, setAuto] = useState<AutoResult | null>(null);
   const load = useCallback(
     (st: Status) =>
       api<Data>(`/api/admin/recipes?status=${st}`)
@@ -84,6 +98,52 @@ export function RecipesAdmin() {
       setBusy(false);
     }
   }
+  async function setCategory(id: string, categoryId: string) {
+    setBusy(true);
+    try {
+      setData(
+        await api<Data>(`/api/admin/recipes/category?status=${status}`, {
+          method: "PUT",
+          saved: "حُفظ تصنيف الطبخة",
+          body: JSON.stringify({ id, categoryId: categoryId || null }),
+        }),
+      );
+      setError("");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function autoCategorize() {
+    if (
+      !(await askConfirm(
+        `تصنيف ${data?.uncategorized ?? 0} طبخة بلا تصنيف تلقائيًا من أسمائها؟ ما لا يُعرف قسمه يبقى لتصنفه بيدك، وتستطيع تغيير أي تصنيف بعدها.`,
+        { yes: "نعم، صنّفها" },
+      ))
+    )
+      return;
+    setBusy(true);
+    try {
+      const r = await api<Data & AutoResult>(
+        `/api/admin/recipes/category?status=${status}`,
+        {
+          method: "POST",
+          saved: false,
+          body: "{}",
+        },
+      );
+      setData(r);
+      setAuto({ done: r.done, left: r.left });
+      setError("");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const label = (id: string | null) =>
+    data?.categories.find((c) => c.id === id)?.label ?? "";
   return (
     <section aria-labelledby="recipes-admin-title">
       <h2 id="recipes-admin-title">مكتبة أكلات جدتنا</h2>
@@ -91,6 +151,46 @@ export function RecipesAdmin() {
         يضيف الأعضاء طبخاتهم، ولا تظهر في «مكتبة أكلات جدتنا» حتى تعتمدها. الرفض
         يحتاج سببًا يصل للكاتب.
       </p>
+      <p className={s.muted}>
+        تصنيفات الطبخات هي أقسام الموقع نفسها: إضافتها وتسميتها وإخفاؤها من{" "}
+        <Link href="/admin/categories">الأقسام</Link>، فتتغير في المتجر والمكتبة
+        معًا.
+      </p>
+      {data && data.uncategorized > 0 && (
+        <div className={s.notice} role="group" aria-label="طبخات بلا تصنيف">
+          <p>
+            {data.uncategorized} طبخة بلا تصنيف (في كل الحالات). التصنيف
+            التلقائي يقترح قسمها من اسمها.
+          </p>
+          <button
+            type="button"
+            className={s.button}
+            disabled={busy}
+            onClick={autoCategorize}
+          >
+            🏷️ صنّف الطبخات تلقائيًا
+          </button>
+        </div>
+      )}
+      {auto && (
+        <div className={s.notice} role="status">
+          <p>
+            صُنّفت {auto.done.length} طبخة
+            {auto.left.length
+              ? `، وبقيت ${auto.left.length} تحتاج تصنيفًا يدويًا: ${auto.left.join("، ")}`
+              : "."}
+          </p>
+          {auto.done.length > 0 && (
+            <ul>
+              {auto.done.map((d) => (
+                <li key={d.title + d.category}>
+                  {d.title} ← {d.category}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       <div className={s.actions} role="group" aria-label="الحالة">
         {(Object.keys(LABEL) as Status[]).map((k) => (
           <button
@@ -130,6 +230,36 @@ export function RecipesAdmin() {
               ? "يأذن بنشرها في الكتاب"
               : "لا يأذن بنشرها في الكتاب"}
           </p>
+          <div className={s.actions}>
+            <label>
+              التصنيف{" "}
+              <select
+                aria-label={`تصنيف ${r.title}`}
+                value={r.categoryId ?? ""}
+                disabled={busy}
+                onChange={(e) => void setCategory(r.id, e.target.value)}
+              >
+                <option value="">بلا تصنيف</option>
+                {data.categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {!r.categoryId && r.suggestedCategoryId && (
+              <button
+                type="button"
+                className={s.buttonSecondary}
+                disabled={busy}
+                onClick={() =>
+                  void setCategory(r.id, r.suggestedCategoryId ?? "")
+                }
+              >
+                اعتمد المقترح: {label(r.suggestedCategoryId)}
+              </button>
+            )}
+          </div>
           {r.status === "approved" && (
             <p className={s.muted}>
               👁 {r.views} مشاهدة · ♥ {r.likes} إعجاب · 📄 {r.pdfDownloads} تنزيل
