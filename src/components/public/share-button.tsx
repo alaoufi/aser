@@ -1,6 +1,7 @@
 "use client";
 import { T, useTx } from "@/components/site-texts";
 import { SITE_URL } from "@/lib/seo";
+import { showSaved } from "@/components/forms/session";
 import { useState } from "react";
 
 const e = encodeURIComponent;
@@ -107,11 +108,12 @@ export function ShareButton({
   async function copy(app?: string) {
     try {
       await navigator.clipboard.writeText(link());
-      setMessage(
-        app
-          ? txb("x.widgets.share.copiedFor", { app })
-          : txb("x.widgets.share.copied"),
-      );
+      const done = app
+        ? txb("x.widgets.share.copiedFor", { app })
+        : txb("x.widgets.share.copied");
+      setMessage(done);
+      // القائمة تُغلق بعد الاختيار، فتظهر رسالة النسخ أسفل الشاشة أيضًا.
+      showSaved(done);
     } catch {
       setMessage(txb("x.widgets.share.longPress"));
     }

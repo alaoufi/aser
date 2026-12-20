@@ -17,6 +17,7 @@ import { PushSetup } from "@/components/public/push-setup";
 import { InviteClipboard } from "@/components/public/invite-clipboard";
 import { SaveToast } from "@/components/public/save-toast";
 import { ConfirmHost } from "@/components/public/confirm-host";
+import { PopupDismiss } from "@/components/public/popup-dismiss";
 import { MessageAlert, MessagesLink } from "@/components/public/message-alert";
 import { FamilyWelcome } from "@/components/public/family-welcome";
 import { settingValues } from "@/server/admin-settings";
@@ -423,6 +424,7 @@ export default async function RootLayout({
           <NavProgress />
           <SaveToast />
           <ConfirmHost />
+          <PopupDismiss />
           <SiteOnly>
             <FamilyWelcome
               texts={{

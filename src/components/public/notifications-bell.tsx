@@ -169,7 +169,11 @@ export function NotificationsBell() {
         <div className="notif-head">
           <strong>{txb("notif.label")}</strong>
           {unread > 0 && (
-            <button type="button" onClick={() => read({ read: "all" })}>
+            <button
+              type="button"
+              data-keep-open
+              onClick={() => read({ read: "all" })}
+            >
               {txb("notif.readAll")}
             </button>
           )}
