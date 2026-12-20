@@ -192,6 +192,7 @@ export const labels: Record<keyof typeof texts, string> = {
   "x.misc.title.privacy": "عنوان تبويب المتصفح: صفحة سياسة الخصوصية",
   "x.misc.title.producers": "عنوان تبويب المتصفح: صفحة الأسر المنتجة",
   "x.misc.title.recipeNew": "عنوان تبويب المتصفح: صفحة إضافة طبخة",
+  "x.misc.title.recipeEdit": "عنوان تبويب المتصفح: صفحة تعديل طبخة",
   "x.misc.title.recipes":
     "عنوان تبويب المتصفح: صفحة مكتبة الطبخات، وصفحة طبخة غير موجودة",
   "x.misc.title.search": "عنوان تبويب المتصفح: صفحة البحث",

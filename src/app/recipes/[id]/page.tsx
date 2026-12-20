@@ -8,6 +8,7 @@ import { sessionUser } from "@/server/auth";
 import { getRecipe } from "@/server/recipes";
 import {
   RecipeDelete,
+  RecipeEditLink,
   RecipeShare,
   RecipeShareTop,
 } from "@/components/public/recipes";
@@ -131,6 +132,7 @@ export default async function RecipePage({
       {section(t("recipes.benefits", "فوائدها"), r.benefits)}
       {section(t("recipes.notes", "ملاحظات"), r.notes)}
       {r.status === "approved" && <RecipeShare title={r.title} />}
+      {r.mine && <RecipeEditLink id={r.id} />}
       {r.mine && <RecipeDelete id={r.id} title={r.title} />}
       <p className="print-only recipe-print-source">
         {t("recipes.printSource", "من مكتبة أكلات جدتنا: {url}").replace(

@@ -70,14 +70,30 @@ export function RecipesMine() {
   );
 }
 
-/** نموذج إضافة طبخة: النص أولًا، ثم الصور واحدة واحدة. */
-export function RecipeForm() {
+/** بيانات الطبخة لنموذج التعديل (طلب المالك 2026-12-20). */
+export type RecipeDraft = {
+  id: string;
+  title: string;
+  ingredients: string;
+  method: string;
+  benefits: string;
+  notes: string;
+  authorName: string;
+  useRealName: boolean;
+  allowShare: boolean;
+  approved: boolean;
+  imagesCount: number;
+};
+
+/** نموذج إضافة طبخة أو تعديلها: النص أولًا، ثم الصور واحدة واحدة. التعديل يُحفظ بعد تأكيد. */
+export function RecipeForm({ initial }: { initial?: RecipeDraft } = {}) {
   const { user, ready } = useSession();
   const { txb } = useTx();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [realName, setRealName] = useState(false);
+  const [realName, setRealName] = useState(initial?.useRealName ?? false);
+  const maxImages = MAX_IMAGES - (initial?.imagesCount ?? 0);
   if (!ready) return null;
   if (!user)
     return (
@@ -93,27 +109,43 @@ export function RecipeForm() {
     const files = f
       .getAll("images")
       .filter((x): x is File => x instanceof File && x.size > 0);
-    if (files.length > MAX_IMAGES) {
+    if (files.length > maxImages) {
       setError(txb("recipes.form.tooMany"));
       return;
     }
+    if (
+      initial &&
+      !(await askConfirm(
+        txb(
+          initial.approved
+            ? "recipes.edit.confirmApproved"
+            : "recipes.edit.confirm",
+          { title: String(f.get("title") ?? "") },
+        ),
+        { yes: txb("recipes.edit.confirmYes") },
+      ))
+    )
+      return;
     setBusy(true);
     setError("");
     try {
-      const { id } = await api<{ id: string }>("/api/recipes", {
-        method: "POST",
-        saved: false,
-        body: JSON.stringify({
-          title: f.get("title"),
-          ingredients: f.get("ingredients"),
-          method: f.get("method"),
-          benefits: f.get("benefits") ?? "",
-          notes: f.get("notes") ?? "",
-          authorName: f.get("authorName"),
-          useRealName: f.get("useRealName") === "on",
-          allowShare: f.get("allowShare") === "on",
-        }),
-      });
+      const { id } = await api<{ id: string }>(
+        initial ? `/api/recipes/${initial.id}` : "/api/recipes",
+        {
+          method: initial ? "PATCH" : "POST",
+          saved: initial ? "toast.recipeUpdated" : false,
+          body: JSON.stringify({
+            title: f.get("title"),
+            ingredients: f.get("ingredients"),
+            method: f.get("method"),
+            benefits: f.get("benefits") ?? "",
+            notes: f.get("notes") ?? "",
+            authorName: f.get("authorName"),
+            useRealName: f.get("useRealName") === "on",
+            allowShare: f.get("allowShare") === "on",
+          }),
+        },
+      );
       for (const file of files) {
         const body = new FormData();
         body.set("file", file);
@@ -129,7 +161,8 @@ export function RecipeForm() {
           );
         }
       }
-      router.push(`/recipes/${id}?sent=1`);
+      router.push(initial ? `/recipes/${id}` : `/recipes/${id}?sent=1`);
+      router.refresh();
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -139,7 +172,13 @@ export function RecipeForm() {
     <form className="recipe-form" onSubmit={submit}>
       <label>
         <T k="recipes.form.name" />
-        <input name="title" required minLength={2} maxLength={120} />
+        <input
+          name="title"
+          required
+          minLength={2}
+          maxLength={120}
+          defaultValue={initial?.title}
+        />
       </label>
       <label>
         <T k="recipes.form.ingredients" />
@@ -150,6 +189,7 @@ export function RecipeForm() {
           maxLength={5000}
           rows={6}
           placeholder={txb("recipes.form.ingredientsHint")}
+          defaultValue={initial?.ingredients}
         />
       </label>
       <label>
@@ -160,24 +200,37 @@ export function RecipeForm() {
           minLength={3}
           maxLength={10000}
           rows={8}
+          defaultValue={initial?.method}
         />
       </label>
       <label>
         <T k="recipes.form.benefits" />
-        <textarea name="benefits" maxLength={3000} rows={3} />
-      </label>
-      <label>
-        <T k="recipes.form.images" />
-        <input
-          type="file"
-          name="images"
-          accept="image/jpeg,image/png"
-          multiple
+        <textarea
+          name="benefits"
+          maxLength={3000}
+          rows={3}
+          defaultValue={initial?.benefits}
         />
       </label>
+      {maxImages > 0 && (
+        <label>
+          <T k="recipes.form.images" />
+          <input
+            type="file"
+            name="images"
+            accept="image/jpeg,image/png"
+            multiple
+          />
+        </label>
+      )}
       <label>
         <T k="recipes.form.notes" />
-        <textarea name="notes" maxLength={3000} rows={3} />
+        <textarea
+          name="notes"
+          maxLength={3000}
+          rows={3}
+          defaultValue={initial?.notes}
+        />
       </label>
       <label>
         <T k="recipes.form.author" />
@@ -186,7 +239,7 @@ export function RecipeForm() {
           required
           minLength={2}
           maxLength={80}
-          defaultValue={user.name}
+          defaultValue={initial?.authorName ?? user.name}
           disabled={realName}
         />
       </label>
@@ -201,12 +254,18 @@ export function RecipeForm() {
         <T k="recipes.form.realName" vars={{ name: user.name }} />
       </label>
       <label className="recipe-check">
-        <input type="checkbox" name="allowShare" />
+        <input
+          type="checkbox"
+          name="allowShare"
+          defaultChecked={initial?.allowShare}
+        />
         <T k="recipes.form.allowShare" />
       </label>
       {error && <p role="alert">{error}</p>}
       <button type="submit" className="button" disabled={busy}>
-        {busy ? txb("recipes.form.sending") : txb("recipes.form.submit")}
+        {busy
+          ? txb("recipes.form.sending")
+          : txb(initial ? "recipes.edit.save" : "recipes.form.submit")}
       </button>
     </form>
   );
@@ -359,6 +418,17 @@ function printAs(title: string) {
   document.title = title;
   window.print();
   document.title = before;
+}
+
+/** الكاتب يعدّل طبخته (طلب المالك 2026-12-20). */
+export function RecipeEditLink({ id }: { id: string }) {
+  return (
+    <p className="no-print">
+      <Link className="button secondary" href={`/recipes/${id}/edit`}>
+        <T k="recipes.edit" />
+      </Link>
+    </p>
+  );
 }
 
 /** الكاتب يحذف طبخته. */
