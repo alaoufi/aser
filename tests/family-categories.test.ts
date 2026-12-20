@@ -9,6 +9,12 @@ import {
   ownProfile,
 } from "../src/server/management";
 import { publicCategories } from "../src/server/catalog";
+import {
+  categoryProducts,
+  deleteCategory,
+  moveCategoryProducts,
+} from "../src/server/admin";
+import type { SessionUser } from "../src/lib/types";
 
 test(
   "isolated family categories: required at signup, editable without review, gate products and public visibility",
@@ -24,7 +30,8 @@ test(
       doc = randomUUID(),
       tag = randomUUID().slice(0, 8);
     const catA = "fc-a-" + tag,
-      catB = "fc-b-" + tag;
+      catB = "fc-b-" + tag,
+      catC = "fc-c-" + tag;
     let pid: string | undefined;
     let productId: string | undefined;
     const user = {
@@ -34,7 +41,7 @@ test(
       role: "customer" as const,
     };
     try {
-      for (const id of [catA, catB])
+      for (const id of [catA, catB, catC])
         await pool.query(
           "INSERT INTO jdatna.categories(id,name,slug,icon) VALUES($1,$1,$1,'✦')",
           [id],
@@ -136,6 +143,80 @@ test(
         catB,
       ]);
       assert.equal(await visible(catB), false, "hidden by admin: hidden");
+
+      // نقل المنتجات من قسم لآخر (طلب المالك 2026-12-20) ليتحرر القسم فيُحذف.
+      // المشرف: حساب موجود (سجل الإدارة يربط الفاعل بحسابه).
+      const admin = {
+        id: uid,
+        name: "مشرف",
+        role: "customer",
+        permissions: ["categories"],
+      } as unknown as SessionUser;
+      const member = { ...admin, permissions: [] } as unknown as SessionUser;
+      await assert.rejects(
+        moveCategoryProducts(member, { from: catA, to: catC }),
+        { status: 403 },
+      );
+      await assert.rejects(
+        moveCategoryProducts(admin, { from: catA, to: catA }),
+        /قسمًا آخر/,
+      );
+      assert.deepEqual(
+        (await categoryProducts(admin, catA)).map((p) => p.id),
+        [productId],
+      );
+      const moved = await moveCategoryProducts(admin, { from: catA, to: catC });
+      assert.deepEqual(moved, {
+        moved: 1,
+        familiesAdded: 1,
+        fromName: catA,
+        toName: catC,
+      });
+      const cats = async (sql: string, id: string) =>
+        (await pool.query(sql, [id])).rows.map((r) => r.category_id).sort();
+      assert.deepEqual(
+        await cats(
+          "SELECT category_id FROM jdatna.product_categories WHERE product_id=$1",
+          productId!,
+        ),
+        [catC],
+      );
+      // القسم الجديد أُضيف لأقسام الأسرة، وأقسامها القديمة باقية.
+      assert.deepEqual(
+        await cats(
+          "SELECT category_id FROM jdatna.producer_categories WHERE producer_id=$1",
+          pid!,
+        ),
+        [catA, catB, catC].sort(),
+      );
+      assert.deepEqual(await categoryProducts(admin, catA), []);
+      await assert.rejects(
+        moveCategoryProducts(admin, { from: catA, to: catC }),
+        /لا توجد منتجات/,
+      );
+      // نقل منتج بعينه يعيده.
+      await moveCategoryProducts(admin, {
+        from: catC,
+        to: catA,
+        productIds: [productId!],
+      });
+      assert.deepEqual(
+        await cats(
+          "SELECT category_id FROM jdatna.product_categories WHERE product_id=$1",
+          productId!,
+        ),
+        [catA],
+      );
+      // القسم الفارغ يُحذف بلا تأكيد على منتجات.
+      await deleteCategory(admin, { id: catC });
+      assert.equal(
+        (
+          await pool.query("SELECT 1 FROM jdatna.categories WHERE id=$1", [
+            catC,
+          ])
+        ).rowCount,
+        0,
+      );
     } finally {
       if (productId) {
         await pool.query(
@@ -162,9 +243,17 @@ test(
       await pool.query("DELETE FROM jdatna.producer_documents WHERE id=$1", [
         doc,
       ]);
+      await pool.query(
+        "DELETE FROM jdatna.admin_audit_logs WHERE actor_id=$1",
+        [uid],
+      );
       await pool.query("DELETE FROM jdatna.users WHERE id=$1", [uid]);
+      await pool.query(
+        "DELETE FROM jdatna.producer_categories WHERE category_id=$1",
+        [catC],
+      );
       await pool.query("DELETE FROM jdatna.categories WHERE id=ANY($1)", [
-        [catA, catB],
+        [catA, catB, catC],
       ]);
       await pool.end();
     }
