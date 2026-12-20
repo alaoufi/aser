@@ -78,8 +78,11 @@ test("when the connection drops the app shows a branded retry page, then recover
     .toBe(true);
   await context.setOffline(true);
   await page.goto("/browse").catch(() => {});
-  // السبب واضح: الجهاز غير متصل بالإنترنت.
-  await expect(page.getByText("جهازك غير متصل بالإنترنت")).toBeVisible();
+  // السبب واضح: الجهاز غير متصل بالإنترنت. عامل الخدمة يعيد المحاولة مرتين (ثانية ثم ثانيتان) قبل صفحة
+  // الانقطاع حين لا يرى أن الجهاز بلا شبكة، فالمهلة أطول من الافتراضي (كانت تتعثر أحيانًا في CI).
+  await expect(page.getByText("جهازك غير متصل بالإنترنت")).toBeVisible({
+    timeout: 15_000,
+  });
   await expect(
     page.getByRole("button", { name: "أعد المحاولة الآن" }),
   ).toBeVisible();

@@ -1,14 +1,21 @@
 import { test, expect } from "@playwright/test";
 import { categories } from "../../src/server/constants";
-test("categories stay hidden publicly until a family chose them and published a product", async ({
+test("every visible category is public at once, even before it has products", async ({
   page,
 }) => {
-  // بيئة الاختبار بلا منتجات منشورة: لا أقسام على الرئيسية ولا في القوائم العامة.
+  // قرار المالك 2026-12-20: القسم يظهر فور إضافته في الإدارة، ولو فارغًا، في الرئيسية والبحث وكل القوائم.
+  const visible = categories.filter((c) => !c.hidden);
   await page.goto("/");
-  await expect(page.locator("#home-category")).toHaveCount(0);
   await expect(
     page.locator("main").getByRole("link", { name: "متوفر الآن" }),
   ).toBeVisible();
+  const homeCategory = page.locator("main select[name=category]").first();
+  expect(await homeCategory.locator("option").count()).toBeGreaterThanOrEqual(
+    visible.length + 1,
+  );
+  await expect(homeCategory.locator('option[value="hot-tea"]')).toHaveText(
+    "شاهي",
+  );
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     expect(
@@ -18,9 +25,14 @@ test("categories stay hidden publicly until a family chose them and published a 
     ).toBe(true);
   }
   await page.goto("/browse");
-  await expect(page.locator("select[name=category] option")).toHaveCount(1);
+  expect(
+    await page.locator("select[name=category] option").count(),
+  ).toBeGreaterThanOrEqual(visible.length + 1);
   await page.goto("/browse?by=category");
-  await expect(page.getByText("لا توجد أقسام فيها منتجات بعد")).toBeVisible();
+  await expect(page.getByText("لا توجد أقسام فيها منتجات بعد")).toHaveCount(0);
+  await expect(
+    page.locator(".directory-list a", { hasText: "منتجات الألبان" }),
+  ).toHaveClass(/is-empty/);
 });
 test("an opened category page still names its full path even before it has products", async ({
   page,
