@@ -258,15 +258,25 @@ export async function moveCategoryFamilies(user: SessionUser, input: unknown) {
       "DELETE FROM jdatna.producer_categories WHERE category_id=$2 AND producer_id=ANY($1::uuid[])",
       [families, v.from],
     );
+    // صور مكتبة هذه الأسر في القسم القديم تنتقل معها (2026-12-21).
+    const photos =
+      (
+        await client.query(
+          "UPDATE jdatna.photo_library SET category_id=$2 WHERE category_id=$3 AND producer_id=ANY($1::uuid[])",
+          [families, v.to, v.from],
+        )
+      ).rowCount ?? 0;
     await audit(client, user, "category.moveFamilies", null, {
       from: v.from,
       to: v.to,
       families,
       products: products.length,
+      photos,
     });
     return {
       moved: families.length,
       products: products.length,
+      photos,
       fromName,
       toName,
     };
@@ -438,19 +448,53 @@ export async function deleteCategory(user: SessionUser, input: unknown) {
       )
     ).rows as { id: string; kept: boolean; age: number }[];
     const gone = active.filter((p) => !p.kept).map((p) => p.id);
-    if (active.length && !deleteProducts) {
-      const newest = Math.min(...active.map((p) => Number(p.age)));
+    // كل ارتباطات القسم (بلاغ المالك 2026-12-21: «عند حذف القسم وضّح ما هي الارتباطات»؛ كانت صور مكتبة
+    // الأسر تمنع الحذف بخطأ غير مفهوم). تُعرض كلها في تأكيد واحد بأثر الحذف على كل منها.
+    const count = async (sql: string) =>
+      Number((await client.query(sql, [id])).rows[0].n);
+    const links = {
+      families: await count(
+        "SELECT count(*)::int AS n FROM jdatna.producer_categories WHERE category_id=$1",
+      ),
+      photos: await count(
+        "SELECT count(*)::int AS n FROM jdatna.photo_library WHERE category_id=$1",
+      ),
+      requests: await count(
+        "SELECT count(*)::int AS n FROM jdatna.customer_requests WHERE category_id=$1",
+      ),
+      recipes: await count(
+        "SELECT count(*)::int AS n FROM jdatna.recipes WHERE category_id=$1",
+      ),
+      interests: await count(
+        "SELECT count(*)::int AS n FROM jdatna.member_interests WHERE category_id=$1",
+      ),
+      words: await count(
+        "SELECT count(*)::int AS n FROM jdatna.dialect_words WHERE target_kind='category' AND target=$1",
+      ),
+    };
+    const lines = [
+      active.length &&
+        `• ${active.length} منتج (أحدثها ${Math.min(...active.map((p) => Number(p.age))) === 0 ? "اليوم" : `قبل ${Math.min(...active.map((p) => Number(p.age)))} يوم`}): يُحذف ${gone.length} منها، ويُفصل الباقي لأن له أقسامًا أخرى.`,
+      links.families && `• ${links.families} أسرة اختارته: يُزال من أقسامها.`,
+      links.photos &&
+        `• ${links.photos} صورة في مكتبة صور الأسر: تبقى الصور بلا قسم.`,
+      links.requests && `• ${links.requests} طلب عميل: يبقى الطلب بلا قسم.`,
+      links.recipes && `• ${links.recipes} طبخة في المكتبة: تصير بلا تصنيف.`,
+      links.interests && `• ${links.interests} اهتمام عضو بالقسم: يُزال.`,
+      links.words &&
+        `• ${links.words} كلمة في «اللهجة» تشير إليه: تعود «لم تُحدَّد».`,
+    ].filter(Boolean) as string[];
+    if (lines.length && !deleteProducts)
       throw new HttpError(
         409,
-        `على «${row.name}» ${active.length} منتج، أحدثها أُضيف ${newest === 0 ? "اليوم" : `قبل ${newest} يوم`}. حذف القسم يحذف ${gone.length} منها، ويفصل الباقي عنه لأن له أقسامًا أخرى. هل تريد المتابعة؟`,
+        `ارتباطات «${row.name}» قبل حذفه:\n${lines.join("\n")}\nلتفادي ذلك انقل المنتجات والأسر إلى قسم آخر أولًا. هل تريد الحذف؟`,
         {
           confirm: true,
           confirmWith: "deleteProducts",
           products: active.length,
-          newestDays: newest,
+          links,
         },
       );
-    }
     if (gone.length) {
       await client.query(
         "UPDATE jdatna.products SET deleted_at=now(),visible=false,featured=false,updated_at=now() WHERE id=ANY($1::uuid[])",
@@ -463,6 +507,15 @@ export async function deleteCategory(user: SessionUser, input: unknown) {
     }
     await client.query(
       "DELETE FROM jdatna.product_categories WHERE category_id=$1",
+      [id],
+    );
+    // الصور تبقى بلا قسم (كانت تمنع الحذف)، وكلمات اللهجة تعود «لم تُحدَّد». الطلبات والطبخات بلا قسم تلقائيًا.
+    await client.query(
+      "UPDATE jdatna.photo_library SET category_id=NULL WHERE category_id=$1",
+      [id],
+    );
+    await client.query(
+      "UPDATE jdatna.dialect_words SET status='learning',target_kind=NULL,target=NULL,updated_at=now() WHERE target_kind='category' AND target=$1",
       [id],
     );
     const families = (
@@ -478,6 +531,7 @@ export async function deleteCategory(user: SessionUser, input: unknown) {
       familyLinksRemoved: families,
       productsDeleted: gone.length,
       productsUnlinked: active.length - gone.length,
+      links,
     });
     return { ok: true, familyLinksRemoved: families };
   });

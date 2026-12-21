@@ -35,7 +35,8 @@ test(
     const catA = "fc-a-" + tag,
       catB = "fc-b-" + tag,
       catC = "fc-c-" + tag,
-      catD = "fc-d-" + tag;
+      catD = "fc-d-" + tag,
+      catE = "fc-e-" + tag;
     let pid: string | undefined;
     let productId: string | undefined;
     const user = {
@@ -45,7 +46,7 @@ test(
       role: "customer" as const,
     };
     try {
-      for (const id of [catA, catB, catC, catD])
+      for (const id of [catA, catB, catC, catD, catE])
         await pool.query(
           "INSERT INTO jdatna.categories(id,name,slug,icon) VALUES($1,$1,$1,'✦')",
           [id],
@@ -230,8 +231,19 @@ test(
         [catA],
       );
       // القسم الفارغ يُحذف بلا تأكيد على منتجات.
-      await deleteCategory(admin, { id: catC });
+      // بقي عليه اختيار الأسرة فقط: الحذف يسمّيه ويطلب تأكيدًا (2026-12-21)، ثم يُزال من أقسامها.
+      await assert.rejects(
+        deleteCategory(admin, { id: catC }),
+        /1 أسرة اختارته: يُزال من أقسامها/,
+      );
+      await deleteCategory(admin, { id: catC, deleteProducts: true });
 
+      // صورة في مكتبة الأسرة على القسم: تنتقل مع الأسرة (كانت تمنع حذف القسم).
+      const photo = randomUUID();
+      await pool.query(
+        "INSERT INTO jdatna.photo_library(id,producer_id,name,category_id,object_key,size) VALUES($1,$2,'صورة حلويات',$3,$4,10)",
+        [photo, pid, catA, "test/" + photo],
+      );
       // نقل الأسر (2026-12-21): اختيار الأسرة ينتقل، ومنتجاتها في القسم معها، فيتحرر القسم.
       assert.deepEqual(await categoryFamilies(admin, catA), [
         { id: pid, name: "أقسام معلنة " + tag, products: 1 },
@@ -242,7 +254,7 @@ test(
       );
       assert.deepEqual(
         await moveCategoryFamilies(admin, { from: catA, to: catD }),
-        { moved: 1, products: 1, fromName: catA, toName: catD },
+        { moved: 1, products: 1, photos: 1, fromName: catA, toName: catD },
       );
       assert.deepEqual(
         await cats(
@@ -263,9 +275,58 @@ test(
         moveCategoryFamilies(admin, { from: catA, to: catD }),
         /لا توجد أسر/,
       );
-      // القسم بلا منتجات ولا أسر يُحذف مباشرة.
+      assert.equal(
+        (
+          await pool.query(
+            "SELECT category_id FROM jdatna.photo_library WHERE id=$1",
+            [photo],
+          )
+        ).rows[0].category_id,
+        catD,
+      );
+      // القسم بلا منتجات ولا أسر ولا ارتباطات يُحذف مباشرة.
       const removed = await deleteCategory(admin, { id: catA });
       assert.equal(removed.familyLinksRemoved, 0);
+
+      // ارتباطات أخرى (صورة، كلمة لهجة): الحذف يسمّيها ويطلب تأكيدًا، ثم يفكّها بلا خطأ.
+      await pool.query(
+        "UPDATE jdatna.photo_library SET category_id=$2 WHERE id=$1",
+        [photo, catE],
+      );
+      const word = "كلمة" + tag.replace(/[^a-f]/g, "").slice(0, 4);
+      await pool.query(
+        "INSERT INTO jdatna.dialect_words(word,status,target_kind,target) VALUES($1,'approved','category',$2)",
+        [word, catE],
+      );
+      await assert.rejects(deleteCategory(admin, { id: catE }), (e: Error) => {
+        assert.match(e.message, /ارتباطات «fc-e-/);
+        assert.match(e.message, /1 صورة في مكتبة صور الأسر/);
+        assert.match(e.message, /1 كلمة في «اللهجة»/);
+        return true;
+      });
+      await deleteCategory(admin, { id: catE, deleteProducts: true });
+      assert.equal(
+        (
+          await pool.query(
+            "SELECT category_id FROM jdatna.photo_library WHERE id=$1",
+            [photo],
+          )
+        ).rows[0].category_id,
+        null,
+      );
+      assert.deepEqual(
+        (
+          await pool.query(
+            "SELECT status,target FROM jdatna.dialect_words WHERE word=$1",
+            [word],
+          )
+        ).rows[0],
+        { status: "learning", target: null },
+      );
+      await pool.query("DELETE FROM jdatna.dialect_words WHERE word=$1", [
+        word,
+      ]);
+      await pool.query("DELETE FROM jdatna.photo_library WHERE id=$1", [photo]);
       assert.equal(
         (
           await pool.query("SELECT 1 FROM jdatna.categories WHERE id=$1", [
@@ -309,8 +370,12 @@ test(
         "DELETE FROM jdatna.producer_categories WHERE category_id=ANY($1)",
         [[catC, catD]],
       );
+      await pool.query(
+        "DELETE FROM jdatna.photo_library WHERE producer_id=$1",
+        [pid ?? null],
+      );
       await pool.query("DELETE FROM jdatna.categories WHERE id=ANY($1)", [
-        [catA, catB, catC, catD],
+        [catA, catB, catC, catD, catE],
       ]);
       await pool.end();
     }
