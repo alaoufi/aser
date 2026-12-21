@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, useSession } from "@/components/forms/session";
+import { api, showSaved, useSession } from "@/components/forms/session";
 import { useTx } from "@/components/site-texts";
 
 const LATER = "jdatna:push-later";
@@ -335,6 +335,8 @@ export function PushSetup({ texts }: { texts: Texts }) {
                   if (receive === "granted") {
                     await registerNative(push);
                     setShow("");
+                    // تأكيد بعد ربط الجهاز فعلًا (بلاغ المالك 2026-12-21: لا رسالة بعد التفعيل).
+                    showSaved(txb("push.enabled"));
                   } else dismiss();
                   return;
                 }
@@ -342,6 +344,9 @@ export function PushSetup({ texts }: { texts: Texts }) {
                 if (permission === "granted") {
                   await subscribe();
                   setShow("");
+                  if ((await devicePushState()) === "on")
+                    showSaved(txb("push.enabled"));
+                  else setError(txb("x.widgets.push.enableFailed"));
                 } else dismiss();
               } catch {
                 setError(txb("x.widgets.push.enableFailed"));

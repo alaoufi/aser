@@ -68,7 +68,8 @@ test("family chooses pickup and delivery from its dashboard and must give a pick
   await where.fill("https://maps.google.com/?q=26.33,43.97");
   await delivery.check();
   await card.getByRole("button", { name: "حفظ طرق التسليم" }).click();
-  await expect(card).toContainText("تم حفظ طرق التسليم ✓");
+  // الرسالة تؤكد حفظ موقع الأسرة مع طرق التسليم (2026-12-21).
+  await expect(card).toContainText("✓ حُفظت طرق التسليم وموقع الأسرة في حسابك");
   expect(saved).toEqual({
     pickup: true,
     delivery: true,

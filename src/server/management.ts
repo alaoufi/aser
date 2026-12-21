@@ -436,6 +436,9 @@ async function saveProfileRecord(user: SessionUser, input: unknown) {
     if (!delivery && !pickup)
       throw new HttpError(400, "حدد وسيلة استلام واحدة على الأقل");
     let encrypted: Buffer | undefined;
+    // موقع العمل المكتوب عند التسجيل أو التعديل: يصير موقع الأسرة في «التسليم» إن كان فارغًا (بلاغ المالك
+    // 2026-12-21: «عند التسجيل ما يحفظ الموقع، إذا طلعت ورجعت ما حصلته»؛ كان يُحفظ في البيانات الخاصة فقط).
+    let workLocation = "";
     if (
       !existing ||
       value.nationalId !== undefined ||
@@ -455,6 +458,7 @@ async function saveProfileRecord(user: SessionUser, input: unknown) {
         !existing,
         pickup,
       );
+      workLocation = data?.workLocation ?? "";
       if (data)
         encrypted = encryptDocument(
           Buffer.from(JSON.stringify({ version: 1, ...data })),
@@ -545,6 +549,11 @@ async function saveProfileRecord(user: SessionUser, input: unknown) {
       await client.query(
         "INSERT INTO jdatna.producer_private(producer_id,encrypted_payload) VALUES($1,$2) ON CONFLICT(producer_id) DO UPDATE SET encrypted_payload=EXCLUDED.encrypted_payload,updated_at=now()",
         [id, encrypted],
+      );
+    if (workLocation.trim().length >= 5)
+      await client.query(
+        "UPDATE jdatna.producer_profiles SET pickup_location=COALESCE(NULLIF(btrim(pickup_location),''),$2) WHERE id=$1",
+        [id, workLocation.trim()],
       );
     if (value.categoryIds !== undefined)
       await replaceProducerCategories(client, id, value.categoryIds);
@@ -669,21 +678,42 @@ const fulfillmentSchema = z
   .refine((v) => !v.pickupLocation || v.pickupLocation.length >= 5, {
     message: "اكتب موقع الأسرة كاملًا: العنوان أو رابط الخرائط",
   });
-/** طرق التسليم في لوحة الأسرة. تعديلها لا يعيد الملف للمراجعة. */
+/**
+ * طرق التسليم في لوحة الأسرة. تعديلها لا يعيد الملف للمراجعة. الأسرة المسجّلة قبل 2026-12-21 وموقعها في
+ * بيانات التسجيل فقط: يُعرض منه مقترحًا (`fromRegistration`) حتى تحفظه.
+ */
 export async function ownFulfillment(user: SessionUser) {
   const row = (
     await db().query(
-      `SELECT pickup,delivery,pickup_location AS "pickupLocation",show_location AS "locationPublic" FROM jdatna.producer_profiles WHERE user_id=$1`,
+      `SELECT p.id,pickup,delivery,pickup_location AS "pickupLocation",show_location AS "locationPublic",
+              x.encrypted_payload AS private
+         FROM jdatna.producer_profiles p LEFT JOIN jdatna.producer_private x ON x.producer_id=p.id
+        WHERE p.user_id=$1`,
       [user.id],
     )
-  ).rows[0];
+  ).rows[0] as
+    | {
+        id: string;
+        pickup: boolean;
+        delivery: boolean;
+        pickupLocation: string | null;
+        locationPublic: boolean;
+        private: Buffer | null;
+      }
+    | undefined;
   if (!row) throw new HttpError(404, "سجّل ملف الأسرة المنتجة أولًا");
-  return row as {
-    pickup: boolean;
-    delivery: boolean;
-    pickupLocation: string | null;
-    locationPublic: boolean;
-  };
+  const { id: _id, private: secret, ...state } = row;
+  let fromRegistration = false;
+  if (!state.pickupLocation?.trim() && secret) {
+    try {
+      const work = decryptPrivate(secret).workLocation.trim();
+      if (work.length >= 5) {
+        state.pickupLocation = work;
+        fromRegistration = true;
+      }
+    } catch {}
+  }
+  return { ...state, fromRegistration };
 }
 export async function saveFulfillment(user: SessionUser, input: unknown) {
   const v = fulfillmentSchema.parse(input);

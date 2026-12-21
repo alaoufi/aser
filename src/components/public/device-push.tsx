@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api } from "@/components/forms/session";
+import { api, showSaved } from "@/components/forms/session";
 import { useTx } from "@/components/site-texts";
 import {
   type DevicePush,
@@ -58,9 +58,14 @@ export function DevicePushCard() {
     setBusy(true);
     setNote("");
     try {
-      const on = await enableDevicePush();
-      setState(on ? "on" : await devicePushState());
-      if (!on) setNote(tx("pushTest.notAllowed"));
+      await enableDevicePush();
+      const now = await devicePushState();
+      setState(now);
+      if (now === "on") {
+        // رسالة واضحة بعد التأكد من ربط الجهاز (بلاغ المالك 2026-12-21).
+        setNote(tx("push.enabled"));
+        showSaved(tx("push.enabled"));
+      } else setNote(tx("pushTest.notAllowed"));
     } catch {
       setNote(tx("pushTest.failed"));
     } finally {

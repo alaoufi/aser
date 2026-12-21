@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, Message, s } from "./shared";
+import { api, Message, s, showSaved } from "./shared";
 import { LocationInput } from "./location-share";
 import { useTx } from "@/components/site-texts";
 
@@ -9,6 +9,8 @@ type State = {
   delivery: boolean;
   pickupLocation: string | null;
   locationPublic: boolean;
+  /** الموقع مقترح من بيانات التسجيل ولم يُحفظ هنا بعد (2026-12-21). */
+  fromRegistration?: boolean;
 };
 
 /** طرق التسليم في لوحة الأسرة: تسليم مباشر، أو توصيل، أو كلاهما. تظهر للعميل عند الطلب. */
@@ -46,7 +48,7 @@ export function FulfillmentCard() {
     try {
       const saved = await api<State>("/api/producer/fulfillment", {
         method: "PUT",
-        saved: "toast.fulfillmentSaved",
+        saved: false,
         body: JSON.stringify({
           pickup,
           delivery,
@@ -55,7 +57,12 @@ export function FulfillmentCard() {
         }),
       });
       setState(saved);
-      setSuccess(txb("x.familyProfile.fulfillment.saved"));
+      // الرسالة بعد قراءة ما حُفظ فعلًا من الخادم: هل حُفظ موقع الأسرة معه (بلاغ المالك 2026-12-21).
+      const done = saved.pickupLocation
+        ? txb("x.familyProfile.fulfillment.savedWithLocation")
+        : txb("x.familyProfile.fulfillment.saved");
+      setSuccess(done);
+      showSaved(done);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -95,6 +102,11 @@ export function FulfillmentCard() {
               </label>
             </div>
           </fieldset>
+          {state.fromRegistration && (
+            <p className={s.notice}>
+              {tx("x.familyProfile.fulfillment.fromRegistration")}
+            </p>
+          )}
           <LocationInput
             name="pickupLocation"
             label={txb("x.familyProfile.fulfillment.locationLabel")}

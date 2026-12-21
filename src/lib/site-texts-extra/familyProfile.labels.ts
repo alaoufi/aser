@@ -203,6 +203,10 @@ export const labels: Record<keyof typeof texts, string> = {
   "x.familyProfile.fulfillment.error.pickOne":
     "طرق التسليم: خطأ عدم اختيار أي طريقة",
   "x.familyProfile.fulfillment.saved": "طرق التسليم: رسالة نجاح الحفظ",
+  "x.familyProfile.fulfillment.savedWithLocation":
+    "طرق التسليم: رسالة نجاح الحفظ مع موقع الأسرة",
+  "x.familyProfile.fulfillment.fromRegistration":
+    "طرق التسليم: تنبيه أن الموقع مقترح من بيانات التسجيل",
   "x.familyProfile.fulfillment.title": "هوية الأسرة: عنوان بطاقة طرق التسليم",
   "x.familyProfile.fulfillment.hint": "طرق التسليم: الشرح تحت العنوان",
   "x.familyProfile.fulfillment.legend": "طرق التسليم: عنوان مجموعة الخيارات",

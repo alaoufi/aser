@@ -7,6 +7,7 @@ import {
   saveProducerCategories,
   saveProduct,
   ownProfile,
+  ownFulfillment,
 } from "../src/server/management";
 import { publicCategories } from "../src/server/catalog";
 import {
@@ -77,6 +78,24 @@ test(
       // التسجيل يتطلب قسمًا واحدًا على الأقل.
       await assert.rejects(saveProfile(user, data), /قسمًا واحدًا/);
       pid = (await saveProfile(user, { ...data, categoryIds: [catA] })).id;
+      // موقع التسجيل يصير موقع الأسرة في «التسليم» (بلاغ المالك 2026-12-21: «عند التسجيل ما يحفظ»).
+      assert.equal(
+        (await ownFulfillment(user)).pickupLocation,
+        "موقع عمل خاص للاختبار",
+      );
+      assert.equal((await ownFulfillment(user)).fromRegistration, false);
+      // أسرة سُجّلت قبل الإصلاح (موقعها في بيانات التسجيل فقط): يُقترح منها حتى تحفظه.
+      await pool.query(
+        "UPDATE jdatna.producer_profiles SET pickup_location=NULL WHERE id=$1",
+        [pid],
+      );
+      assert.deepEqual(
+        {
+          pickupLocation: (await ownFulfillment(user)).pickupLocation,
+          fromRegistration: (await ownFulfillment(user)).fromRegistration,
+        },
+        { pickupLocation: "موقع عمل خاص للاختبار", fromRegistration: true },
+      );
       await pool.query(
         "UPDATE jdatna.producer_profiles SET status='approved' WHERE id=$1",
         [pid],

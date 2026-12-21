@@ -3,7 +3,12 @@ import { askConfirm } from "@/components/public/confirm-host";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTx } from "@/components/site-texts";
-import { api, isFamilyAccount, useSession } from "@/components/forms/session";
+import {
+  api,
+  isFamilyAccount,
+  showSaved,
+  useSession,
+} from "@/components/forms/session";
 import type { LatLng } from "@/lib/geo";
 import type { City } from "@/lib/types";
 import { MapView, currentLocation } from "./map-view";
@@ -99,7 +104,7 @@ export function LocationPicker({
         "/api/me/location",
         {
           method: "PUT",
-          saved: "toast.locationSaved",
+          saved: false,
           body: JSON.stringify({
             city,
             district,
@@ -107,6 +112,10 @@ export function LocationPicker({
             lng: point[1],
           }),
         },
+      );
+      // الرسالة بعد قراءة الموقع المحفوظ من الخادم، بمكانه (بلاغ المالك 2026-12-21).
+      showSaved(
+        txb("toast.locationSavedAt", { place: locationLabel(location) }),
       );
       onSaved(location);
     } catch (e) {
