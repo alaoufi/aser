@@ -60,15 +60,24 @@ async function main() {
     }
     await client.query("BEGIN");
     try {
-      await client.query(
-        'INSERT INTO jdatna.regions(id,name) SELECT DISTINCT "regionId","regionName" FROM json_to_recordset($1::json) AS x("regionId" text,"regionName" text) ON CONFLICT DO NOTHING',
-        [JSON.stringify(cities)],
-      );
-      await client.query(
-        'INSERT INTO jdatna.cities(id,name,region_id) SELECT id,name,"regionId" FROM json_to_recordset($1::json) AS x(id text,name text,"regionId" text) ON CONFLICT DO NOTHING',
-        [JSON.stringify(cities)],
-      );
-      let categorySeeds = [...categories];
+      // البيانات الافتراضية (المناطق والمدن والأقسام) لقاعدة جديدة فقط. كانت تُعاد مع كل نشر فيعود ما حذفته
+      // الإدارة (بلاغ المالك 2026-12-21: «كل مرة أحذف وأرتب، إذا رجعت أجد الأقسام المحذوفة رجعت»).
+      const empty = async (table: string) =>
+        Number(
+          (await client.query(`SELECT count(*)::int AS n FROM jdatna.${table}`))
+            .rows[0].n,
+        ) === 0;
+      if (await empty("regions"))
+        await client.query(
+          'INSERT INTO jdatna.regions(id,name) SELECT DISTINCT "regionId","regionName" FROM json_to_recordset($1::json) AS x("regionId" text,"regionName" text) ON CONFLICT DO NOTHING',
+          [JSON.stringify(cities)],
+        );
+      if (await empty("cities"))
+        await client.query(
+          'INSERT INTO jdatna.cities(id,name,region_id) SELECT id,name,"regionId" FROM json_to_recordset($1::json) AS x(id text,name text,"regionId" text) ON CONFLICT DO NOTHING',
+          [JSON.stringify(cities)],
+        );
+      let categorySeeds = (await empty("categories")) ? [...categories] : [];
       const seeded = new Set<string>();
       while (categorySeeds.length) {
         const level = categorySeeds.filter(
