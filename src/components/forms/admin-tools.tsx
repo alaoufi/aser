@@ -154,9 +154,39 @@ export function CategoriesAdmin() {
   const [openId, setOpenId] = useState("");
   const all = r.data?.categories ?? [];
   const toggle = (id: string) => setOpenId((v) => (v === id ? "" : id));
+  // ترتيب الأقسام بالأسهم (طلب المالك 2026-12-21): بين أقسام المستوى نفسه، ويظهر بالترتيب نفسه في كل الموقع.
+  const [ordering, setOrdering] = useState(false);
+  const siblingsOf = (c: AdminCategory) =>
+    all.filter((x) => (x.parentId ?? null) === (c.parentId ?? null));
+  async function reorder(c: AdminCategory, direction: "up" | "down") {
+    setOrdering(true);
+    try {
+      const res = await api<{ moved: boolean; position?: number }>(
+        "/api/admin/categories/order",
+        {
+          method: "POST",
+          saved: false,
+          body: JSON.stringify({ id: c.id, direction }),
+        },
+      );
+      if (res.moved)
+        showSaved(
+          `نُقل قسم «${c.name}» ${direction === "up" ? "لأعلى" : "لأسفل"}؛ ترتيبه الآن ${res.position} في الموقع كله.`,
+        );
+      await r.refresh();
+    } catch (e) {
+      r.setError((e as Error).message);
+    } finally {
+      setOrdering(false);
+    }
+  }
   return (
     <section>
       <h2>إدارة الأقسام</h2>
+      <p className={s.notice}>
+        رتّب الأقسام بالسهمين ↑ ↓؛ يظهر الترتيب نفسه في الرئيسية والبحث وصفحات
+        الأقسام ومكتبة الطبخات.
+      </p>
       <Message error={r.error} success={r.success} />
       <CategoryStats all={all} />
       <div className={`${s.card} ${s.categoryList}`}>
@@ -200,6 +230,37 @@ export function CategoriesAdmin() {
                 </small>
               </button>
               <div className={s.productActions}>
+                {(() => {
+                  const sibs = siblingsOf(c);
+                  const at = sibs.findIndex((x) => x.id === c.id);
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        disabled={ordering || r.busy || at <= 0}
+                        onClick={() => reorder(c, "up")}
+                        aria-label={`تحريك قسم ${c.name} لأعلى`}
+                        title="لأعلى"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        disabled={
+                          ordering ||
+                          r.busy ||
+                          at === -1 ||
+                          at >= sibs.length - 1
+                        }
+                        onClick={() => reorder(c, "down")}
+                        aria-label={`تحريك قسم ${c.name} لأسفل`}
+                        title="لأسفل"
+                      >
+                        ↓
+                      </button>
+                    </>
+                  );
+                })()}
                 <button
                   type="button"
                   onClick={() => toggle(c.id)}

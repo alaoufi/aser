@@ -7,7 +7,7 @@ import { db, transaction } from "./db";
 import { platformCountsSql } from "./activity";
 import { getCategories, getCities } from "./catalog";
 import { HttpError } from "./security";
-import { canReparentCategory } from "../lib/category-label";
+import { canReparentCategory, sortCategoryTree } from "../lib/category-label";
 import { can, isManager, type AdminPermission } from "../lib/permissions";
 import type { Category } from "../lib/types";
 
@@ -280,6 +280,51 @@ export async function moveCategoryFamilies(user: SessionUser, input: unknown) {
       fromName,
       toName,
     };
+  });
+}
+
+/**
+ * ترتيب الأقسام بالأسهم (طلب المالك 2026-12-21): القسم يتبادل مكانه مع جاره بين أقسام المستوى نفسه، ويُحفظ
+ * ترتيب المستوى كله أرقامًا متتالية، فيظهر بالترتيب نفسه في الرئيسية والبحث و«حسب القسم» والمكتبة.
+ */
+export async function moveCategoryOrder(user: SessionUser, input: unknown) {
+  assertAdmin(user, "categories");
+  const v = z
+    .object({
+      id: z.string().min(1).max(30),
+      direction: z.enum(["up", "down"]),
+    })
+    .strict()
+    .parse(input);
+  return transaction(async (client) => {
+    await client.query(
+      "SELECT pg_advisory_xact_lock(hashtext('jdatna.category.ids'))",
+    );
+    const all = (
+      await client.query(
+        'SELECT id,name,slug,icon,parent_id AS "parentId",sort_order AS "sortOrder" FROM jdatna.categories',
+      )
+    ).rows as Category[];
+    const me = all.find((c) => c.id === v.id);
+    if (!me) throw new HttpError(404, "القسم غير موجود");
+    const siblings = sortCategoryTree(all).filter(
+      (c) => (c.parentId ?? null) === (me.parentId ?? null),
+    );
+    const at = siblings.findIndex((c) => c.id === v.id);
+    const to = v.direction === "up" ? at - 1 : at + 1;
+    if (to < 0 || to >= siblings.length)
+      return { ok: true, moved: false, name: me.name };
+    [siblings[at], siblings[to]] = [siblings[to], siblings[at]];
+    for (const [i, c] of siblings.entries())
+      await client.query(
+        "UPDATE jdatna.categories SET sort_order=$2 WHERE id=$1",
+        [c.id, i + 1],
+      );
+    await audit(client, user, "category.order", null, {
+      id: v.id,
+      direction: v.direction,
+    });
+    return { ok: true, moved: true, name: me.name, position: to + 1 };
   });
 }
 

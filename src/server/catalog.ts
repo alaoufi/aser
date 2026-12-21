@@ -15,7 +15,7 @@ export async function getCategories(
     ? sortCategoryTree(
         (
           await db().query(
-            `SELECT id,name,slug,icon,parent_id AS "parentId",hidden,(SELECT ci.frame FROM jdatna.category_identity ci WHERE ci.category_id=categories.id) AS frame FROM jdatna.categories${includeHidden ? "" : " WHERE NOT hidden"} ORDER BY length(COALESCE(parent_id,id)),COALESCE(parent_id,id),parent_id NULLS FIRST,id`,
+            `SELECT id,name,slug,icon,parent_id AS "parentId",hidden,sort_order AS "sortOrder",(SELECT ci.frame FROM jdatna.category_identity ci WHERE ci.category_id=categories.id) AS frame FROM jdatna.categories${includeHidden ? "" : " WHERE NOT hidden"} ORDER BY length(COALESCE(parent_id,id)),COALESCE(parent_id,id),parent_id NULLS FIRST,id`,
           )
         ).rows,
       )
