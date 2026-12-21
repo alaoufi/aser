@@ -50,12 +50,48 @@ jobs:
         if: github.event_name != 'push'
         run: npm audit --omit=dev --audit-level=high || echo "::warning::npm audit وجد ثغرات عالية؛ راجع التقرير"
 
+  # قرار المالك 2026-12-21: «وزّع اختبارات المتصفح لتسريع النشر، واختبر ما تم عمله فقط، وبعد فترة صيانة تختبر
+  # الموقع كاملًا». طلب الدمج يشغّل الاختبارات المرتبطة بالملفات المتغيرة (scripts/select-e2e.mjs)، أو كلها
+  # إذا مسّ التغيير ملفًا عامًا أو لم يطابق اختبارًا، موزعة على 4 أجهزة متوازية. والكامل يوميًا (full-tests.yml).
+  e2e-select:
+    name: اختيار اختبارات المتصفح
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      specs: ${{ steps.pick.outputs.specs }}
+      shards: ${{ steps.pick.outputs.shards }}
+      browsers: ${{ steps.pick.outputs.browsers }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: pick
+        run: |
+          base="origin/${{ github.base_ref || 'codex/jdatna-platform' }}"
+          specs=$(node scripts/select-e2e.mjs "$base")
+          echo "الاختبارات المختارة: $specs"
+          if [ "$specs" = "ALL" ]; then
+            echo 'specs=' >> "$GITHUB_OUTPUT"
+            echo 'shards=[1,2,3,4]' >> "$GITHUB_OUTPUT"
+            echo 'browsers=chromium webkit firefox' >> "$GITHUB_OUTPUT"
+          else
+            echo "specs=$specs" >> "$GITHUB_OUTPUT"
+            n=$(echo "$specs" | wc -w)
+            if [ "$n" -gt 12 ]; then echo 'shards=[1,2]' >> "$GITHUB_OUTPUT"; else echo 'shards=[1]' >> "$GITHUB_OUTPUT"; fi
+            case "$specs" in *cross-browser*) echo 'browsers=chromium webkit firefox' >> "$GITHUB_OUTPUT";; *) echo 'browsers=chromium' >> "$GITHUB_OUTPUT";; esac
+          fi
+
   e2e:
     name: اختبارات المتصفح
-    # في طلب الدمج فقط؛ لا تُعاد بعد الدمج.
+    needs: e2e-select
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.e2e-select.outputs.shards) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v7
@@ -63,13 +99,16 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --no-audit --no-fund
-      # Safari (WebKit) وFirefox لاختبار عمل الموقع في كل المتصفحات (2026-12-18).
-      - run: npx playwright install --with-deps chromium webkit firefox
-      - run: npx playwright test --trace off
+      # Safari (WebKit) وFirefox لاختبار عمل الموقع في كل المتصفحات (2026-12-18)، حين يُختار اختبارها.
+      - run: npx playwright install --with-deps ${{ needs.e2e-select.outputs.browsers }}
+      - name: الاختبارات (الجزء ${{ matrix.shard }})
+        run: >-
+          npx playwright test ${{ needs.e2e-select.outputs.specs }} --trace off --pass-with-no-tests
+          --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             test-results/
             playwright-report/
