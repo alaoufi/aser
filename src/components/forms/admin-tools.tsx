@@ -277,16 +277,23 @@ function CategoryMove({
     producerName: string;
     visible: boolean;
   };
+  type Family = { id: string; name: string; products: number };
   const [items, setItems] = useState<Item[] | null>(null);
+  // الأسر التي اختارت القسم تُنقل كذلك ليتحرر للحذف (طلب المالك 2026-12-21).
+  const [families, setFamilies] = useState<Family[] | null>(null);
   const [to, setTo] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
   const url = `/api/admin/categories/products?id=${encodeURIComponent(from.id)}`;
+  const familiesUrl = `/api/admin/categories/families?id=${encodeURIComponent(from.id)}`;
   const load = () =>
-    api<{ products: Item[] }>(url)
-      .then((d) => setItems(d.products))
-      .catch((e) => setError((e as Error).message));
+    Promise.all([
+      api<{ products: Item[] }>(url).then((d) => setItems(d.products)),
+      api<{ families: Family[] }>(familiesUrl).then((d) =>
+        setFamilies(d.families),
+      ),
+    ]).catch((e) => setError((e as Error).message));
   useEffect(() => {
     void load();
     // يُعاد التحميل عند فتح قسم آخر.
@@ -333,9 +340,51 @@ function CategoryMove({
       setBusy(false);
     }
   }
+  async function moveFamilies(producerIds?: string[]) {
+    if (!to || !toName) {
+      setError("اختر القسم الذي تُنقل إليه الأسر أولًا.");
+      return;
+    }
+    const one = producerIds && families?.find((f) => f.id === producerIds[0]);
+    const what = one
+      ? `أسرة «${one.name}»${one.products ? ` ومنتجاتها في القسم (${one.products})` : ""}`
+      : `كل الأسر التي اختارت «${from.name}» (${families?.length ?? 0}) ومنتجاتها فيه`;
+    if (
+      !(await askConfirm(
+        `نقل ${what} إلى «${categoryLabel(toName, all)}»؟ يُزال «${from.name}» من أقسامها ويُضاف الجديد.`,
+        { yes: "نعم، انقل" },
+      ))
+    )
+      return;
+    setBusy(true);
+    setError("");
+    setDone("");
+    try {
+      const r = await api<{
+        moved: number;
+        products: number;
+        fromName: string;
+        toName: string;
+      }>("/api/admin/categories/families", {
+        method: "POST",
+        saved: false,
+        body: JSON.stringify({ from: from.id, to, producerIds }),
+      });
+      const text = `نُقلت ${r.moved} أسرة من «${r.fromName}» إلى «${r.toName}»${r.products ? `، ومعها ${r.products} منتج` : ""}.`;
+      setDone(text);
+      showSaved(text);
+      await load();
+      await onMoved();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const empty = items?.length === 0 && families?.length === 0;
   return (
     <fieldset className={s.docsControls} disabled={busy}>
-      <legend>نقل المنتجات إلى قسم آخر</legend>
+      <legend>نقل المنتجات والأسر إلى قسم آخر</legend>
       <Message error={error} success={done} />
       <label className={s.field}>
         انقل إلى القسم
@@ -351,7 +400,11 @@ function CategoryMove({
       {items === null ? (
         <p role="status">جارٍ تحميل منتجات القسم…</p>
       ) : items.length === 0 ? (
-        <p className={s.muted}>لا منتجات على هذا القسم الآن، ويمكن حذفه.</p>
+        <p className={s.muted}>
+          {empty
+            ? "لا منتجات ولا أسر على هذا القسم الآن، ويمكن حذفه."
+            : "لا منتجات على هذا القسم الآن."}
+        </p>
       ) : (
         <>
           <div className={s.actions}>
@@ -379,6 +432,40 @@ function CategoryMove({
                   onClick={() => move([i.id])}
                 >
                   نقل هذا المنتج
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {families && families.length > 0 && (
+        <>
+          <h4>الأسر التي اختارت هذا القسم</h4>
+          <div className={s.actions}>
+            <button
+              type="button"
+              className={s.button}
+              disabled={!to}
+              onClick={() => moveFamilies()}
+            >
+              نقل كل الأسر ({families.length})
+            </button>
+          </div>
+          <ul className={s.list}>
+            {families.map((f) => (
+              <li key={f.id}>
+                <span>
+                  {f.name}
+                  {f.products > 0 && ` (${f.products} منتج في القسم)`}
+                </span>{" "}
+                <button
+                  type="button"
+                  className={s.buttonSecondary}
+                  disabled={!to}
+                  aria-label={`نقل أسرة ${f.name}`}
+                  onClick={() => moveFamilies([f.id])}
+                >
+                  نقل هذه الأسرة
                 </button>
               </li>
             ))}
@@ -514,7 +601,7 @@ function CategoryEditor({
           </>
         )}
       </div>
-      {editing && products > 0 && (
+      {editing && (products > 0 || (editing.familyCount ?? 0) > 0) && (
         <CategoryMove from={editing} all={all} onMoved={r.refresh} />
       )}
       {editing && blocked && (
