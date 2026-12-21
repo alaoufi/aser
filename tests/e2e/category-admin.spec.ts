@@ -259,3 +259,55 @@ test("products move to another section, all at once or one by one, after a confi
     box.getByText("لا منتجات ولا أسر على هذا القسم الآن، ويمكن حذفه."),
   ).toBeVisible();
 });
+
+// ترتيب الأقسام بالأسهم (طلب المالك 2026-12-21): بين أقسام المستوى نفسه، والطرفان معطّلان.
+test("sections are reordered with the up and down arrows", async ({ page }) => {
+  await page.route("**/api/session", (r) =>
+    r.fulfill({
+      json: {
+        user: { id: "a", name: "مدير", phone: "+966500000009", role: "admin" },
+        registrationOpen: true,
+      },
+    }),
+  );
+  await page.route("**/api/admin/summary", (r) =>
+    r.fulfill({ json: { summary: {} } }),
+  );
+  await page.route("**/api/admin/producers", (r) =>
+    r.fulfill({ json: { producers: [] } }),
+  );
+  let list = categories;
+  await page.route("**/api/admin/categories", (r) =>
+    r.fulfill({ json: { categories: list } }),
+  );
+  let sent: unknown;
+  await page.route("**/api/admin/categories/order", (r) => {
+    sent = r.request().postDataJSON();
+    list = [categories[1], categories[2], categories[0]];
+    return r.fulfill({
+      json: { ok: true, moved: true, name: "المشروبات", position: 1 },
+    });
+  });
+  await page.goto("/admin/categories");
+  const up = (n: string) =>
+    page.getByRole("button", { name: `تحريك قسم ${n} لأعلى`, exact: true });
+  const down = (n: string) =>
+    page.getByRole("button", { name: `تحريك قسم ${n} لأسفل`, exact: true });
+  await expect(up("الحلويات")).toBeDisabled();
+  await expect(down("المشروبات")).toBeDisabled();
+  // الفرعي الوحيد في مستواه: لا يتحرك.
+  await expect(up("مشروبات باردة")).toBeDisabled();
+  await expect(down("مشروبات باردة")).toBeDisabled();
+  await up("المشروبات").click();
+  expect(sent).toEqual({ id: "2", direction: "up" });
+  await expect(
+    page.getByText("نُقل قسم «المشروبات» لأعلى؛ ترتيبه الآن 1 في الموقع كله."),
+  ).toBeVisible();
+  await expect(up("المشروبات")).toBeDisabled();
+  await expect(down("الحلويات")).toBeDisabled();
+  await expect(up("الحلويات")).toBeEnabled();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+});

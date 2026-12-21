@@ -52,10 +52,13 @@ export function categoryParentOptions(all: Category[], id?: string) {
   );
 }
 export function sortCategoryTree(all: Category[]): Category[] {
+  // ترتيب الإدارة بالأسهم أولًا، ثم الترتيب السابق (الرقم ثم الاسم).
+  const order = (c: Category) => c.sortOrder ?? Number.MAX_SAFE_INTEGER;
   const compare = (a: Category, b: Category) =>
-    /^\d+$/.test(a.id) && /^\d+$/.test(b.id)
+    order(a) - order(b) ||
+    (/^\d+$/.test(a.id) && /^\d+$/.test(b.id)
       ? Number(a.id) - Number(b.id)
-      : a.name.localeCompare(b.name, "ar") || a.id.localeCompare(b.id);
+      : a.name.localeCompare(b.name, "ar") || a.id.localeCompare(b.id));
   const sorted: Category[] = [];
   const seen = new Set<string>();
   function visit(c: Category) {
