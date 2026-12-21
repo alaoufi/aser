@@ -10,8 +10,10 @@ import {
 } from "../src/server/management";
 import { publicCategories } from "../src/server/catalog";
 import {
+  categoryFamilies,
   categoryProducts,
   deleteCategory,
+  moveCategoryFamilies,
   moveCategoryProducts,
 } from "../src/server/admin";
 import type { SessionUser } from "../src/lib/types";
@@ -31,7 +33,8 @@ test(
       tag = randomUUID().slice(0, 8);
     const catA = "fc-a-" + tag,
       catB = "fc-b-" + tag,
-      catC = "fc-c-" + tag;
+      catC = "fc-c-" + tag,
+      catD = "fc-d-" + tag;
     let pid: string | undefined;
     let productId: string | undefined;
     const user = {
@@ -41,7 +44,7 @@ test(
       role: "customer" as const,
     };
     try {
-      for (const id of [catA, catB, catC])
+      for (const id of [catA, catB, catC, catD])
         await pool.query(
           "INSERT INTO jdatna.categories(id,name,slug,icon) VALUES($1,$1,$1,'✦')",
           [id],
@@ -209,6 +212,41 @@ test(
       );
       // القسم الفارغ يُحذف بلا تأكيد على منتجات.
       await deleteCategory(admin, { id: catC });
+
+      // نقل الأسر (2026-12-21): اختيار الأسرة ينتقل، ومنتجاتها في القسم معها، فيتحرر القسم.
+      assert.deepEqual(await categoryFamilies(admin, catA), [
+        { id: pid, name: "أقسام معلنة " + tag, products: 1 },
+      ]);
+      await assert.rejects(
+        moveCategoryFamilies(member, { from: catA, to: catD }),
+        { status: 403 },
+      );
+      assert.deepEqual(
+        await moveCategoryFamilies(admin, { from: catA, to: catD }),
+        { moved: 1, products: 1, fromName: catA, toName: catD },
+      );
+      assert.deepEqual(
+        await cats(
+          "SELECT category_id FROM jdatna.producer_categories WHERE producer_id=$1",
+          pid!,
+        ),
+        [catB, catD].sort(),
+      );
+      assert.deepEqual(
+        await cats(
+          "SELECT category_id FROM jdatna.product_categories WHERE product_id=$1",
+          productId!,
+        ),
+        [catD],
+      );
+      assert.deepEqual(await categoryFamilies(admin, catA), []);
+      await assert.rejects(
+        moveCategoryFamilies(admin, { from: catA, to: catD }),
+        /لا توجد أسر/,
+      );
+      // القسم بلا منتجات ولا أسر يُحذف مباشرة.
+      const removed = await deleteCategory(admin, { id: catA });
+      assert.equal(removed.familyLinksRemoved, 0);
       assert.equal(
         (
           await pool.query("SELECT 1 FROM jdatna.categories WHERE id=$1", [
@@ -249,11 +287,11 @@ test(
       );
       await pool.query("DELETE FROM jdatna.users WHERE id=$1", [uid]);
       await pool.query(
-        "DELETE FROM jdatna.producer_categories WHERE category_id=$1",
-        [catC],
+        "DELETE FROM jdatna.producer_categories WHERE category_id=ANY($1)",
+        [[catC, catD]],
       );
       await pool.query("DELETE FROM jdatna.categories WHERE id=ANY($1)", [
-        [catA, catB, catC],
+        [catA, catB, catC, catD],
       ]);
       await pool.end();
     }

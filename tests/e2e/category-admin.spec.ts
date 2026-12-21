@@ -161,6 +161,27 @@ test("products move to another section, all at once or one by one, after a confi
     { id: "p2", name: "قهوة", producerName: "بيت نورة", visible: false },
   ];
   const posted: unknown[] = [];
+  let families = [
+    { id: "f1", name: "مطبخ ام فهد", products: 1 },
+    { id: "f2", name: "بيت نورة", products: 0 },
+  ];
+  const postedFamilies: unknown[] = [];
+  await page.route("**/api/admin/categories/families**", (r) => {
+    if (r.request().method() === "GET")
+      return r.fulfill({ json: { families } });
+    const body = r.request().postDataJSON() as { producerIds?: string[] };
+    postedFamilies.push(body);
+    const moved = body.producerIds ?? families.map((f) => f.id);
+    families = families.filter((f) => !moved.includes(f.id));
+    return r.fulfill({
+      json: {
+        moved: moved.length,
+        products: moved.includes("f1") ? 1 : 0,
+        fromName: "الحلويات",
+        toName: "مشروبات باردة",
+      },
+    });
+  });
   await page.route("**/api/admin/categories/products**", (r) => {
     if (r.request().method() === "GET")
       return r.fulfill({ json: { products: items } });
@@ -182,7 +203,9 @@ test("products move to another section, all at once or one by one, after a confi
     .getByRole("button", { name: /الحلويات/ })
     .first()
     .click();
-  const box = page.getByRole("group", { name: "نقل المنتجات إلى قسم آخر" });
+  const box = page.getByRole("group", {
+    name: "نقل المنتجات والأسر إلى قسم آخر",
+  });
   await expect(box.getByText("كنافة — مطبخ ام فهد")).toBeVisible();
   await expect(box.getByText("قهوة — بيت نورة (مخفي)")).toBeVisible();
   // بلا قسم مختار لا يُنقل شيء.
@@ -212,7 +235,27 @@ test("products move to another section, all at once or one by one, after a confi
   await confirm.getByRole("button", { name: "نعم، انقل" }).click();
   await expect.poll(() => posted.length).toBe(2);
   expect(posted[1]).toEqual({ from: "1", to: "3" });
+  await expect(box.getByText("لا منتجات على هذا القسم الآن.")).toBeVisible();
+  // الأسر التي اختارت القسم تُنقل كذلك (2026-12-21): واحدة ثم الكل.
+  await expect(box.getByText("مطبخ ام فهد (1 منتج في القسم)")).toBeVisible();
+  await box.getByRole("button", { name: "نقل أسرة بيت نورة" }).click();
+  await expect(confirm).toContainText("نقل أسرة «بيت نورة» إلى");
+  await confirm.getByRole("button", { name: "نعم، انقل" }).click();
+  await expect.poll(() => postedFamilies.length).toBe(1);
+  expect(postedFamilies[0]).toEqual({
+    from: "1",
+    to: "3",
+    producerIds: ["f2"],
+  });
+  await expect(page.locator(".save-toast")).toContainText(
+    "نُقلت 1 أسرة من «الحلويات» إلى «مشروبات باردة».",
+  );
+  await box.getByRole("button", { name: "نقل كل الأسر (1)" }).click();
+  await confirm.getByRole("button", { name: "نعم، انقل" }).click();
+  await expect.poll(() => postedFamilies.length).toBe(2);
+  expect(postedFamilies[1]).toEqual({ from: "1", to: "3" });
+  await expect(page.locator(".save-toast")).toContainText("ومعها 1 منتج");
   await expect(
-    box.getByText("لا منتجات على هذا القسم الآن، ويمكن حذفه."),
+    box.getByText("لا منتجات ولا أسر على هذا القسم الآن، ويمكن حذفه."),
   ).toBeVisible();
 });

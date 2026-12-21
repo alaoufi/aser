@@ -177,6 +177,102 @@ export async function moveCategoryProducts(user: SessionUser, input: unknown) {
   });
 }
 
+/** الأسر التي اختارت القسم، بعدد منتجاتها فيه (طلب المالك 2026-12-21: «نقل الأسر إلى القسم الجديد»). */
+export async function categoryFamilies(user: SessionUser, id: string) {
+  assertAdmin(user, "categories");
+  return (
+    await db().query(
+      `SELECT p.id,COALESCE(p.trade_name,p.name) AS name,
+         (SELECT count(*)::int FROM jdatna.product_categories pc JOIN jdatna.products x
+            ON x.id=pc.product_id AND x.deleted_at IS NULL
+          WHERE pc.category_id=$1 AND x.producer_id=p.id) AS products
+         FROM jdatna.producer_categories f JOIN jdatna.producer_profiles p ON p.id=f.producer_id
+        WHERE f.category_id=$1 ORDER BY p.trade_name NULLS LAST,p.name LIMIT 500`,
+      [String(id).slice(0, 30)],
+    )
+  ).rows as { id: string; name: string; products: number }[];
+}
+
+/**
+ * نقل اختيار الأسر من قسم إلى آخر (كلها أو المختارة): القسم الجديد يُضاف لأقسامها والقديم يُزال، ومنتجاتها
+ * في القديم تنتقل معها (المنتج لا يكون إلا في أقسام أسرته). فيتحرر القسم للحذف.
+ */
+export async function moveCategoryFamilies(user: SessionUser, input: unknown) {
+  assertAdmin(user, "categories");
+  const v = z
+    .object({
+      from: z.string().min(1).max(30),
+      to: z.string().min(1).max(30),
+      producerIds: z.array(z.uuid()).max(500).optional(),
+    })
+    .strict()
+    .parse(input);
+  if (v.from === v.to)
+    throw new HttpError(400, "اختر قسمًا آخر غير القسم الحالي");
+  return transaction(async (client) => {
+    const names = (
+      await client.query(
+        "SELECT id,name FROM jdatna.categories WHERE id=ANY($1)",
+        [[v.from, v.to]],
+      )
+    ).rows as { id: string; name: string }[];
+    const fromName = names.find((n) => n.id === v.from)?.name;
+    const toName = names.find((n) => n.id === v.to)?.name;
+    if (!fromName || !toName) throw new HttpError(404, "القسم غير موجود");
+    const families = (
+      await client.query(
+        `SELECT producer_id AS id FROM jdatna.producer_categories
+          WHERE category_id=$1 AND ($2::uuid[] IS NULL OR producer_id=ANY($2::uuid[]))
+          FOR UPDATE`,
+        [v.from, v.producerIds ?? null],
+      )
+    ).rows.map((r: { id: string }) => r.id);
+    if (!families.length)
+      throw new HttpError(400, "لا توجد أسر لنقلها من هذا القسم");
+    await client.query(
+      `INSERT INTO jdatna.producer_categories(producer_id,category_id)
+       SELECT unnest($1::uuid[]),$2 ON CONFLICT DO NOTHING`,
+      [families, v.to],
+    );
+    // منتجات هذه الأسر في القسم القديم تنتقل معها.
+    const products = (
+      await client.query(
+        `SELECT pc.product_id AS id FROM jdatna.product_categories pc
+           JOIN jdatna.products x ON x.id=pc.product_id
+          WHERE pc.category_id=$1 AND x.producer_id=ANY($2::uuid[])`,
+        [v.from, families],
+      )
+    ).rows.map((r: { id: string }) => r.id);
+    if (products.length) {
+      await client.query(
+        `INSERT INTO jdatna.product_categories(product_id,category_id)
+         SELECT unnest($1::uuid[]),$2 ON CONFLICT DO NOTHING`,
+        [products, v.to],
+      );
+      await client.query(
+        "DELETE FROM jdatna.product_categories WHERE category_id=$2 AND product_id=ANY($1::uuid[])",
+        [products, v.from],
+      );
+    }
+    await client.query(
+      "DELETE FROM jdatna.producer_categories WHERE category_id=$2 AND producer_id=ANY($1::uuid[])",
+      [families, v.from],
+    );
+    await audit(client, user, "category.moveFamilies", null, {
+      from: v.from,
+      to: v.to,
+      families,
+      products: products.length,
+    });
+    return {
+      moved: families.length,
+      products: products.length,
+      fromName,
+      toName,
+    };
+  });
+}
+
 export async function adminProducts(user: SessionUser) {
   assertAdmin(user, "products");
   return (
