@@ -363,6 +363,7 @@ function CategoryMove({
       const r = await api<{
         moved: number;
         products: number;
+        photos?: number;
         fromName: string;
         toName: string;
       }>("/api/admin/categories/families", {
@@ -370,7 +371,7 @@ function CategoryMove({
         saved: false,
         body: JSON.stringify({ from: from.id, to, producerIds }),
       });
-      const text = `نُقلت ${r.moved} أسرة من «${r.fromName}» إلى «${r.toName}»${r.products ? `، ومعها ${r.products} منتج` : ""}.`;
+      const text = `نُقلت ${r.moved} أسرة من «${r.fromName}» إلى «${r.toName}»${r.products ? `، ومعها ${r.products} منتج` : ""}${r.photos ? ` و${r.photos} صورة من مكتبة صورها` : ""}.`;
       setDone(text);
       showSaved(text);
       await load();
