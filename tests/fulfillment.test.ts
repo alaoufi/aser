@@ -116,6 +116,7 @@ test(
         pickupLocation: pickupAt,
       });
       assert.deepEqual(await ownFulfillment(owner), {
+        fromRegistration: false,
         pickup: true,
         delivery: true,
         pickupLocation: pickupAt,

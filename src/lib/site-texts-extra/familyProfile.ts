@@ -148,6 +148,10 @@ export const texts = {
   "x.familyProfile.fulfillment.error.pickOne":
     "اختر التسليم المباشر أو التوصيل، أو كليهما.",
   "x.familyProfile.fulfillment.saved": "تم حفظ طرق التسليم ✓",
+  "x.familyProfile.fulfillment.savedWithLocation":
+    "✓ حُفظت طرق التسليم وموقع الأسرة في حسابك",
+  "x.familyProfile.fulfillment.fromRegistration":
+    "هذا الموقع من بيانات تسجيلك. راجعه واضغط «حفظ» لتثبيته هنا.",
   "x.familyProfile.fulfillment.title": "طرق التسليم",
   "x.familyProfile.fulfillment.hint":
     "اختر طريقة أو أكثر، وتظهر للعميل عند الطلب. في التسليم المباشر يرى العميل موقعك بعد قبولك طلبه، وفي التوصيل يرسل لك العميل موقعه. احفظ موقع أسرتك ليصل للمندوب تلقائيًا عند استلام الطلبات.",

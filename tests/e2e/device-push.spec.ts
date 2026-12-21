@@ -118,3 +118,64 @@ test("without a registered device the test explains how to enable first", async 
     "لا يوجد جهاز مسجل لإشعارات حسابك. فعّل الإشعارات أولًا ثم جرّب.",
   );
 });
+
+// بلاغ المالك 2026-12-21: «إذا فعّلت الإشعارات على الصامت ما يعطي رسالة تأكيد». بعد ربط الجهاز فعلًا تظهر رسالة
+// واضحة في البطاقة وأسفل الشاشة. الإذن واشتراك المتصفح محاكاة (لا خدمة إشعارات في الاختبار).
+test("enabling notifications confirms clearly once the device is linked", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    let sub: unknown = null;
+    Notification.requestPermission = async () => "granted";
+    const fake = {
+      endpoint: "https://fcm.googleapis.com/fcm/send/test-device-1234",
+      toJSON: () => ({
+        endpoint: "https://fcm.googleapis.com/fcm/send/test-device-1234",
+        keys: { p256dh: "x", auth: "y" },
+      }),
+      unsubscribe: async () => true,
+    };
+    const patch = (reg: ServiceWorkerRegistration | undefined) => {
+      if (!reg) return reg;
+      Object.defineProperty(reg, "pushManager", {
+        configurable: true,
+        value: {
+          getSubscription: async () => sub,
+          subscribe: async () => {
+            sub = fake;
+            return fake;
+          },
+        },
+      });
+      return reg;
+    };
+    const sw = navigator.serviceWorker;
+    const getReg = sw.getRegistration.bind(sw);
+    sw.getRegistration = async (...a: Parameters<typeof getReg>) =>
+      patch(await getReg(...a));
+    const reg = sw.register.bind(sw);
+    sw.register = async (...a: Parameters<typeof reg>) =>
+      patch(await reg(...a))!;
+    Object.defineProperty(sw, "ready", {
+      get: () => getReg("/").then((r) => patch(r)!),
+    });
+  });
+  await page.route("**/api/push/subscribe", (r) =>
+    r.fulfill({ json: { ok: true } }),
+  );
+  await page.route("**/api/push/key", (r) =>
+    r.fulfill({
+      json: {
+        publicKey:
+          "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U",
+      },
+    }),
+  );
+  // الإذن ممنوح من المتصفح والجهاز غير مربوط بعد: الحالة «غير مفعّلة» حتى يُضغط «تفعيل».
+  const { card } = await open(page, { web: 1, iphone: 0 }, "granted");
+  await card.getByRole("button", { name: "تفعيل الإشعارات" }).click();
+  const text =
+    "✓ فُعّلت الإشعارات على هذا الجهاز وحُفظت في حسابك. تصلك ولو كان الجوال على الصامت (بلا صوت).";
+  await expect(card.getByRole("status")).toHaveText(text);
+  await expect(page.locator(".save-toast")).toContainText("فُعّلت الإشعارات");
+});
