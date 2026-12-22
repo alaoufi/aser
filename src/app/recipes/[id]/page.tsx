@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { getSiteTexts } from "@/server/settings";
 import { sessionUser } from "@/server/auth";
 import { getRecipe } from "@/server/recipes";
+import { can } from "@/lib/permissions";
 import {
   RecipeDelete,
   RecipeEditLink,
@@ -117,6 +118,7 @@ export default async function RecipePage({
           views={r.views}
           signedIn={Boolean(user)}
           mine={Boolean(r.mine)}
+          showLikers={Boolean(r.mine || (user && can(user, "recipes")))}
         />
       )}
       {r.status === "approved" && (

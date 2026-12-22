@@ -126,6 +126,43 @@ self.addEventListener("push", (event) => {
   );
 });
 
+// المتصفح قد يجدّد اشتراك الإشعارات وحده والتطبيق مغلق (بلاغ المالك 2026-12-22: رسالة الإدارة لم تصل إلا بعد
+// فتح التطبيق). يُربط الاشتراك الجديد بالحساب فورًا، فلا ينتظر الخادم فتح الموقع ليعرف العنوان الجديد.
+function keyBytes(base64) {
+  const pad = "=".repeat((4 - (base64.length % 4)) % 4);
+  const raw = atob((base64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+self.addEventListener("pushsubscriptionchange", (event) => {
+  const old = event.oldSubscription;
+  event.waitUntil(
+    (async () => {
+      let sub = event.newSubscription;
+      if (!sub) {
+        let key = old && old.options && old.options.applicationServerKey;
+        if (!key) {
+          const r = await fetch("/api/push/key", { credentials: "same-origin" });
+          key = keyBytes((await r.json()).publicKey);
+        }
+        sub = await self.registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: key,
+        });
+      }
+      const send = (method, body) =>
+        fetch("/api/push/subscribe", {
+          method,
+          credentials: "same-origin",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        });
+      await send("POST", sub.toJSON());
+      if (old && old.endpoint !== sub.endpoint)
+        await send("DELETE", { endpoint: old.endpoint }).catch(() => {});
+    })().catch(() => {}),
+  );
+});
+
 // الضغط على الإشعار يفتح إجراءه نفسه (المحادثة أو الطلب)، والموقع في الخلفية أو مغلق
 // (طلب المالك 2026-11-29). الصفحة غير المرتبطة بعامل الخدمة لا تقبل navigate()،
 // فتُطلب منها الانتقال برسالة، وإن تعذّر كل ذلك تُفتح نافذة جديدة على الرابط.

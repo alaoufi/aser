@@ -144,6 +144,17 @@ test(
       assert.deepEqual(await titles(member), [
         { title: "لك وحدك", url: `/notifications/m/${one.id}` },
       ]);
+      // تقرير الوصول في الإدارة: جهاز واحد مفعّل وقُبل الإرسال إليه.
+      let report: { pushed?: number; noDevice?: number; failed?: number } = {};
+      for (let i = 0; i < 60 && !report.pushed; i++) {
+        report =
+          (await m.adminMessages(manager)).find((x) => x.id === one.id) ?? {};
+        if (!report.pushed) await new Promise((r) => setTimeout(r, 50));
+      }
+      assert.deepEqual(
+        [report.pushed, report.noDevice, report.failed],
+        [1, 0, 0],
+      );
 
       // نافذة الموقع: أحدث غير المقروء للمستلم، ولا شيء لغيره.
       const pending = await m.unreadAdminMessage(as(member, "customer"));

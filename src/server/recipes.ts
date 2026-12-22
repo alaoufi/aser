@@ -207,6 +207,28 @@ export async function getRecipe(id: string, user: SessionUser | null) {
 }
 
 /**
+ * من أعجب بالطبخة (طلب المالك 2026-12-22: «لا أعرف من هم المعجبون»): الأسماء الأحدث فالأقدم (حتى 500)،
+ * لكاتب الطبخة ولمن له صلاحية الطبخات فقط، كقائمة معجبي الأسرة.
+ */
+export async function recipeLikers(user: SessionUser, id: string) {
+  if (!z.uuid().safeParse(id).success)
+    throw new HttpError(404, await msg("x.err.recipes.notFound"));
+  const owner = (
+    await db().query("SELECT user_id FROM jdatna.recipes WHERE id=$1", [id])
+  ).rows[0] as { user_id: string } | undefined;
+  if (!owner) throw new HttpError(404, await msg("x.err.recipes.notFound"));
+  if (owner.user_id !== user.id && !can(user, "recipes"))
+    throw new HttpError(403, await msg("x.err.recipes.likersOwner"));
+  return (
+    await db().query(
+      `SELECT u.name,l.created_at AS at FROM jdatna.recipe_likes l JOIN jdatna.users u ON u.id=l.user_id
+        WHERE l.recipe_id=$1 AND u.deleted_at IS NULL ORDER BY l.created_at DESC LIMIT 500`,
+      [id],
+    )
+  ).rows as { name: string; at: string }[];
+}
+
+/**
  * الإعجاب بالطبخة المنشورة (طلب المالك 2026-12-19): عضو مسجّل مرة واحدة، والضغط ثانية يلغيه. الكاتب لا يعجب
  * بطبخته. يعيد العدد الجديد والحالة.
  */

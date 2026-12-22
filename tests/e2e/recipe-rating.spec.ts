@@ -216,6 +216,46 @@ test.describe("recipe page share and rating", () => {
     ).toBe(true);
   });
 
+  // من أعجب بالطبخة (طلب المالك 2026-12-22): الكاتب يرى الأسماء، والعضو لا يرى القائمة.
+  test("the author sees who liked the recipe; a member does not", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await pool.query("DELETE FROM jdatna.recipe_likes WHERE recipe_id=$1", [
+      recipe,
+    ]);
+    await pool.query(
+      "INSERT INTO jdatna.recipe_likes(recipe_id,user_id) VALUES($1,$2)",
+      [recipe, member],
+    );
+    await signIn(context, baseURL, memberToken);
+    await page.goto(`/recipes/${recipe}`);
+    await expect(page.getByText("📄 حفظ PDF")).toBeVisible();
+    await expect(page.getByText(/المعجبون بالطبخة/)).toHaveCount(0);
+    await context.clearCookies();
+    await signIn(context, baseURL, authorToken);
+    await page.goto(`/recipes/${recipe}`);
+    const likers = page.locator(".recipe-likers");
+    await expect(likers.locator("summary")).toHaveText("المعجبون بالطبخة (1)");
+    await likers.locator("summary").click();
+    await expect(likers.getByRole("listitem")).toHaveCount(1);
+    await expect(likers.getByRole("listitem")).toContainText("♥ سارة");
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+    await page
+      .locator(".recipe-top-actions")
+      .screenshot({
+        path: `/tmp/claude-0/s/075405664800/scratchpad/likers-${test.info().project.name}.png`,
+      })
+      .catch(() => {});
+    await pool.query("DELETE FROM jdatna.recipe_likes WHERE recipe_id=$1", [
+      recipe,
+    ]);
+  });
+
   test("the author sees a note instead of stars", async ({
     page,
     context,

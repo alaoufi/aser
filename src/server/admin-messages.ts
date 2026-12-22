@@ -163,7 +163,7 @@ async function notifyRecipients(
   body: string,
   users: string[],
 ) {
-  const { notifyUser } = await import("./push");
+  const { notifyUser, pushDeviceCounts } = await import("./push");
   const payload = {
     title,
     body: body.length > 140 ? `${body.slice(0, 140)}…` : body,
@@ -175,7 +175,19 @@ async function notifyRecipients(
   };
   for (let i = 0; i < users.length; i += 5)
     await Promise.all(
-      users.slice(i, i + 5).map((u) => notifyUser(u, payload).catch(() => 0)),
+      users.slice(i, i + 5).map(async (u) => {
+        // كم جهازًا مفعّلًا للمستلم، وكم منها قبلت خدمة الإشعارات إرساله: تقرير الوصول في الإدارة.
+        const devices = await pushDeviceCounts(u)
+          .then((c) => c.web + c.iphone)
+          .catch(() => 0);
+        const sent = await notifyUser(u, payload).catch(() => 0);
+        await db()
+          .query(
+            "UPDATE jdatna.admin_message_recipients SET push_devices=$3,push_sent=$4 WHERE message_id=$1 AND user_id=$2",
+            [id, u, devices, sent],
+          )
+          .catch(() => {});
+      }),
     );
 }
 
@@ -187,7 +199,10 @@ export async function adminMessages(user: SessionUser) {
       `SELECT m.id,m.title,m.body,m.link_url AS link,(m.image_key IS NOT NULL) AS image,m.audience,m.target,
           m.created_at AS "createdAt",
           (SELECT count(*)::int FROM jdatna.admin_message_recipients r WHERE r.message_id=m.id) AS recipients,
-          (SELECT count(*)::int FROM jdatna.admin_message_recipients r WHERE r.message_id=m.id AND r.read_at IS NOT NULL) AS reads
+          (SELECT count(*)::int FROM jdatna.admin_message_recipients r WHERE r.message_id=m.id AND r.read_at IS NOT NULL) AS reads,
+          (SELECT count(*)::int FROM jdatna.admin_message_recipients r WHERE r.message_id=m.id AND r.push_sent>0) AS pushed,
+          (SELECT count(*)::int FROM jdatna.admin_message_recipients r WHERE r.message_id=m.id AND r.push_devices=0) AS "noDevice",
+          (SELECT count(*)::int FROM jdatna.admin_message_recipients r WHERE r.message_id=m.id AND r.push_devices>0 AND r.push_sent=0) AS failed
          FROM jdatna.admin_messages m
         ORDER BY m.created_at DESC LIMIT 100`,
     )
