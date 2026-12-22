@@ -280,6 +280,13 @@ test("an unread admin message pops up on any page until it is read, and «later�
   const popup = page.getByRole("dialog", { name: "تنبيه من الإدارة" });
   await expect(popup).toBeVisible();
   await expect(popup).toContainText("تحديث مهم للأعضاء");
+  // النص كله داخل النافذة بحاشية، لا يُقص طرفه (بلاغ المالك 2026-12-22).
+  const box = (await popup.boundingBox())!;
+  for (const text of ["رسالة من إدارة أكلات جدتنا", "تحديث مهم للأعضاء"]) {
+    const t = (await popup.getByText(text).boundingBox())!;
+    expect(t.x).toBeGreaterThanOrEqual(box.x + 12);
+    expect(t.x + t.width).toBeLessThanOrEqual(box.x + box.width - 12);
+  }
   await popup.getByRole("button", { name: "لاحقًا" }).click();
   await expect(popup).toBeHidden();
   // «لاحقًا» لهذه الزيارة: لا تعود مع التنقل.

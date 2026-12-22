@@ -161,6 +161,7 @@ export const labels: Record<keyof typeof texts, string> = {
   "x.err.family.location": "ملف الأسرة: موقع الأسرة ناقص",
   "x.err.recipes.notFound":
     "مكتبة الطبخات: تقييم طبخة غير موجودة أو غير منشورة",
+  "x.err.recipes.likersOwner": "مكتبة الطبخات: غير الكاتب يطلب قائمة المعجبين",
   "x.err.recipes.likeOwn": "مكتبة الطبخات: الكاتب يعجب بطبخته",
   "x.err.recipes.rateOwn": "مكتبة الطبخات: الكاتب يقيّم طبخته",
   "x.err.interest.familyOnly": "قائمة المهتمين: الصفحة لغير الأسرة المعتمدة",

@@ -430,6 +430,7 @@ export function RecipeShareTop({
   views,
   signedIn,
   mine,
+  showLikers = false,
 }: {
   recipe: RecipeForPdf;
   likes: number;
@@ -439,6 +440,8 @@ export function RecipeShareTop({
   views: number;
   signedIn: boolean;
   mine: boolean;
+  /** كاتب الطبخة أو الإدارة: يرى أسماء المعجبين (طلب المالك 2026-12-22). */
+  showLikers?: boolean;
 }) {
   const { id, title } = recipe;
   const { txb } = useTx();
@@ -527,6 +530,7 @@ export function RecipeShareTop({
           <dd>↗ {counts.shares}</dd>
         </div>
       </dl>
+      {showLikers && <RecipeLikers id={id} count={state.likes} />}
       {note === "login" ? (
         <p role="status" className="recipe-like-note">
           <Link href="/login">{txb("recipes.likeLogin")}</Link>
@@ -541,6 +545,53 @@ export function RecipeShareTop({
     </div>
   );
 }
+/**
+ * من أعجب بالطبخة (طلب المالك 2026-12-22): قائمة مطوية تحت الإحصائيات لكاتبها وللإدارة، تُحمَّل عند فتحها.
+ */
+function RecipeLikers({ id, count }: { id: string; count: number }) {
+  const { txb } = useTx();
+  const [likers, setLikers] = useState<{ name: string; at: string }[] | null>(
+    null,
+  );
+  const [error, setError] = useState("");
+  const load = () =>
+    api<{ likers: { name: string; at: string }[] }>(`/api/recipes/${id}/likers`)
+      .then((r) => setLikers(r.likers))
+      .catch((e) => setError((e as Error).message));
+  return (
+    <details
+      className="recipe-likers"
+      data-popup="off"
+      onToggle={(e) => {
+        if ((e.currentTarget as HTMLDetailsElement).open) void load();
+      }}
+    >
+      <summary>{txb("recipes.likers.title", { n: count })}</summary>
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : !likers ? (
+        <p role="status">{txb("recipes.likers.loading")}</p>
+      ) : !likers.length ? (
+        <p>{txb("recipes.likers.empty")}</p>
+      ) : (
+        <ul>
+          {likers.map((l, i) => (
+            <li key={`${l.at}-${i}`}>
+              <span>♥ {l.name}</span>
+              <time dateTime={l.at}>
+                {new Date(l.at).toLocaleDateString("ar-SA-u-nu-latn", {
+                  day: "numeric",
+                  month: "long",
+                })}
+              </time>
+            </li>
+          ))}
+        </ul>
+      )}
+    </details>
+  );
+}
+
 /** الطباعة باسم الطبخة: اسم ملف الـ PDF يأتي من عنوان الصفحة. */
 function printAs(title: string) {
   const before = document.title;

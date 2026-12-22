@@ -1729,6 +1729,13 @@ button.food-dish:focus-visible .food-dish-visual {
   }
 }
 /* نافذة «لديك رسالة جديدة»: أقوى من تنبيه الطلب */
+.message-alert-body {
+  padding: 0 20px;
+  overflow-wrap: anywhere;
+}
+.message-alert-body p {
+  margin-inline: 0;
+}
 .message-alert .order-alert-head {
   background:
     var(--sadu-thin) repeat-x top / auto 10px,

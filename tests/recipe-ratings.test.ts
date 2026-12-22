@@ -108,6 +108,23 @@ test(
       );
       assert.equal((await recipes.getRecipe(published, as(a)))?.liked, true);
       assert.equal((await recipes.getRecipe(published, null))?.likes, 2);
+      // من أعجب (2026-12-22): الأسماء للكاتب وللإدارة فقط.
+      const likers = await recipes.recipeLikers(as(author), published);
+      assert.equal(likers.length, 2);
+      assert.ok(likers.every((l) => l.name === "عضو" && l.at));
+      await assert.rejects(
+        recipes.recipeLikers(as(a), published),
+        (e: { status?: number }) => e.status === 403,
+      );
+      assert.equal(
+        (
+          await recipes.recipeLikers(
+            { ...as(a), permissions: ["recipes"] } as unknown as SessionUser,
+            published,
+          )
+        ).length,
+        2,
+      );
       assert.deepEqual(
         await recipes.likeRecipe(as(a), published, { on: false }),
         {

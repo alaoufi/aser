@@ -29,6 +29,10 @@ type Sent = {
   createdAt: string;
   recipients: number;
   reads: number;
+  /** تقرير الوصول للجوال (2026-12-22)؛ صفر للرسائل الأقدم. */
+  pushed?: number;
+  noDevice?: number;
+  failed?: number;
 };
 /** صفحات الموقع الجاهزة لخانة الرابط (طلب المالك 2026-12-18)، بدل نسخ الرابط ولصقه. */
 const SITE = "https://jdtna.sa";
@@ -342,6 +346,13 @@ export function MessagesAdmin() {
                 {AUDIENCE[m.audience]} ·{" "}
                 {m.target === "all" ? "الجميع" : "محددون"} · وصلت {m.recipients}{" "}
                 · قرأها {m.reads} · {when(m.createdAt)}
+                {m.pushed || m.noDevice || m.failed ? (
+                  <>
+                    <br />
+                    وصل إشعار الجوال إلى {m.pushed ?? 0} · بلا إشعارات مفعّلة{" "}
+                    {m.noDevice ?? 0} · تعذّر الإرسال إلى {m.failed ?? 0}
+                  </>
+                ) : null}
               </small>
               {open === m.id ? (
                 <div className={css.preview}>

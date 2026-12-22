@@ -88,25 +88,28 @@ export function AdminMessageAlert() {
           <div className="order-alert-head">
             <h2 id="admin-message-alert-title">{m.title}</h2>
           </div>
-          <p style={{ margin: "0 0 6px", color: "var(--muted)" }}>
-            {txb("adminMsg.from")}
-          </p>
-          {m.image && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={m.image}
-              alt=""
-              style={{
-                width: "100%",
-                maxHeight: 220,
-                objectFit: "cover",
-                borderRadius: 12,
-              }}
-            />
-          )}
-          <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.7 }}>
-            <Linkify text={m.body} />
-          </p>
+          {/* النص داخل حاشية النافذة نفسها، فلا يُقص طرفه على الجوال (بلاغ المالك 2026-12-22). */}
+          <div className="message-alert-body">
+            <p style={{ margin: "0 0 6px", color: "var(--muted)" }}>
+              {txb("adminMsg.from")}
+            </p>
+            {m.image && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={m.image}
+                alt=""
+                style={{
+                  width: "100%",
+                  maxHeight: 220,
+                  objectFit: "cover",
+                  borderRadius: 12,
+                }}
+              />
+            )}
+            <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.7 }}>
+              <Linkify text={m.body} />
+            </p>
+          </div>
           <div className="order-alert-actions">
             <Link
               href={`/notifications/m/${m.id}`}
