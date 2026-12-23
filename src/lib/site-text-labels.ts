@@ -1837,7 +1837,6 @@ export const siteTextLabels: Record<
   "recipes.add": ["مكتبة الطبخات", "زر إضافة طبخة"],
   "recipes.loginToAdd": ["مكتبة الطبخات", "رابط الزائر لإضافة طبخة"],
   "recipes.search": ["مكتبة الطبخات", "حقل البحث"],
-  "recipes.searchButton": ["مكتبة الطبخات", "زر البحث"],
   "recipes.empty": ["مكتبة الطبخات", "عند عدم وجود طبخات"],
   "recipes.noResults": ["مكتبة الطبخات", "بحث بلا نتائج"],
   "recipes.by": ["مكتبة الطبخات", "اسم الكاتب ({name})"],

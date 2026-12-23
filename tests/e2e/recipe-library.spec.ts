@@ -102,6 +102,39 @@ test.describe("recipe library list and author edit", () => {
       .filter((t) => t.endsWith(tag))
       .map((t) => t.split(" ")[0]);
 
+  // البحث الفوري (طلب المالك 2026-12-23): بلا زر «ابحث»، والنتائج تتحدث مع الكتابة والمؤشر باقٍ في الخانة.
+  test("results update while typing, with no search button, keeping sort and category", async ({
+    page,
+  }) => {
+    await page.goto("/recipes?sort=title");
+    const form = page.getByRole("search");
+    await expect(form.getByRole("button")).toHaveCount(0);
+    const box = form.getByRole("searchbox");
+    await expect.poll(() => order(page)).toEqual(["أرز", "بامية", "جريش"]);
+    await box.click();
+    await box.pressSequentially("بامي", { delay: 40 });
+    await expect.poll(() => order(page)).toEqual(["بامية"]);
+    await expect(page).toHaveURL(/q=%D8%A8%D8%A7%D9%85%D9%8A/);
+    await expect(page).toHaveURL(/sort=title/);
+    // المؤشر ما زال في الخانة ويكمل الكتابة دون نقرة.
+    await expect(box).toBeFocused();
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Backspace");
+    await expect.poll(() => order(page)).toEqual(["أرز", "بامية", "جريش"]);
+    await expect(page).not.toHaveURL(/q=/);
+    // التصنيف يبقي الكلمة: «جريش» في الرئيسي، وبحث «بامية» فيه لا يجد شيئًا.
+    await box.fill(tag);
+    await expect.poll(() => order(page)).toEqual(["أرز", "بامية", "جريش"]);
+    await page
+      .getByRole("combobox", { name: "التصنيف", exact: true })
+      .selectOption(catParent);
+    await expect.poll(() => order(page)).toEqual(["بامية", "جريش"]);
+    await expect(page).toHaveURL(new RegExp(`q=${tag}`));
+    await expect(box).toHaveValue(tag);
+  });
+
   // بلاغ المالك 2026-12-23: الصفحة أعرض من الشاشة بسبب قائمة التصنيفات الطويلة.
   test("the library fits the screen with long section names and long words", async ({
     page,
