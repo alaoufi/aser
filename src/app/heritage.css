@@ -1230,7 +1230,10 @@ main::before {
   border: 0;
   padding: 0;
   background: transparent;
-  max-width: min(92vw, 420px);
+  /* عرض ثابت داخل الشاشة بهامش 16 من كل جانب، في الوسط دائمًا (بلاغ المالك 2026-12-23). */
+  width: min(420px, calc(100% - 32px));
+  max-width: none;
+  margin: auto;
   overflow: visible;
   perspective: 900px;
 }
@@ -1256,6 +1259,15 @@ main::before {
     0 6px 0 -1px var(--line-strong),
     0 22px 30px #2e1d1240,
     0 40px 60px -20px #2e1d1255;
+}
+/* الجوال: بلا ميل ثلاثي الأبعاد، فلا تكبر البطاقة ولا تخرج عن الشاشة. */
+@media (max-width: 600px) {
+  .family-welcome {
+    perspective: none;
+  }
+  .family-welcome-card {
+    transform: none;
+  }
 }
 /* البطاقة ثابتة حتى تبقى أزرارها سهلة الضغط؛ العلامة وحدها تطفو. */
 @media (prefers-reduced-motion: no-preference) {

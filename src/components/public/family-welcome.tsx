@@ -1,6 +1,7 @@
 "use client";
 import { T, useTx } from "@/components/site-texts";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/components/forms/session";
 import type { SiteTexts } from "@/lib/site-texts";
@@ -19,14 +20,19 @@ const SEEN = "jdatna:family-welcome";
 /**
  * ترحيب الأسرة المنتجة في كل زيارة للموقع (مرة لكل زيارة/تبويب، حتى مع
  * بقاء الدخول محفوظًا)، مع اختصارات لما تضيفه اليوم.
+ * يظهر في الرئيسية ولوحة الأسرة فقط (بلاغ المالك 2026-12-23): من يدخل من رابط مكتبة الطبخات أو منتج أو
+ * غيرها يرى ما فتحه مباشرة، ويظهر له الترحيب حين يصل للرئيسية أو لوحته في الزيارة نفسها.
  */
+const WELCOME_PAGES = ["/", "/dashboard"];
 export function FamilyWelcome({ texts }: { texts: WelcomeTexts }) {
   const { user } = useSession();
   const { txb } = useTx();
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
   useEffect(() => {
     if (user?.role !== "producer") return;
+    if (!WELCOME_PAGES.includes(pathname ?? "")) return;
     let seen = false;
     try {
       seen = sessionStorage.getItem(SEEN) === "1";
@@ -35,7 +41,7 @@ export function FamilyWelcome({ texts }: { texts: WelcomeTexts }) {
       // بلا تخزين الجلسة: يظهر مرة في هذه الصفحة.
     }
     if (!seen) setOpen(true);
-  }, [user?.id, user?.role]);
+  }, [user?.id, user?.role, pathname]);
   useEffect(() => {
     const d = dialog.current;
     if (open && d && !d.open) d.showModal?.();
