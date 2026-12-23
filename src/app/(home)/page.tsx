@@ -1,4 +1,5 @@
 import { FamilyMenu } from "@/components/public/family-menu";
+import { HomeIntro } from "@/components/public/home-intro";
 import { RecipesAd } from "@/components/public/recipes-ad";
 import { recipesTeaser } from "@/server/recipes";
 import { pageTitle } from "@/app/page-title";
@@ -167,6 +168,20 @@ export default async function Home({
     Math.max(0, cardLimit - localCards.length),
   );
   const filtered = Boolean(region || city || askedCategory);
+  // قالب «البوابة والمائدة» (طلب المالك 2026-12-23): الشكل القديم يختاره العضو والأسرة، ولو أخفته الإدارة.
+  const oldLook = template === "gate";
+  const showGate = oldLook || settings["home.gate"];
+  const showTable = oldLook || settings["home.table"];
+  const showAvailability = oldLook || settings["home.availability"];
+  // «مقدمة الرئيسية»: أكثر ثلاث مدن أسرًا معروضة الآن (2026-12-23).
+  const cityCount = new Map<string, number>();
+  for (const p of allProducers)
+    if (p.cityName)
+      cityCount.set(p.cityName, (cityCount.get(p.cityName) ?? 0) + 1);
+  const introCities = [...cityCount]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([name]) => name);
   return (
     <>
       <PlatesProvider plates={plates}>
@@ -176,9 +191,24 @@ export default async function Home({
         <h1 className="sr-only">
           <T k="p.home.t1" />
         </h1>
-        {(settings["home.gate"] || settings["home.availability"]) && (
+        {/* قالب «الحديث» (2026-12-23): «مقدمة الرئيسية» أعلى الصفحة؛ القالبان الآخران كما هما. */}
+        {template === "modern" && (
+          <HomeIntro
+            texts={texts}
+            cities={introCities}
+            dishes={latest
+              .filter((p) => p.imageUrl)
+              .map((p) => ({
+                id: p.id,
+                name: p.name,
+                image: p.imageUrl ?? "",
+                family: p.producerName,
+              }))}
+          />
+        )}
+        {(showGate || showAvailability) && (
           <section className="hero hero-gate wrap">
-            {settings["home.gate"] && (
+            {showGate && (
               <div className="hero-visual">
                 {template === "najdi" ? (
                   <NajdiDoor />
@@ -188,7 +218,7 @@ export default async function Home({
               </div>
             )}
             {/* الجوال (النموذج 1 الذي اختاره المالك): تحت الصورة «متوفر الآن» و«اطلب الآن» متجاورتان. */}
-            {settings["home.availability"] && (
+            {showAvailability && (
               <div className="hero-side">
                 <Link href="/browse?status=available" className="hero-chip">
                   <span className="hero-chip-icon" aria-hidden="true">
@@ -218,7 +248,7 @@ export default async function Home({
         )}
       </PlatesProvider>
       <AdSlot placement="home_top" className="wrap" />
-      {settings["home.table"] && (
+      {showTable && (
         <TodayTable
           products={today}
           regions={regions}

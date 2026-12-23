@@ -17,7 +17,9 @@ import {
   type ProductFields,
 } from "../lib/product-fields";
 
-export const siteTemplates = ["najdi", "classic"] as const;
+// قالبان إضافيان (2026-12-23) لا يغيّران القالبين: «الحديث» بـ«مقدمة الرئيسية» أعلاها، و«البوابة والمائدة»
+// بالشكل القديم (البوابة ومائدة اليوم وزرا التوفر) ولو أخفتها الإدارة لبقية القوالب.
+export const siteTemplates = ["najdi", "classic", "modern", "gate"] as const;
 export type SiteTemplate = (typeof siteTemplates)[number];
 const fallback: SiteTemplate = "classic";
 

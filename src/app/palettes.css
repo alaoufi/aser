@@ -262,7 +262,7 @@ body {
 }
 .appearance-templates {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 .appearance-template-mark {
@@ -278,6 +278,18 @@ body {
   background:
     var(--sadu-thin) repeat-x bottom / auto 6px,
     var(--cream);
+}
+.appearance-template-mark.is-modern {
+  background:
+    linear-gradient(90deg, var(--rust) 0 30%, transparent 30%) top / 100% 40%
+      no-repeat,
+    var(--paper);
+}
+.appearance-template-mark.is-gate {
+  border-radius: 22px 22px 6px 6px;
+  background:
+    radial-gradient(circle at 50% 70%, var(--rust) 0 5px, transparent 6px),
+    var(--paper);
 }
 .appearance-identity {
   display: grid;

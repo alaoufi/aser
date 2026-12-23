@@ -323,7 +323,7 @@ function Appearance() {
     () => setCurrent(document.documentElement.dataset.template ?? "classic"),
     [],
   );
-  const pick = (template: "classic" | "najdi") => {
+  const pick = (template: "classic" | "najdi" | "modern" | "gate") => {
     document.cookie = `jdatna_template=${template}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
     setCurrent(template);
     router.refresh();
@@ -342,6 +342,12 @@ function Appearance() {
               "x.account.me.look.classicHint",
             ],
             ["najdi", "x.account.me.look.najdi", "x.account.me.look.najdiHint"],
+            [
+              "modern",
+              "x.account.me.look.modern",
+              "x.account.me.look.modernHint",
+            ],
+            ["gate", "x.account.me.look.gate", "x.account.me.look.gateHint"],
           ] as const
         ).map(([id, label, hint]) => (
           <button

@@ -131,6 +131,8 @@ export const texts = {
   "x.widgets.ui.viewAll": "عرض الكل",
   "x.widgets.template.classic": "الكلاسيكي",
   "x.widgets.template.najdi": "الباب النجدي",
+  "x.widgets.template.modern": "الحديث",
+  "x.widgets.template.gate": "البوابة والمائدة",
   "x.widgets.ads.hide": "إخفاء الإعلان",
   "x.widgets.adminLink.opening": "جارٍ الفتح…",
   "x.widgets.adminLink.label": "لوحة الإدارة",
