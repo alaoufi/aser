@@ -130,8 +130,11 @@ export async function productImage(id: string, user: SessionUser | null) {
   };
 }
 
-/** مقاسات المصغّرات المسموحة (عرضًا بالبكسل): البطاقات 480، والجداول 240، وصفحة المنتج 960. */
-export const THUMB_WIDTHS = [240, 480, 960] as const;
+/**
+ * مقاسات المصغّرات المسموحة (عرضًا بالبكسل): البطاقات 160 أو 320 أو 480 حسب الشاشة (سرعة الجوال، 2026-12-23:
+ * بطاقة الجوال بعرض ~120px كانت تنزّل 480)، والجداول 240، وصفحة المنتج 960.
+ */
+export const THUMB_WIDTHS = [160, 240, 320, 480, 960] as const;
 const thumbs = new Map<string, Buffer>();
 let thumbBytes = 0;
 const THUMB_CACHE_BYTES = 48 * 1024 * 1024;

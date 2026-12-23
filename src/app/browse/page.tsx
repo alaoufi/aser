@@ -771,11 +771,12 @@ export default async function Browse({
             </div>
             {products.length || widened.length ? (
               <div className="product-grid" data-results="products">
-                {(products.length ? products : widened).map((p) => (
+                {(products.length ? products : widened).map((p, i) => (
                   <ProductCard
                     key={p.id}
                     product={p}
                     labels={productStatusLabels(texts)}
+                    priority={i < 3}
                   />
                 ))}
               </div>
