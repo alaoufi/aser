@@ -42,7 +42,7 @@ test("uploaded media renders in cards while unsafe relative paths remain blocked
         path +
         "\\?w=320 320w, " +
         path +
-        '\\?w=480 480w"',
+        '\\?w=440 440w"',
     ),
   );
   assert.match(html, /loading="lazy"/);
