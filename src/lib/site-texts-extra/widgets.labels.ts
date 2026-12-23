@@ -151,6 +151,8 @@ export const labels: Record<keyof typeof texts, string> = {
   "x.widgets.ui.viewAll": "عناوين الأقسام: رابط عرض الكل الافتراضي",
   "x.widgets.template.classic": "اختيار شكل الموقع: القالب الكلاسيكي",
   "x.widgets.template.najdi": "اختيار شكل الموقع: قالب الباب النجدي",
+  "x.widgets.template.modern": "اختيار شكل الموقع: القالب الحديث",
+  "x.widgets.template.gate": "اختيار شكل الموقع: قالب البوابة والمائدة",
   "x.widgets.ads.hide": "الإعلان: زر ✕ لإخفائه (اسمه وتلميحه)",
   "x.widgets.adminLink.opening": "زر لوحة الإدارة في القائمة: نصه أثناء الفتح",
   "x.widgets.adminLink.label": "زر لوحة الإدارة في قائمة الحساب",

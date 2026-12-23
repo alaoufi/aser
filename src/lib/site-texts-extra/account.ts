@@ -169,6 +169,12 @@ export const texts = {
   "x.account.me.look.classic": "الكلاسيكي",
   "x.account.me.look.classicHint": "ألوان الورق والزيتون، هادئ وواضح.",
   "x.account.me.look.najdi": "الباب النجدي",
+  "x.account.me.look.modern": "الحديث",
+  "x.account.me.look.modernHint":
+    "ألوان الورق والزيتون، ومقدمة للرئيسية بصور الأطباق وخطوات الطلب.",
+  "x.account.me.look.gate": "البوابة والمائدة",
+  "x.account.me.look.gateHint":
+    "الشكل القديم: البوابة بصحون الأطباق ومائدة اليوم أعلى الرئيسية.",
   "x.account.me.look.najdiHint": "زخارف الباب النجدي ونقوشه التراثية.",
   "x.account.me.look.chosen": "المختار ✓",
   "x.account.me.invite.loading": "جارٍ التحميل…",

@@ -1,4 +1,5 @@
 "use client";
+import type { SiteTemplate } from "@/server/settings";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -50,7 +51,7 @@ export function AppearancePicker({
   labelled,
 }: {
   texts: Texts;
-  template: "classic" | "najdi";
+  template: SiteTemplate;
   /** داخل قائمة الجوال: الكلمة بجانب الدائرة (قرار المالك 2026-11-27). */
   labelled?: boolean;
 }) {
@@ -93,7 +94,7 @@ export function AppearancePicker({
     }
   }
   const now = PALETTES.find((p) => p.key === current) ?? PALETTES[0];
-  const pickTemplate = (t: "classic" | "najdi") => {
+  const pickTemplate = (t: SiteTemplate) => {
     document.cookie = `jdatna_template=${t}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
     router.refresh();
   };
@@ -178,7 +179,7 @@ export function AppearancePicker({
             )}
             {tab === "template" && (
               <div className="appearance-templates">
-                {(["classic", "najdi"] as const).map((t) => (
+                {(["classic", "najdi", "modern", "gate"] as const).map((t) => (
                   <button
                     key={t}
                     type="button"
