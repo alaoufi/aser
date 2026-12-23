@@ -88,6 +88,11 @@ jobs:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # نسخة Playwright الرسمية فيها Chromium وWebKit وFirefox ومكتباتها جاهزة، فلا تُنزَّل من مستودع Ubuntu
+    # (2026-12-23: بطؤه ألغى مجموعات الاختبار أربع مرات). رقمها يطابق @playwright/test في package.json.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
+      options: --user 1001
     strategy:
       fail-fast: false
       matrix:
@@ -99,8 +104,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --no-audit --no-fund
-      # Safari (WebKit) وFirefox لاختبار عمل الموقع في كل المتصفحات (2026-12-18)، حين يُختار اختبارها.
-      - run: npx playwright install --with-deps ${{ needs.e2e-select.outputs.browsers }}
       - name: الاختبارات (الجزء ${{ matrix.shard }})
         run: >-
           npx playwright test ${{ needs.e2e-select.outputs.specs }} --trace off --pass-with-no-tests
