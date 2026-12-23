@@ -134,7 +134,12 @@ export async function productImage(id: string, user: SessionUser | null) {
  * مقاسات المصغّرات المسموحة (عرضًا بالبكسل): البطاقات 160 أو 320 أو 480 حسب الشاشة (سرعة الجوال، 2026-12-23:
  * بطاقة الجوال بعرض ~120px كانت تنزّل 480)، والجداول 240، وصفحة المنتج 960.
  */
-export const THUMB_WIDTHS = [160, 240, 320, 480, 960] as const;
+export const THUMB_WIDTHS = [160, 240, 320, 440, 480, 960] as const;
+/**
+ * مقاسات بطاقة المنتج: تُقص 4:3 من الوسط كما تعرضها البطاقة (object-fit: cover)، فلا يُنزَّل ما لا يظهر
+ * (2026-12-23: الصورة الطولية كانت تُرسل كاملة والبطاقة تعرض ربعها). الشكل في البطاقة لا يتغير.
+ */
+export const CARD_WIDTHS = [160, 320, 440] as const;
 const thumbs = new Map<string, Buffer>();
 let thumbBytes = 0;
 const THUMB_CACHE_BYTES = 48 * 1024 * 1024;
@@ -150,9 +155,20 @@ export async function thumbnail(id: string, width: number, data: Buffer) {
     thumbs.set(key, hit);
     return hit;
   }
+  const card = (CARD_WIDTHS as readonly number[]).includes(width);
   const out = await sharp(data, { limitInputPixels: 20_000_000 })
-    .resize({ width, withoutEnlargement: true })
-    .webp({ quality: 78 })
+    .resize(
+      card
+        ? {
+            width,
+            height: Math.round((width * 3) / 4),
+            fit: "cover",
+            position: "centre",
+            withoutEnlargement: true,
+          }
+        : { width, withoutEnlargement: true },
+    )
+    .webp({ quality: card ? 72 : 78 })
     .toBuffer();
   thumbs.set(key, out);
   thumbBytes += out.length;

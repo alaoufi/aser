@@ -28,7 +28,17 @@ test("thumbnails are small WebP copies, cached, and never enlarged", async () =>
     (await sharp(await thumbnail(id + "x", 960, tiny)).metadata()).width,
     100,
   );
-  assert.deepEqual([...THUMB_WIDTHS], [160, 240, 320, 480, 960]);
+  assert.deepEqual([...THUMB_WIDTHS], [160, 240, 320, 440, 480, 960]);
+  // مقاسات البطاقة تُقص 4:3 (2026-12-23)، وغيرها يبقى بنسبة الصورة.
+  const tall = await sharp({
+    create: { width: 600, height: 900, channels: 3, background: "#a05030" },
+  })
+    .jpeg()
+    .toBuffer();
+  const card = await sharp(await thumbnail(id + "t", 320, tall)).metadata();
+  assert.deepEqual([card.width, card.height], [320, 240]);
+  const plain = await sharp(await thumbnail(id + "t", 240, tall)).metadata();
+  assert.deepEqual([plain.width, plain.height], [240, 360]);
 });
 
 test("thumb() sizes only the site's own media links", () => {

@@ -49,13 +49,13 @@ export function safeMediaUrl(url: string) {
  * رابط مصغّر لصورة من الموقع بعرض محدد (240 أو 480 أو 960)؛ الروابط الخارجية تبقى كما هي.
  * البطاقات تعرض الصورة بعرض 120–300px، فلا داعي لتنزيل الأصل بعرض 2000px.
  */
-export function thumb(url: string, width: 160 | 240 | 320 | 480 | 960) {
+export function thumb(url: string, width: 160 | 240 | 320 | 440 | 480 | 960) {
   return url.startsWith("/api/media/") ? `${url}?w=${width}` : url;
 }
 /** مقاسات بطاقة المنتج للمتصفح يختار منها حسب عرض الشاشة وكثافتها (سرعة الجوال، 2026-12-23). */
 function cardSrcSet(url: string) {
   return url.startsWith("/api/media/")
-    ? ([160, 320, 480] as const).map((w) => `${thumb(url, w)} ${w}w`).join(", ")
+    ? ([160, 320, 440] as const).map((w) => `${thumb(url, w)} ${w}w`).join(", ")
     : undefined;
 }
 export function phoneNumber(phone: string) {
