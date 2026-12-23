@@ -6411,3 +6411,33 @@ html[data-filtering] .search-results {
 .recipe-likers[open] summary::after {
   content: "▴";
 }
+/* مكتبة الطبخات لا تتجاوز عرض الشاشة (بلاغ المالك 2026-12-23): القائمتان تتقلصان عن أطول اسم قسم،
+   والاسم الطويل بلا مسافات ينكسر داخل سطره. */
+.recipes-page {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.recipes-search > *,
+.recipes-sort,
+.recipes-sort select {
+  min-width: 0;
+  max-width: 100%;
+}
+.recipes-sort select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.recipe-row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.recipe-row strong,
+.recipe-row small,
+.recipes-mine li > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* أي قائمة منسدلة في الموقع لا تتجاوز عرض مكانها مهما طال أطول خياراتها (2026-12-23). */
+select {
+  min-width: 0;
+  max-width: 100%;
+}
