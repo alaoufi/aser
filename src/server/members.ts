@@ -94,11 +94,11 @@ export async function listMembers(
          OR COALESCE(p.trade_name,'') ILIKE '%'||$1||'%'
          OR ($2<>'' AND u.phone LIKE '%'||$2||'%')
          OR u.member_no=$3::int)
-       ORDER BY (u.role='admin' OR cardinality(u.permissions)>0) DESC,u.created_at DESC LIMIT 200`,
+       ORDER BY (u.member_no IS NOT DISTINCT FROM $3::int) DESC,(u.role='admin' OR cardinality(u.permissions)>0) DESC,u.created_at DESC LIMIT 200`,
       [
         q,
         digits.length >= 3 ? digits : "",
-        // رقم العضو (ولو من رقمين مثل 22): مطابقة تامة.
+        // رقم العضو (ولو من رقمين مثل 22): مطابقة تامة، ويأتي صاحبه أولًا قبل من يحوي اسمه الرقم (2026-12-23).
         /^[0-9٠-٩]{1,7}$/.test(q)
           ? Number(q.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))))
           : null,
