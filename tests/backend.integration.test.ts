@@ -851,7 +851,7 @@ test(
             const id = uploaded.imageUrl.split("/").at(-1)!;
             const publicImage = await productImage(id, null);
             assert.equal(
-              (await sharp(publicImage.data).metadata()).format,
+              (await sharp(await publicImage.original()).metadata()).format,
               "webp",
             );
             assert.ok(
@@ -887,7 +887,7 @@ test(
             await assert.rejects(productImage(id, null), /غير موجودة/);
             await assert.rejects(productImage(id, users[1]), /غير موجودة/);
             const own = await productImage(id, users[0]);
-            assert.ok(own.data.length > 0);
+            assert.ok((await own.original()).length > 0);
             assert.equal(own.shared, false, "hidden image is never cached");
             assert.equal((await fetchImage()).status, 404);
           } finally {

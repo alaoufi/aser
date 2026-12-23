@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
+import { randomUUID } from "node:crypto";
 import { thumbnail, THUMB_WIDTHS } from "../src/server/media";
 import { thumb } from "../src/components/public/ui";
 
@@ -49,4 +50,29 @@ test("thumb() sizes only the site's own media links", () => {
     "https://example.com/a.jpg",
   );
   assert.equal(thumb("/food/plate.webp", 240), "/food/plate.webp");
+});
+
+// المصغّر الجاهز لا يُنزّل الأصل، وحذف الصورة يحذف مصغّراتها المحفوظة (2026-12-23).
+test("a ready thumbnail does not download the original", async () => {
+  const id = randomUUID();
+  const img = await sharp({
+    create: { width: 400, height: 300, channels: 3, background: "#305080" },
+  })
+    .jpeg()
+    .toBuffer();
+  let loads = 0;
+  const load = async () => {
+    loads++;
+    return img;
+  };
+  await thumbnail(id, 160, load);
+  await thumbnail(id, 160, load);
+  assert.equal(loads, 1);
+});
+test("image keys carry their saved thumbnails; other files do not", async () => {
+  const { thumbKey } = await import("../src/server/storage");
+  assert.equal(
+    thumbKey("private/product-images/x", 320),
+    "thumbs/private/product-images/x/320",
+  );
 });

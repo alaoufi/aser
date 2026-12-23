@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { SessionUser } from "../lib/types";
 import { db, transaction } from "./db";
 import { can, canAny } from "../lib/permissions";
-import { dropPrivate, getPrivate, putPrivate } from "./storage";
+import { dropPrivate, getPrivate, putPrivate, thumbKey } from "./storage";
 import { HttpError, validateDocument } from "./security";
 export async function prepareProductImage(file: File) {
   if (file.size > 5 * 1024 * 1024)
@@ -121,12 +121,17 @@ export async function productImage(id: string, user: SessionUser | null) {
     )
   )
     throw new HttpError(404, "الصورة غير موجودة");
-  const data = await getPrivate(media.object_key);
-  if (!data) throw new HttpError(404, "الصورة غير موجودة");
+  const objectKey = media.object_key as string;
   return {
-    data,
+    objectKey,
     mime: media.mime as string,
     shared,
+    /** الأصل من التخزين، يُنزَّل عند الحاجة فقط: المصغّر الجاهز لا يحتاجه (2026-12-23). */
+    original: async () => {
+      const data = await getPrivate(objectKey);
+      if (!data) throw new HttpError(404, "الصورة غير موجودة");
+      return data;
+    },
   };
 }
 
@@ -147,7 +152,13 @@ const THUMB_CACHE_BYTES = 48 * 1024 * 1024;
  * مصغّر WebP لصورة عامة (مراجعة 2026-12-18: صور 2000px كانت تُعرض بعرض 120px).
  * يُحفظ في ذاكرة محدودة (48MB، الأقدم يخرج أولًا) حتى لا يُعاد التصغير مع كل طلب.
  */
-export async function thumbnail(id: string, width: number, data: Buffer) {
+export async function thumbnail(
+  id: string,
+  width: number,
+  source: Buffer | (() => Promise<Buffer>),
+  /** مفتاح الأصل في التخزين: المصغّر يُحفظ بجانبه فيبقى بعد إعادة تشغيل الخادم مع كل نشر. */
+  objectKey?: string,
+) {
   const key = id + ":" + width;
   const hit = thumbs.get(key);
   if (hit) {
@@ -155,6 +166,13 @@ export async function thumbnail(id: string, width: number, data: Buffer) {
     thumbs.set(key, hit);
     return hit;
   }
+  if (objectKey) {
+    const saved = await getPrivate(thumbKey(objectKey, width)).catch(
+      () => null,
+    );
+    if (saved) return remember(key, saved);
+  }
+  const data = typeof source === "function" ? await source() : source;
   const card = (CARD_WIDTHS as readonly number[]).includes(width);
   const out = await sharp(data, { limitInputPixels: 20_000_000 })
     .resize(
@@ -170,6 +188,13 @@ export async function thumbnail(id: string, width: number, data: Buffer) {
     )
     .webp({ quality: card ? 72 : 78 })
     .toBuffer();
+  // يُحفظ في التخزين دون انتظار؛ تعذّر الحفظ لا يمنع الرد.
+  if (objectKey)
+    void putPrivate(thumbKey(objectKey, width), out).catch(() => {});
+  return remember(key, out);
+}
+/** ذاكرة محدودة للمصغّرات (الأقدم يخرج أولًا). */
+function remember(key: string, out: Buffer) {
   thumbs.set(key, out);
   thumbBytes += out.length;
   for (const [k, v] of thumbs) {
