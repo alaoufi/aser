@@ -19,6 +19,10 @@ jobs:
     name: كل اختبارات المتصفح
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # نسخة Playwright الرسمية بالمتصفحات ومكتباتها جاهزة (2026-12-23)، برقم @playwright/test نفسه.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
+      options: --user 1001
     strategy:
       fail-fast: false
       matrix:
@@ -30,7 +34,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium webkit firefox
       - run: npx playwright test --trace off --shard=${{ matrix.shard }}/4
       - uses: actions/upload-artifact@v7
         if: failure()
