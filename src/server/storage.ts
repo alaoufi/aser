@@ -63,9 +63,24 @@ export async function getPrivate(key: string, timeout = 15000) {
     encryptionKey(),
   );
 }
+/** مقاسات المصغّرات المحفوظة بجانب الصورة (تطابق THUMB_WIDTHS في media.ts). */
+const SAVED_THUMB_WIDTHS = [160, 240, 320, 440, 480, 960];
+const IMAGE_PREFIXES = ["private/product-images/", "private/photo-library/"];
+/** مفتاح مصغّر صورة في التخزين: بجانب أصلها، فيُحذف بحذفه. */
+export function thumbKey(objectKey: string, width: number) {
+  return `thumbs/${objectKey}/${width}`;
+}
+function savedThumbKeys(key: string) {
+  return IMAGE_PREFIXES.some((p) => key.startsWith(p))
+    ? SAVED_THUMB_WIDTHS.map((w) => thumbKey(key, w))
+    : [];
+}
 /** حذف ملفات من التخزين الخاص؛ تعذّر الحذف (أو التخزين غير مهيأ) لا يغيّر النتيجة. */
 export async function dropPrivate(...keys: (string | null | undefined)[]) {
-  const list = keys.filter((k): k is string => Boolean(k));
+  // صورة منتج أو مكتبة: تُحذف مصغّراتها المحفوظة معها، فلا يبقى منها شيء (2026-12-23).
+  const list = keys
+    .filter((k): k is string => Boolean(k))
+    .flatMap((k) => [k, ...savedThumbKeys(k)]);
   if (!list.length) return;
   try {
     const client = storage();

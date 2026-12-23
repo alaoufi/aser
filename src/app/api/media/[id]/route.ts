@@ -20,7 +20,9 @@ export const GET = api(async (request, context) => {
   const width = Number(new URL(request.url).searchParams.get("w"));
   const sized =
     image.shared && (THUMB_WIDTHS as readonly number[]).includes(width);
-  const data = sized ? await thumbnail(uuid, width, image.data) : image.data;
+  const data = sized
+    ? await thumbnail(uuid, width, image.original, image.objectKey)
+    : await image.original();
   return new Response(new Uint8Array(data), {
     headers: {
       "Content-Type": sized ? "image/webp" : image.mime,
