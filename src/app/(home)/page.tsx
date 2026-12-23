@@ -90,6 +90,8 @@ export default async function Home({
       ? raw.category
       : "";
   const mine = scope.filters;
+  // الكلمة تحصر الأسر في الرئيسية مباشرة مع الكتابة (طلب المالك 2026-12-23: «عدسة البحث تُحذف، وإذا كتب يفلتر مباشرة»).
+  const word = typeof raw.q === "string" ? raw.q.trim().slice(0, 120) : "";
   const [
     settings,
     template,
@@ -108,7 +110,13 @@ export default async function Home({
     // لا يظهر القسم إلا إن كان فيه منتج قابل للطلب في نطاق الزائر.
     publicCategories(region),
     // الأسر: أسر المنطقة ثم من يشحن لكل المناطق.
-    regionalProducers({ region, city, category: askedCategory, mine }),
+    regionalProducers({
+      region,
+      city,
+      category: askedCategory,
+      q: word,
+      mine,
+    }),
     recentCertificates(),
     todayProducts({ region, mine }),
     latestProducts(9),
@@ -231,7 +239,7 @@ export default async function Home({
           regions={regions}
           cities={cities}
           categories={categories}
-          value={{ region, city, category: askedCategory }}
+          value={{ q: word, region, city, category: askedCategory }}
           tableRegion
           active={active}
         />

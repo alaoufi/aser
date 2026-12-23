@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * اختيار في نموذج بحث المكتبة (الترتيب أو التصنيف): يُرسل النموذج فور التغيير فيبقى البحث والاختيار الآخر معه.
+ * اختيار في نموذج بحث المكتبة (الترتيب أو التصنيف): النموذج الفوري يطبّقه فور التغيير، فيبقى البحث والاختيار
+ * الآخر معه.
  */
 export function RecipeSortSelect({
   label,
@@ -17,11 +18,7 @@ export function RecipeSortSelect({
   return (
     <label className="recipes-sort">
       <span>{label}</span>
-      <select
-        name={name}
-        defaultValue={value}
-        onChange={(e) => e.currentTarget.form?.requestSubmit()}
-      >
+      <select name={name} defaultValue={value}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}

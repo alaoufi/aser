@@ -34,11 +34,12 @@ test("region precedes city, restricts cities and resets stale selection in all s
     await region.selectOption("riyadh");
     await expect(city).toHaveValue("");
     await city.selectOption("riyadh");
-    await region.locator("xpath=ancestor::form").getByRole("button").click();
+    // بلا زر بحث (2026-12-23): الاختيار يُطبَّق فورًا، ولوحة «تصفح» تبقى مفتوحة ما دام فيها فلتر.
+    await expect(
+      region.locator("xpath=ancestor::form").getByRole("button"),
+    ).toHaveCount(0);
     await expect(page).toHaveURL(/region=riyadh/);
     await expect(page).toHaveURL(/city=riyadh/);
-    if (route === "/browse")
-      await page.locator("details.browse-search > summary").click();
     await expect(page.locator('select[name="region"]')).toHaveValue("riyadh");
     await expect(page.locator('select[name="city"]')).toHaveValue("riyadh");
   }

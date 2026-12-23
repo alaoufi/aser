@@ -58,11 +58,22 @@ test.describe("site search over an isolated family and product", () => {
   test("one word finds the family and its product; region and city narrow the results", async ({
     page,
   }) => {
+    // الرئيسية (طلب المالك 2026-12-23): بلا عدسة، والكتابة تحصر الأسر تحتها مباشرة دون مغادرة الصفحة.
     await page.goto("/");
+    const home = page.getByRole("search", { name: "البحث في الموقع" });
+    await expect(home.getByRole("button")).toHaveCount(0);
+    await home.getByRole("searchbox").fill(family);
+    await expect(page).toHaveURL(new RegExp(`/\\?q=`));
+    await expect(
+      page.getByRole("link", { name: new RegExp(family) }).first(),
+    ).toBeVisible();
+    await expect(home.getByRole("searchbox")).toBeFocused();
+    // صفحة البحث: النتائج مع الكتابة كذلك.
+    await page.goto("/search");
     const search = page.getByRole("search", { name: "البحث في الموقع" });
+    await expect(search.getByRole("button")).toHaveCount(0);
     await search.getByRole("searchbox").fill(`البحث ${tag}`);
-    await search.getByRole("button", { name: "ابحث" }).click();
-    await expect(page).toHaveURL(/\/search\?/);
+    await expect(page).toHaveURL(/\/search\?q=/);
     await expect(
       page.getByRole("heading", { name: /الأسر المنتجة/ }),
     ).toBeVisible();
@@ -191,5 +202,41 @@ test.describe("site search over an isolated family and product", () => {
       ])
     ).rows.map((r) => r.id);
     expect(options.sort()).toEqual(expected.sort());
+  });
+
+  // «أي مكان فيه بحث نفس الإجراء» (طلب المالك 2026-12-23): بلا زر، والكتابة والقوائم تطبّق مباشرة.
+  test("the families list and browse filter while typing, with no search button", async ({
+    page,
+  }) => {
+    await page.goto("/producers");
+    const families = page.getByRole("search");
+    await expect(families.getByRole("button")).toHaveCount(0);
+    await families.getByRole("searchbox").fill(family);
+    await expect(page).toHaveURL(/\/producers\?q=/);
+    await expect(
+      page.getByRole("link", { name: new RegExp(family) }).first(),
+    ).toBeVisible();
+    await expect(families.getByRole("searchbox")).toBeFocused();
+
+    await page.goto("/browse");
+    // خانة البحث في «تصفح» داخل لوحة مطوية تُفتح بعنوانها.
+    const panel = page.locator("details.browse-search");
+    if (!(await panel.evaluate((d) => (d as HTMLDetailsElement).open)))
+      await panel.locator("summary").click();
+    const browse = page.getByRole("search");
+    await expect(browse.getByRole("button")).toHaveCount(0);
+    await browse.getByRole("searchbox").fill(dish);
+    await expect(page).toHaveURL(/\/browse\?q=/);
+    await expect(
+      page.getByRole("link", { name: new RegExp(dish) }).first(),
+    ).toBeVisible();
+    // القائمة تطبّق فور الاختيار، والكلمة باقية واللوحة مفتوحة.
+    await browse
+      .getByRole("combobox", { name: /المنطقة|كل المناطق/ })
+      .first()
+      .selectOption(city.region_id);
+    await expect(page).toHaveURL(new RegExp(`region=${city.region_id}`));
+    await expect(page).toHaveURL(/q=/);
+    await expect(browse.getByRole("searchbox")).toHaveValue(dish);
   });
 });
