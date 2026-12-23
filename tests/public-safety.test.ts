@@ -30,10 +30,27 @@ test("uploaded media renders in cards while unsafe relative paths remain blocked
     cityName: "الرياض",
     producerName: "أسرة الاختبار",
   } as Product;
+  const html = renderToStaticMarkup(createElement(ProductCard, { product }));
+  assert.match(html, new RegExp('src="' + path + '\\?w=480"'));
+  // سرعة الجوال (2026-12-23): مقاسات يختار منها المتصفح، والبطاقة العادية تُحمَّل عند الحاجة.
   assert.match(
-    renderToStaticMarkup(createElement(ProductCard, { product })),
-    new RegExp('src="' + path + '\\?w=480"'),
+    html,
+    new RegExp(
+      'srcSet="' +
+        path +
+        "\\?w=160 160w, " +
+        path +
+        "\\?w=320 320w, " +
+        path +
+        '\\?w=480 480w"',
+    ),
   );
+  assert.match(html, /loading="lazy"/);
+  const first = renderToStaticMarkup(
+    createElement(ProductCard, { product, priority: true }),
+  );
+  assert.match(first, /loading="eager"/);
+  assert.match(first, /fetchPriority="high"/i);
 });
 test("contact price stays an inquiry, distinct from a numeric zero", () => {
   assert.equal(priceLabel(null), "استفسر عن السعر");

@@ -28,7 +28,7 @@ test("thumbnails are small WebP copies, cached, and never enlarged", async () =>
     (await sharp(await thumbnail(id + "x", 960, tiny)).metadata()).width,
     100,
   );
-  assert.deepEqual([...THUMB_WIDTHS], [240, 480, 960]);
+  assert.deepEqual([...THUMB_WIDTHS], [160, 240, 320, 480, 960]);
 });
 
 test("thumb() sizes only the site's own media links", () => {

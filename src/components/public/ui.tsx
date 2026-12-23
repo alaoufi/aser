@@ -49,8 +49,14 @@ export function safeMediaUrl(url: string) {
  * رابط مصغّر لصورة من الموقع بعرض محدد (240 أو 480 أو 960)؛ الروابط الخارجية تبقى كما هي.
  * البطاقات تعرض الصورة بعرض 120–300px، فلا داعي لتنزيل الأصل بعرض 2000px.
  */
-export function thumb(url: string, width: 240 | 480 | 960) {
+export function thumb(url: string, width: 160 | 240 | 320 | 480 | 960) {
   return url.startsWith("/api/media/") ? `${url}?w=${width}` : url;
+}
+/** مقاسات بطاقة المنتج للمتصفح يختار منها حسب عرض الشاشة وكثافتها (سرعة الجوال، 2026-12-23). */
+function cardSrcSet(url: string) {
+  return url.startsWith("/api/media/")
+    ? ([160, 320, 480] as const).map((w) => `${thumb(url, w)} ${w}w`).join(", ")
+    : undefined;
 }
 export function phoneNumber(phone: string) {
   let n = phone.replace(/[\s()+-]/g, "");
@@ -80,8 +86,11 @@ export function ProductCard({
   product: p,
   labels = availability,
   extra,
+  priority = false,
 }: {
   product: Product;
+  /** أول صف ظاهر: تُحمَّل صورته فورًا وبأولوية، فهي أكبر ما يظهر أولًا في «تصفح» على الجوال. */
+  priority?: boolean;
   /** أسماء حالة المنتج من «نصوص الموقع». */
   labels?: Record<string, string>;
   /** إضافة أسفل البطاقة (عدد المشاهدات في صفحة الأسرة). */
@@ -98,8 +107,12 @@ export function ProductCard({
         {p.imageUrl && safeMediaUrl(p.imageUrl) ? (
           <img
             src={thumb(p.imageUrl, 480)}
+            srcSet={cardSrcSet(p.imageUrl)}
+            // الجوال 3 أعمدة، والحاسب بطاقات حتى ~220px.
+            sizes="(max-width: 600px) 34vw, 220px"
             alt={p.name}
-            loading="lazy"
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : "auto"}
             decoding="async"
           />
         ) : (
