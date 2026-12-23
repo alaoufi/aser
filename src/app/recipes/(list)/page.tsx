@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getSiteTexts } from "@/server/settings";
 import { publicRecipes, RECIPE_SORTS, recipeSort } from "@/server/recipes";
 import { RecipeSortSelect } from "@/components/public/recipe-sort";
+import { RecipeSearchForm } from "@/components/public/recipe-search";
 import { recipeCategoryFilter } from "@/server/recipe-categories";
 import { RecipesMine } from "@/components/public/recipes";
 import { pageTitle } from "@/app/page-title";
@@ -46,18 +47,10 @@ export default async function RecipesPage({
       <PageShare page="recipes" />
       {texts["recipes.intro"] && <p>{texts["recipes.intro"]}</p>}
       <RecipesMine />
-      <form action="/recipes" className="recipes-search" role="search">
-        <input
-          type="search"
-          name="q"
-          defaultValue={q}
-          maxLength={80}
-          aria-label={texts["recipes.search"] || "ابحث في الطبخات"}
-          placeholder={texts["recipes.search"] || "ابحث في الطبخات"}
-        />
-        <button type="submit" className="button secondary">
-          {texts["recipes.searchButton"] || "ابحث"}
-        </button>
+      <RecipeSearchForm
+        q={q}
+        label={texts["recipes.search"] || "ابحث في الطبخات"}
+      >
         <RecipeSortSelect
           label={texts["recipes.sort"] || "الترتيب"}
           value={sort}
@@ -83,7 +76,7 @@ export default async function RecipesPage({
             ]}
           />
         )}
-      </form>
+      </RecipeSearchForm>
       {/* كل الطبخات المنشورة لكل الأعضاء، قائمة مرتبة (طلب المالك 2026-12-20). */}
       <h2 className="recipes-all-title">
         {(picked
