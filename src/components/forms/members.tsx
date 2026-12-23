@@ -2,7 +2,7 @@
 import { PasswordField } from "./password-field";
 import { knownName } from "@/lib/member-name";
 import { adminCache, fetchAdmin } from "./admin-cache";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { adminPermissions, type AdminPermission } from "@/lib/permissions";
 import { NAV_GROUPS } from "@/lib/admin-nav";
 import { Message, api, s, useSession } from "./shared";
@@ -316,6 +316,17 @@ export function MembersAdmin() {
   useEffect(() => {
     load("", "all").catch((e) => setError((e as Error).message));
   }, []);
+  // البحث مع الكتابة بلا زر (طلب المالك 2026-12-23)، بعد توقف قصير؛ لا يُطلب عند فتح الصفحة.
+  const searchTyped = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: يُعاد البحث عند تغير الكلمة فقط
+  useEffect(() => {
+    if (!searchTyped.current) return;
+    const t = setTimeout(
+      () => load(query.trim()).catch((e) => setError((e as Error).message)),
+      300,
+    );
+    return () => clearTimeout(t);
+  }, [query]);
   async function update(body: Record<string, unknown>, done: string) {
     setBusy(true);
     setError("");
@@ -398,10 +409,12 @@ export function MembersAdmin() {
                   aria-label="ابحث عن عضو"
                   placeholder={tx("members.search")}
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => {
+                    searchTyped.current = true;
+                    setQuery(e.target.value);
+                  }}
                 />
               </label>
-              <button className={s.button}>بحث</button>
             </form>
             {members === null ? (
               <p role="status">جارٍ تحميل الأعضاء…</p>

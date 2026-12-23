@@ -57,6 +57,11 @@ export function SupportAdmin() {
   const [topic, setTopic] = useState<Topic | "all">("all");
   const [q, setQ] = useState("");
   const [asked, setAsked] = useState("");
+  // البحث مع الكتابة بلا زر (طلب المالك 2026-12-23: «أي مكان فيه بحث نفس الإجراء»).
+  useEffect(() => {
+    const t = setTimeout(() => setAsked(q.trim()), 300);
+    return () => clearTimeout(t);
+  }, [q]);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [open, setOpen] = useState<Thread | null>(null);
@@ -252,9 +257,6 @@ export function SupportAdmin() {
                 onChange={(e) => setQ(e.target.value)}
               />
             </label>
-            <button type="submit" className={forms.button}>
-              بحث
-            </button>
           </form>
           {!rows && !error && <p role="status">جارٍ التحميل…</p>}
           {rows && rows.length === 0 && (

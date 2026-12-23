@@ -8,7 +8,8 @@ type Option = { id: string; name: string };
 
 /**
  * البحث العام (طلب المالك 2026-12-12): «بحث عام بكل الموقع» بدل «وش تطلب اليوم»، وبجانبه المنطقة
- * ثم المدينة (مدن المنطقة المختارة) ثم القسم، قوائم منسدلة. يفتح صفحة النتائج /search.
+ * ثم المدينة (مدن المنطقة المختارة) ثم القسم، قوائم منسدلة. بلا زر بحث (طلب المالك 2026-12-23): في الرئيسية تحصر
+ * الكلمة الأسر مع الكتابة، وفي صفحة البحث تتحدث النتائج مع الكتابة.
  * تغيير المنطقة في الرئيسية يحدّث مائدة اليوم أيضًا، كما كان «منطقتي».
  */
 export function SiteSearch({
@@ -65,11 +66,14 @@ export function SiteSearch({
       router.replace(query ? `/search?${query}` : "/search", { scroll: false }),
     );
   }
-  // في الرئيسية: المنطقة والمدينة والقسم تحصر الأسر والمائدة مباشرة، بطلب واحد للصفحة.
+  // في الرئيسية: الكلمة والمنطقة والمدينة والقسم تحصر الأسر (والمنطقة المائدة) مباشرة، بطلب واحد للصفحة.
   function apply(next: { region: string; city: string; category: string }) {
     if (instant) return search(next);
     if (!tableRegion) return;
+    clearTimeout(timer.current);
     const q = new URLSearchParams();
+    const word = text.current?.value.trim() ?? "";
+    if (word) q.set("q", word);
     if (next.region) q.set("region", next.region);
     if (next.city) q.set("city", next.city);
     if (next.category) q.set("category", next.category);
@@ -115,9 +119,11 @@ export function SiteSearch({
       role="search"
       aria-label={txb("search.label")}
       onSubmit={(e) => {
-        if (!instant) return;
+        // بلا زر بحث (طلب المالك 2026-12-23): Enter يطبّق فورًا في الصفحة نفسها. خارج الرئيسية وصفحة البحث
+        // يفتح صفحة النتائج كما كان.
+        if (!instant && !tableRegion) return;
         e.preventDefault();
-        search({ region, city, category });
+        apply({ region, city, category });
       }}
     >
       <div className="site-search-row">
@@ -134,44 +140,15 @@ export function SiteSearch({
             placeholder={txb("search.placeholder")}
             ref={text}
             onChange={() => {
-              if (!instant) return;
+              if (!instant && !tableRegion) return;
               clearTimeout(timer.current);
               timer.current = setTimeout(
-                () => search({ region, city, category }),
+                () => apply({ region, city, category }),
                 250,
               );
             }}
           />
         </label>
-        <button
-          className="button"
-          type="submit"
-          aria-label={txb("home.searchButton")}
-        >
-          <span className="hero-search-word">{txb("home.searchButton")}</span>
-          <svg
-            className="hero-search-icon"
-            viewBox="0 0 24 24"
-            width="20"
-            height="20"
-            aria-hidden="true"
-          >
-            <circle
-              cx="11"
-              cy="11"
-              r="6.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-            />
-            <path
-              d="m16 16 4.5 4.5"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-          </svg>
-        </button>
       </div>
       <div className="site-search-filters">
         <label>

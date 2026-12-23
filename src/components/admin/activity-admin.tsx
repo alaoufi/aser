@@ -31,6 +31,11 @@ export function ActivityAdmin() {
   const [group, setGroup] = useState("");
   const [q, setQ] = useState("");
   const [asked, setAsked] = useState("");
+  // البحث مع الكتابة بلا زر (طلب المالك 2026-12-23: «أي مكان فيه بحث نفس الإجراء»).
+  useEffect(() => {
+    const t = setTimeout(() => setAsked(q.trim()), 300);
+    return () => clearTimeout(t);
+  }, [q]);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [groups, setGroups] = useState<Data["groups"]>([]);
   const [more, setMore] = useState(false);
@@ -113,9 +118,6 @@ export function ActivityAdmin() {
             onChange={(e) => setQ(e.target.value)}
           />
         </label>
-        <button type="submit" className={forms.button}>
-          بحث
-        </button>
       </form>
       {error && (
         <p role="alert" className={forms.error}>

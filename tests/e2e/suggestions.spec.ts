@@ -117,7 +117,7 @@ test("the admin reads suggestions, and site-text fields grow with their text", a
     r.fulfill({
       json: {
         texts: [
-          t("home.searchButton", "ابحث"),
+          t("home.search", "وش تطلب اليوم"),
           t("push.ios", "نص طويل ".repeat(60)),
         ],
       },
@@ -131,7 +131,7 @@ test("the admin reads suggestions, and site-text fields grow with their text", a
   // كل قسم بمساره في القائمة الجانبية (src/lib/admin-nav.ts).
   await page.goto("/admin/texts");
   // القائمة مضغوطة: سطر النص القصير صغير، والطويل يمتد بطوله.
-  const short = page.getByRole("group", { name: "زر البحث", exact: true });
+  const short = page.getByRole("group", { name: "نص خانة البحث", exact: true });
   const long = page.getByRole("group", { name: "إرشاد الآيفون", exact: true });
   const height = (l: typeof short) =>
     l.evaluate((el) => el.getBoundingClientRect().height);
@@ -139,9 +139,9 @@ test("the admin reads suggestions, and site-text fields grow with their text", a
   expect(shortHeight).toBeLessThan(80);
   expect(await height(long)).toBeGreaterThan(shortHeight * 2);
   // عند التعديل (⋮ ثم «تعديل») يتمدد حقل الكتابة مع النص الطويل.
-  await page.getByLabel("خيارات «زر البحث»").click();
+  await page.getByLabel("خيارات «نص خانة البحث»").click();
   await page.getByRole("button", { name: "تعديل", exact: true }).click();
-  const box = page.getByRole("textbox", { name: "زر البحث" });
+  const box = page.getByRole("textbox", { name: "نص خانة البحث" });
   const boxHeight = await height(box);
   expect(boxHeight).toBeLessThan(80);
   await box.fill("كلمة ".repeat(80));

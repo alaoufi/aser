@@ -36,11 +36,11 @@ for (const path of pages)
 test("the site search answers as you type", async ({ page }) => {
   await page.goto("/");
   const box = page.getByRole("searchbox").first();
+  // بلا زر (2026-12-23): الكتابة تحصر الأسر في الرئيسية نفسها، وEnter يطبّق فورًا.
   await box.fill("جريش");
   await box.press("Enter");
-  await expect(page).toHaveURL(
-    /\/search\?q=%D8%AC%D8%B1%D9%8A%D8%B4|\/search\?q=جريش/,
-  );
+  await expect(page).toHaveURL(/\/\?q=%D8%AC%D8%B1%D9%8A%D8%B4|\/\?q=جريش/);
+  await expect(box).toHaveValue("جريش");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 

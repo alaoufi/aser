@@ -1,4 +1,5 @@
 import { REGION_COOKIE } from "@/lib/region-cookie";
+import { LiveSearchForm } from "@/components/public/live-search-form";
 import { PageShare } from "@/components/public/page-share";
 import { T } from "@/components/site-texts";
 import { textOf } from "@/app/text-of";
@@ -54,10 +55,11 @@ export default async function Producers({
         </p>
       </div>
       <AdSlot placement="producers_top" />
-      <form
+      <LiveSearchForm
         className="filter-bar compact"
         action="/producers"
         autoComplete="off"
+        role="search"
       >
         <label>
           <T k="x.pages.producers.nameLabel" />
@@ -75,10 +77,7 @@ export default async function Producers({
           defaultRegion={region}
           defaultCity={city}
         />
-        <button className="button">
-          <T k="p.producers.t4" />
-        </button>
-      </form>
+      </LiveSearchForm>
       {scopeName && (
         <div className="results-heading">
           <h2>

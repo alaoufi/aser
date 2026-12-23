@@ -64,8 +64,9 @@ test("the activity log lists what managers did, filters by kind, and loads older
   await expect(list).toContainText("قرار مراجعة أسرة");
   await page.getByLabel("النوع").selectOption({ label: "النسخ الاحتياطية" });
   await expect.poll(() => asked.at(-1)).toContain("group=backups");
+  // بلا زر بحث (2026-12-23): الكتابة تبحث بعد توقف قصير.
+  await expect(page.getByRole("button", { name: "بحث" })).toHaveCount(0);
   await page.getByLabel("العضو (الاسم أو الجوال)").fill("0500");
-  await page.getByRole("button", { name: "بحث" }).click();
   await expect.poll(() => asked.at(-1)).toContain("q=0500");
   expect(
     await page.evaluate(

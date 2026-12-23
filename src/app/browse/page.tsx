@@ -1,4 +1,5 @@
 import { REGION_COOKIE } from "@/lib/region-cookie";
+import { LiveSearchForm } from "@/components/public/live-search-form";
 import { PageShare } from "@/components/public/page-share";
 import { T } from "@/components/site-texts";
 import { textOf } from "@/app/text-of";
@@ -416,13 +417,30 @@ export default async function Browse({
         )}
         <details
           className="filter-wrap browse-search"
-          open={Boolean(filters.q) || (by !== "word" && !focus)}
+          // تبقى مفتوحة ما دام فيها فلتر، فلا تنطوي أثناء البحث الفوري (2026-12-23).
+          open={
+            Boolean(filters.q) ||
+            [
+              "region",
+              "city",
+              "category",
+              "status",
+              "delivery",
+              "producer",
+            ].some((k) => Boolean(val(k))) ||
+            (by !== "word" && !focus)
+          }
         >
           <summary>
             <span aria-hidden="true">🔍</span>{" "}
             <T k="x.pages.browse.searchSummary" />
           </summary>
-          <form className="filter-bar" action="/browse" autoComplete="off">
+          <LiveSearchForm
+            className="filter-bar"
+            action="/browse"
+            autoComplete="off"
+            role="search"
+          >
             {by !== "word" && <input type="hidden" name="by" value={by} />}
             {by === "word" && !focus ? (
               <label className="search-query">
@@ -518,10 +536,7 @@ export default async function Browse({
                 </option>
               </select>
             </label>
-            <button className="button" type="submit">
-              <T k="p.browse.t6" />
-            </button>
-          </form>
+          </LiveSearchForm>
           {!focus && (
             <nav
               className="search-modes"
