@@ -121,20 +121,10 @@ jobs:
     name: اختبارات قاعدة البيانات والفلاتر
     # في طلب الدمج فقط؛ لا تُعاد بعد الدمج.
     if: github.event_name != 'push'
-    runs-on: ubuntu-latest
+    # ubuntu-24.04 مثبّت فيه PostgreSQL 16، فلا تُنزَّل صورة قاعدة بيانات أصلًا: Docker Hub رفض خوادم GitHub (429)
+    # في 2026-12-16، ثم بلغت مرآة AWS العامة حدها («Data limit exceeded») في 2026-12-22 و23 فتعطل النشر.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
-    services:
-      postgres:
-        # من مرآة AWS العامة للصور الرسمية: Docker Hub رفض خوادم GitHub (429) فتعطل الفحص (2026-12-16).
-        image: public.ecr.aws/docker/library/postgres:16
-        env:
-          POSTGRES_USER: jdatna
-          POSTGRES_PASSWORD: jdatna
-          POSTGRES_DB: jdatna_test_ci
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U jdatna -d jdatna_test_ci" --health-interval 5s
-          --health-timeout 5s --health-retries 20
     env:
       DATABASE_URL: postgres://jdatna:jdatna@127.0.0.1:5432/jdatna_test_ci
       JDATNA_TEST_DB: "true"
@@ -146,6 +136,14 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - name: تشغيل PostgreSQL المثبّت في الخادم (بلا تنزيل صورة)
+        run: |
+          sudo systemctl start postgresql.service
+          for i in $(seq 1 30); do pg_isready -h 127.0.0.1 -p 5432 && break; sleep 1; done
+          sudo -u postgres psql -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE jdatna LOGIN PASSWORD 'jdatna'" \
+            -c "CREATE DATABASE jdatna_test_ci OWNER jdatna"
+          psql "$DATABASE_URL" -tAc "SELECT version()"
       - name: مفاتيح مؤقتة لهذا التشغيل
         run: |
           otp=$(openssl rand -hex 32); key=$(openssl rand -hex 32)
@@ -201,10 +199,24 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@v4
-      # صورة Node الرسمية نفسها من مرآة AWS العامة، باسمها في Dockerfile، فلا يتوقف الفحص على Docker Hub.
-      - run: |
-          docker pull public.ecr.aws/docker/library/node:24-alpine
-          docker tag public.ecr.aws/docker/library/node:24-alpine node:24-alpine
+      # صورة Node الرسمية نفسها باسمها في Dockerfile، من أول مصدر يستجيب: مرآة Google، ثم مرآة AWS العامة،
+      # ثم Docker Hub، بمحاولتين لكل منها؛ فحد مصدر واحد لا يوقف الفحص (2026-12-23).
+      - name: صورة Node من أول مرآة متاحة
+        run: |
+          for img in mirror.gcr.io/library/node:24-alpine \
+                     public.ecr.aws/docker/library/node:24-alpine \
+                     docker.io/library/node:24-alpine; do
+            for try in 1 2; do
+              if docker pull -q "$img"; then
+                docker tag "$img" node:24-alpine
+                echo "نُزّلت من: $img"
+                exit 0
+              fi
+              sleep 10
+            done
+          done
+          echo "تعذّر تنزيل node:24-alpine من المرايا الثلاث" >&2
+          exit 1
       - run: docker build --pull=false --build-arg SOURCE_COMMIT=${{ github.sha }} -t jdatna-application:ci .
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
