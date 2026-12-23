@@ -7,9 +7,15 @@ import type { SiteTemplate } from "@/server/settings";
 export function TemplateSwitcher({
   current,
   className,
+  compact = false,
 }: {
   current: SiteTemplate;
   className?: string;
+  /**
+   * رأس الشاشات العريضة: القالبان الأصليان فقط كما كان، فلا يتجاوز الرأس عرض الشاشة (2026-12-23)؛ والقوالب
+   * الأربعة في زر المظهر وقائمة الجوال و«معلوماتي ← المظهر».
+   */
+  compact?: boolean;
 }) {
   const router = useRouter();
   const { txb } = useTx();
@@ -29,16 +35,18 @@ export function TemplateSwitcher({
           ["modern", txb("x.widgets.template.modern")],
           ["gate", txb("x.widgets.template.gate")],
         ] as const
-      ).map(([id, label]) => (
-        <button
-          key={id}
-          type="button"
-          aria-pressed={current === id}
-          onClick={() => pick(id)}
-        >
-          {label}
-        </button>
-      ))}
+      )
+        .filter(([id]) => !compact || id === "classic" || id === "najdi")
+        .map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={current === id}
+            onClick={() => pick(id)}
+          >
+            {label}
+          </button>
+        ))}
     </fieldset>
   );
 }

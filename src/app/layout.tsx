@@ -373,7 +373,11 @@ export default async function RootLayout({
               </nav>
               <AppearancePicker texts={paletteTexts} template={template} />
               <div className="header-actions">
-                <TemplateSwitcher current={template} className="desktop-only" />
+                <TemplateSwitcher
+                  current={template}
+                  className="desktop-only"
+                  compact
+                />
                 <FamilyStatusChip place="header" />
                 <MessagesLink />
                 <AccountLink className="button small" />
