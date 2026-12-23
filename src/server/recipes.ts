@@ -161,12 +161,12 @@ export async function publicRecipes(
   const rows = (
     await db().query(
       `${SELECT} WHERE r.status='approved'
-       AND ($1='' OR ${normalized("r.title")} LIKE '%'||$1||'%' OR ${normalized("r.ingredients")} LIKE '%'||$1||'%'
-         OR ${normalized("COALESCE(cat.name,'')")} LIKE '%'||$1||'%')
+       AND ($1='' OR ${normalized("r.title")} LIKE '%'||$1||'%' OR ${normalized("r.ingredients")} LIKE '%'||$1||'%')
        AND ($2='' OR r.category_id IN (WITH RECURSIVE d AS (SELECT id FROM jdatna.categories WHERE id=$2
          UNION SELECT c.id FROM jdatna.categories c JOIN d ON c.parent_id=d.id) SELECT id FROM d))
-       ORDER BY ${RECIPE_SORTS[recipeSort(sort)]} LIMIT 200`,
-      // بحث متسامح مع الحروف المتشابهة كما في بحث المنتجات.
+       ORDER BY ($1<>'' AND ${normalized("r.title")} LIKE '%'||$1||'%') DESC, ${RECIPE_SORTS[recipeSort(sort)]} LIMIT 200`,
+      // بحث متسامح مع الحروف المتشابهة كما في بحث المنتجات. الاسم والمكونات فقط، لا اسم التصنيف (بلاغ المالك
+      // 2026-12-23: «مرقوق» أظهر «الجريش» لأن تصنيفه «الجريش والقرصان والمرقوق»)؛ وما طابق اسمه أولًا.
       [normalizeArabic(term.replace(/[%_\\]/g, "")), category.slice(0, 30)],
     )
   ).rows as Row[];
