@@ -120,7 +120,9 @@ test(
         { status: 404 },
       );
       // قبل استخدامه في منتج منشور: خاص بصاحبه.
-      assert.ok((await productImage(added.id, owner)).data.length > 0);
+      assert.ok(
+        (await (await productImage(added.id, owner)).original()).length > 0,
+      );
       await assert.rejects(productImage(added.id, null), { status: 404 });
 
       const product = {
@@ -151,7 +153,9 @@ test(
         ).rows[0].image_url,
         "/api/media/" + added.id,
       );
-      assert.ok((await productImage(added.id, null)).data.length > 0);
+      assert.ok(
+        (await (await productImage(added.id, null)).original()).length > 0,
+      );
       await assert.rejects(deleteLibraryPhoto(owner, { id: added.id }), {
         status: 409,
       });
