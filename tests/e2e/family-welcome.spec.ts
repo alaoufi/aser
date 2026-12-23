@@ -80,3 +80,30 @@ test("customers are not shown the family welcome", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+
+// بلاغ المالك 2026-12-23: الدخول من رابط مكتبة الطبخات أظهر الترحيب فوقها مزاحًا عن الشاشة.
+test("a family opening a shared link sees the page, and is welcomed on the home page", async ({
+  page,
+}) => {
+  await as(page, "producer");
+  await page.goto("/recipes");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.waitForTimeout(800);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.goto("/");
+  const welcome = page.getByRole("dialog", { name: "مرحبا بك جيت ومعك الخير" });
+  await expect(welcome).toBeVisible();
+  // البطاقة داخل الشاشة بهامش من الجانبين، ولا تمرير أفقي.
+  const box = (await welcome.boundingBox())!;
+  const width = page.viewportSize()!.width;
+  expect(box.x).toBeGreaterThanOrEqual(8);
+  expect(box.x + box.width).toBeLessThanOrEqual(width - 8);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    ),
+  ).toBeLessThanOrEqual(1);
+  await page.screenshot({
+    path: `/tmp/claude-0/s/075405664800/scratchpad/welcome-after-${test.info().project.name}.png`,
+  });
+});
