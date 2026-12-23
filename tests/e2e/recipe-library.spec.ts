@@ -102,6 +102,52 @@ test.describe("recipe library list and author edit", () => {
       .filter((t) => t.endsWith(tag))
       .map((t) => t.split(" ")[0]);
 
+  // بلاغ المالك 2026-12-23: الصفحة أعرض من الشاشة بسبب قائمة التصنيفات الطويلة.
+  test("the library fits the screen with long section names and long words", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const longCat = `lc${tag}`;
+    await pool.query(
+      "INSERT INTO jdatna.categories(id,name,slug,icon,parent_id) VALUES($1,$2,$1,'✦',$3)",
+      [
+        longCat,
+        `الجريش والقرصان والمرقوق والمطازيز والمراصيع والحنيني ${tag}`,
+        catParent,
+      ],
+    );
+    await pool.query(
+      "UPDATE jdatna.recipes SET category_id=$2, author_name=$3 WHERE id=$1",
+      [ids[0], longCat, "webtestaccountwithaverylongnamewithoutspaces"],
+    );
+    try {
+      await signIn(context, baseURL, tokenA);
+      await page.goto("/recipes");
+      await expect(page.locator(".recipes-list")).toBeVisible();
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(1);
+      const width = page.viewportSize()!.width;
+      for (const el of await page.locator(".recipes-sort select").all()) {
+        const box = (await el.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+      }
+      await page.screenshot({
+        path: `/tmp/claude-0/s/075405664800/scratchpad/recipes-width-${test.info().project.name}.png`,
+        fullPage: false,
+      });
+    } finally {
+      await pool.query(
+        "UPDATE jdatna.recipes SET category_id=NULL, author_name='أم فهد' WHERE id=$1",
+        [ids[0]],
+      );
+      await pool.query("DELETE FROM jdatna.categories WHERE id=$1", [longCat]);
+    }
+  });
+
   test("every member's recipes are listed, numbered and sortable", async ({
     page,
     context,
