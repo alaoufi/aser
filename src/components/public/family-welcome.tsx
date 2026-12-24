@@ -24,6 +24,8 @@ const SEEN = "jdatna:family-welcome";
  * غيرها يرى ما فتحه مباشرة، ويظهر له الترحيب حين يصل للرئيسية أو لوحته في الزيارة نفسها.
  */
 const WELCOME_PAGES = ["/", "/dashboard"];
+/** يختفي وحده بعد ثوانٍ (بلاغ المالك 2026-12-24)، إلا إن لمسته الأسرة لتختار منه. */
+const AUTO_CLOSE_MS = 6000;
 export function FamilyWelcome({ texts }: { texts: WelcomeTexts }) {
   const { user } = useSession();
   const { txb } = useTx();
@@ -50,6 +52,16 @@ export function FamilyWelcome({ texts }: { texts: WelcomeTexts }) {
     dialog.current?.close();
     setOpen(false);
   };
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const keep = () => clearTimeout(timer.current);
+  useEffect(() => {
+    if (!open) return;
+    timer.current = setTimeout(() => {
+      dialog.current?.close();
+      setOpen(false);
+    }, AUTO_CLOSE_MS);
+    return () => clearTimeout(timer.current);
+  }, [open]);
   if (!open) return null;
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: النقر خارج البطاقة يغلقها، ولوحة المفاتيح تغلقها بـ Escape عبر onCancel وزر الإغلاق.
@@ -58,6 +70,9 @@ export function FamilyWelcome({ texts }: { texts: WelcomeTexts }) {
       className="family-welcome"
       aria-labelledby="family-welcome-title"
       onCancel={close}
+      // لمس البطاقة أو التنقل فيها بلوحة المفاتيح يوقف الإخفاء التلقائي.
+      onPointerDown={keep}
+      onFocus={keep}
       onClick={(e) => {
         if (e.target === dialog.current) close();
       }}
