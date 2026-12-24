@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -63,7 +63,7 @@ jobs:
       shards: ${{ steps.pick.outputs.shards }}
       browsers: ${{ steps.pick.outputs.browsers }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: pick
@@ -98,7 +98,7 @@ jobs:
       matrix:
         shard: ${{ fromJSON(needs.e2e-select.outputs.shards) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -134,7 +134,7 @@ jobs:
       JDATNA_TEST_DB: "true"
       APP_ORIGIN: http://127.0.0.1:3000
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -193,7 +193,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -218,7 +218,7 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # صورة Node الرسمية نفسها باسمها في Dockerfile، من أول مصدر يستجيب: مرآة Google، ثم مرآة AWS العامة،
       # ثم Docker Hub، بمحاولتين لكل منها؛ فحد مصدر واحد لا يوقف الفحص (2026-12-23).
       - name: صورة Node من أول مرآة متاحة
