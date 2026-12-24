@@ -95,9 +95,12 @@ test.describe("recipe page share and rating", () => {
     await signIn(context, baseURL, memberToken);
     await page.reload();
     await expect(rating).toContainText("جرّبتها؟ اضغط النجوم لتقيّمها.");
-    await rating.getByRole("radio", { name: "4 من 5" }).click();
-    // أول طلب للمسار يُبنى في خادم التطوير فيتأخر: مهلة أطول.
-    await expect(rating).toContainText("تقييمك: 4 من 5", { timeout: 20_000 });
+    // الضغطة قبل جاهزية الصفحة بعد إعادة التحميل قد تضيع، وأول طلب للمسار يُبنى في خادم التطوير فيتأخر:
+    // تُعاد الضغطة حتى يظهر التقييم (تقييم 4 نفسه مرتين لا يغيّر شيئًا).
+    await expect(async () => {
+      await rating.getByRole("radio", { name: "4 من 5" }).click();
+      await expect(rating).toContainText("تقييمك: 4 من 5", { timeout: 5_000 });
+    }).toPass({ timeout: 30_000 });
     await expect(page.locator(".save-toast")).toContainText(
       "شكرًا، وصل تقييمك",
     );

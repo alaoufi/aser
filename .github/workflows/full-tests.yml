@@ -44,15 +44,66 @@ jobs:
             playwright-report/
           retention-days: 14
 
+  e2e-db:
+    # اختبارات المتصفح التي تحتاج قاعدة بيانات (JDATNA_TEST_DB) كانت تُتخطى في الفحص الكامل لأنه بلا قاعدة،
+    # فنجح وهي لا تعمل (تقرير الصيانة 2026-12-24). هنا قاعدة مؤقتة معزولة من PostgreSQL المثبّت في الخادم.
+    name: اختبارات المتصفح بقاعدة البيانات
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    env:
+      DATABASE_URL: postgres://jdatna:jdatna@127.0.0.1:5432/jdatna_test_ci
+      JDATNA_TEST_DB: "true"
+      APP_ORIGIN: http://127.0.0.1:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: تشغيل PostgreSQL المثبّت في الخادم (بلا تنزيل صورة)
+        run: |
+          sudo systemctl start postgresql.service
+          for i in $(seq 1 30); do pg_isready -h 127.0.0.1 -p 5432 && break; sleep 1; done
+          sudo -u postgres psql -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE jdatna LOGIN PASSWORD 'jdatna'" \
+            -c "CREATE DATABASE jdatna_test_ci OWNER jdatna"
+      - name: مفاتيح مؤقتة لهذا التشغيل
+        run: |
+          otp=$(openssl rand -hex 32); key=$(openssl rand -hex 32)
+          echo "::add-mask::$otp"; echo "::add-mask::$key"
+          echo "OTP_HASH_SECRET=$otp" >> "$GITHUB_ENV"
+          echo "DOCUMENT_ENCRYPTION_KEY=$key" >> "$GITHUB_ENV"
+      - name: مخطط قاعدة الاختبار
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE SCHEMA IF NOT EXISTS jdatna AUTHORIZATION jdatna"
+      - run: npx tsx scripts/migrate.ts
+      - run: npx playwright install --with-deps chromium
+      - name: الاختبارات المعتمدة على قاعدة البيانات (الجزء ${{ matrix.shard }})
+        run: |
+          specs=$(grep -l "JDATNA_TEST_DB" tests/e2e/*.spec.ts | tr '\n' ' ')
+          npx playwright test $specs --project=desktop --project=mobile --trace off --workers=1 --shard=${{ matrix.shard }}/2
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: full-tests-db-report-${{ matrix.shard }}
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 14
+
   report:
     name: التقرير
-    needs: e2e
+    needs: [e2e, e2e-db]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/github-script@v9
         env:
-          RESULT: ${{ needs.e2e.result }}
+          RESULT: ${{ needs.e2e.result == 'success' && needs.e2e-db.result == 'success' && 'success' || 'failure' }}
         with:
           script: |
             const { owner, repo } = context.repo;

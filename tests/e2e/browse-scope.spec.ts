@@ -83,7 +83,7 @@ test.describe("today's dishes are scoped to the visitor's region", () => {
       await pool?.end();
     }
   });
-  test("region first, then nationwide shipping; other regions' local dishes hidden; search collapses", async ({
+  test("region first, then nationwide shipping; other regions' local dishes hidden; search stays open", async ({
     page,
   }) => {
     await page.goto(`/browse?region=${encodeURIComponent(region)}`);
@@ -99,11 +99,9 @@ test.describe("today's dishes are scoped to the visitor's region", () => {
     await expect(
       main.getByRole("link", { name: new RegExp(dish.far) }),
     ).toHaveCount(0);
-    // البحث زر صغير مطوي، يتمدد عند الضغط.
+    // منذ 9.19.6.0: لوحة البحث تبقى مفتوحة ما دام فيها فلتر (هنا المنطقة)، فيرى الزائر ما يقيّد النتائج.
     const search = page.locator("details.browse-search");
-    await expect(search).not.toHaveAttribute("open", "");
-    await expect(page.getByPlaceholder(/جريش، مرقوق/)).toBeHidden();
-    await search.locator("summary").click();
+    await expect(search).toHaveAttribute("open", "");
     await expect(page.getByPlaceholder(/جريش، مرقوق/)).toBeVisible();
     // يُحفظ النطاق: فتح الصفحة دون منطقة في الرابط يبقى على نفس المنطقة.
     await page.getByLabel("منطقة المائدة").selectOption(region);

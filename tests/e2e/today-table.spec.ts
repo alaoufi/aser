@@ -5,6 +5,16 @@ import { Pool } from "pg";
 test("today's table sits on the home page and says the dishes have not arrived when empty", async ({
   page,
 }) => {
+  // حالة «بلا أطباق» تُفحص في مهمة المتصفح التي بلا قاعدة (الكتالوج فارغ). في القاعدة المعزولة قد تبقى
+  // أطباق من اختبارات سبقته، فلا يصح فيها.
+  if (process.env.JDATNA_TEST_DB === "true" && process.env.DATABASE_URL) {
+    const db = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+    const dishes = Number(
+      (await db.query("SELECT count(*) AS n FROM jdatna.products")).rows[0].n,
+    );
+    await db.end();
+    test.skip(dishes > 0, "Isolated catalog already has dishes");
+  }
   await page.goto("/");
   const table = page.getByRole("region", { name: "مائدة اليوم" });
   await expect(table).toBeVisible();

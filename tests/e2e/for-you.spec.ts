@@ -155,7 +155,7 @@ test("suggestions skip the dishes already shown right below them", async ({
       "INSERT INTO jdatna.producer_profiles(id,user_id,slug,name,city_id,phone,status) VALUES($1,$2,$3,'أسرة التكرار',$4,$5,'approved')",
       [family, owner, "dup-" + family, city, phone()],
     );
-    // الأحدث، فيظهر في «جديد المائدة» أسفل الرئيسية.
+    // يظهر تحت «مقترح لك» حين تُختار أسرته من قائمة الرئيسية.
     await pool.query(
       "INSERT INTO jdatna.products(id,producer_id,name,description,unit,status,visible,price,created_at) VALUES($1,$2,'عريكة التكرار','وصف','طبق','available',true,30,now()+interval '1 day')",
       [dish, family],
@@ -184,8 +184,9 @@ test("suggestions skip the dishes already shown right below them", async ({
         },
       }),
     );
-    await page.goto("/");
-    const below = page.getByRole("region", { name: "جديد المائدة" });
+    // منذ 9.18.8.4 لا تُعرض المنتجات في الرئيسية إلا منتجات الأسرة المختارة من قائمتها.
+    await page.goto(`/?family=dup-${family}`);
+    const below = page.locator("#family-products");
     await expect(below).toContainText("عريكة التكرار");
     const section = page.getByRole("region", { name: "مقترح لك" });
     await expect(section).toContainText("جريش بالسمن");

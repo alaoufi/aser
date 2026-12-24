@@ -86,7 +86,8 @@ test.describe("product → family table morph", () => {
       .toBe("");
     const top = await table.evaluate((e) => e.getBoundingClientRect().top);
     expect(top).toBeGreaterThanOrEqual(0);
-    expect(top).toBeLessThan(200);
+    // تحت الرأس وأي شريط تنبيه يظهر للزائر الجديد (الموقع، الإشعارات)، فلا يُقاس برقم ثابت: النصف الأعلى.
+    expect(top).toBeLessThan(page.viewportSize()!.height / 2);
   });
 
   test("with reduced motion the table fades in place instead of moving", async ({

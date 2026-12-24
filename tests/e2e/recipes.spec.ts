@@ -219,10 +219,7 @@ test.describe("recipes library", () => {
       categoryName!.split(" — ").pop()!,
     );
     await expect(listed.getByRole("img")).toHaveCount(0);
-    // البحث باسم التصنيف يجدها أيضًا.
-    await guest.goto(
-      `/recipes?q=${encodeURIComponent(categoryName!.split(" — ").pop()!)}`,
-    );
+    // البحث نصّي في الاسم والمكونات فقط؛ التصنيف له حقله (قرار المالك 2026-12-23، 9.19.5.9).
     // الانتقال بالرابط نفسه (الضغطة قبل اكتمال تحميل خادم التطوير قد تضيع).
     await guest.goto(
       (await guest
