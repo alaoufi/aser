@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
+import { openProductDetails } from "./product-details";
 
 /**
  * 9.18.2.6 (اختيار المالك B): زر «مائدة الأسرة» في صفحة المنتج يكبر ويصير المائدة.
@@ -51,7 +52,7 @@ test.describe("product → family table morph", () => {
     page,
   }) => {
     await page.goto(`/products/${product}`);
-    await page.locator(".product-more > summary").click();
+    await openProductDetails(page);
     // نسجّل الأسماء التي التقطها المتصفح في بداية الانتقال وبعد تحديث الصفحة.
     await page.evaluate(() => {
       const w = window as unknown as { __vt: string[] };
@@ -95,7 +96,7 @@ test.describe("product → family table morph", () => {
   }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(`/products/${product}`);
-    await page.locator(".product-more > summary").click();
+    await openProductDetails(page);
     // نسجّل مدة حركة مجموعة المائدة أثناء الانتقال: 0 تعني أنها لا تتحرك مكانيًا.
     await page.evaluate(() => {
       const w = window as unknown as { __move: number[] };

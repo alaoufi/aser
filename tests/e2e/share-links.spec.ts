@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
+import { openProductDetails } from "./product-details";
 
 // الرابط المختصر: يظهر في صفحة المنتج وصفحة الأسرة مع واتساب والنسخ، ويحوّل إلى الصفحة الأصلية.
 test.describe("short share links for products and family pages", () => {
@@ -124,7 +125,7 @@ test.describe("short share links for products and family pages", () => {
     await page.goto(`/products/${product}`);
     // المحادثة تحت الصورة مباشرة، والواتساب والاتصال تحت «تفاصيل» (9.18.9.9).
     const chat = page.locator(".product-detail > section > .product-chat");
-    await page.locator(".product-more > summary").click();
+    await openProductDetails(page);
     const contact = page.locator(".contact-actions");
     // الزائر غير المسجّل: المحادثة تدعوه للتسجيل أولًا.
     await expect(chat).toHaveText("سجّل لمراسلة الأسرة المنتجة");

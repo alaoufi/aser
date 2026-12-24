@@ -228,6 +228,12 @@ const APP_STORE_IOS_ID = "F6RN596WCX.com.jdatna.app";
  */
 const playListing = { live: false, checkedAt: 0, checking: false };
 export function playStoreLive(): boolean {
+  // اختبارات المتصفح بقاعدة معزولة لا تتصل بالمتجر: نتيجتها تتبع الإعداد المحفوظ وحده، لا حالة المتجر يومها.
+  if (
+    process.env.NODE_ENV !== "production" &&
+    process.env.JDATNA_TEST_DB === "true"
+  )
+    return false;
   const stale = Date.now() - playListing.checkedAt > 60 * 60 * 1000;
   if (stale && !playListing.checking) {
     playListing.checking = true;

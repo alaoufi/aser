@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
+import { openProductDetails } from "./product-details";
 
 /**
  * الحقول الفارغة لا تُعرض في صفحة المنتج (قرار المالك 2026-12-15): لا «لم تُذكر…» ولا «استفسر…»،
@@ -68,7 +69,7 @@ test.describe("product page shows only filled details", () => {
 
   test("a product shows only what the family wrote", async ({ page }) => {
     await page.goto(`/products/${full}`);
-    await page.locator(".product-more > summary").click();
+    await openProductDetails(page);
     const info = page.locator(".food-information");
     await expect(info).toContainText("رز، لحم، بهارات");
     await expect(info).toContainText("القمح");
@@ -89,7 +90,7 @@ test.describe("product page shows only filled details", () => {
     const more = page.locator(".product-more");
     await expect(more).not.toHaveAttribute("open", "");
     await expect(more.locator(".product-facts")).toBeHidden();
-    await more.locator("summary").click();
+    await openProductDetails(page);
     await expect(more.locator(".product-facts")).toBeVisible();
     // منتجان للأسرة: السهمان يذهبان للآخر ويعودان.
     const next = page.getByRole("link", { name: /^المنتج التالي: / });
