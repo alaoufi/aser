@@ -246,13 +246,19 @@ export function RecipeBookEditor({ id }: { id: string }) {
   const [dirty, setDirty] = useState(false);
   const [open, setOpen] = useState<string>("");
   useEffect(() => {
+    // ردّ طلب أُلغي (تأثير يعاد، أو كتاب آخر) لا يكتب فوق تعديلات بدأت بعد ردّ أحدث: كان يعيد الغلاف
+    // للنموذج الافتراضي بعد اختياره (الفحص الكامل 2026-12-24).
+    let live = true;
     api<Book>(`/api/admin/recipe-books/${id}`)
-      .then(setBook)
-      .catch((e) => setError((e as Error).message));
+      .then((b) => live && setBook(b))
+      .catch((e) => live && setError((e as Error).message));
     api<{ recipes: Source[] }>("/api/admin/recipes?status=approved")
       // الكتاب لا يضم إلا ما أذن كاتبه بنشره فيه (قرار المالك 2026-12-19).
-      .then((d) => setSources(d.recipes.filter((x) => x.allowShare)))
+      .then((d) => live && setSources(d.recipes.filter((x) => x.allowShare)))
       .catch(() => {});
+    return () => {
+      live = false;
+    };
   }, [id]);
   // تنبيه قبل مغادرة الصفحة بتعديلات غير محفوظة.
   useEffect(() => {
