@@ -49,6 +49,13 @@ export function proxy(request: NextRequest) {
     .filter(Boolean)
     .at(-1);
   if (!ip) return NextResponse.next();
+  // اختبارات المتصفح بقاعدة معزولة: كل طلباتها من عنوان واحد (127.0.0.1)، فتتراكم في الدقيقة وتُحجب بين
+  // اختبار وآخر (الفحص الكامل 2026-12-24). خادم التطوير فقط، فلا يمس الإنتاج.
+  if (
+    process.env.NODE_ENV !== "production" &&
+    process.env.JDATNA_TEST_DB === "true"
+  )
+    return NextResponse.next();
   const path = request.nextUrl.pathname;
   // صفحة «لا يوجد اتصال» يطلبها عامل الخدمة: لا تُحسب ولا تُحجب.
   if (path === "/offline.html") return NextResponse.next();

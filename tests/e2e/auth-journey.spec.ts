@@ -8,6 +8,13 @@ test.describe("real browser account journey", () => {
     process.env.JDATNA_TEST_DB !== "true" || !process.env.DATABASE_URL,
     "Requires isolated database",
   );
+  // إنشاء الحساب مفتوح فقط حين تكتمل إعدادات الرسائل والتخزين (registrationOpen في src/server/auth.ts)،
+  // وبيئة الاختبار الآلي بلا هذه الإعدادات عمدًا؛ يعمل في بيئة مهيأة لها فقط.
+  test.skip(
+    process.env.SMS_VERIFIED !== "true" ||
+      process.env.PRIVATE_STORAGE_VERIFIED !== "true",
+    "Requires configured SMS and private storage",
+  );
   test.describe.configure({ mode: "serial" });
   const PHONE = "+966500000003";
   let pool: Pool;

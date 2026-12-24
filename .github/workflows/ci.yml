@@ -122,12 +122,13 @@ jobs:
     # والصلاحيات والبيانات إلا محليًا (فحص الفلاتر 2026-11-25). قاعدة مؤقتة معزولة لكل تشغيل،
     # ومفتاح التشفير يُولَّد في التشغيل نفسه (لا أسرار في المستودع).
     name: اختبارات قاعدة البيانات والفلاتر
+    needs: e2e-select
     # في طلب الدمج فقط؛ لا تُعاد بعد الدمج.
     if: github.event_name != 'push'
     # ubuntu-24.04 مثبّت فيه PostgreSQL 16، فلا تُنزَّل صورة قاعدة بيانات أصلًا: Docker Hub رفض خوادم GitHub (429)
     # في 2026-12-16، ثم بلغت مرآة AWS العامة حدها («Data limit exceeded») في 2026-12-22 و23 فتعطل النشر.
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       DATABASE_URL: postgres://jdatna:jdatna@127.0.0.1:5432/jdatna_test_ci
       JDATNA_TEST_DB: "true"
@@ -162,6 +163,22 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: فلاتر «تصفح» في المتصفح (كمبيوتر وجوال وتابلت)
         run: npx playwright test tests/e2e/filters.spec.ts --trace off
+      # اختبارات المتصفح المختارة لهذا التغيير التي تحتاج قاعدة بيانات: تُتخطى في مهمة المتصفح (بلا قاعدة)،
+      # فتُشغَّل هنا (2026-12-24: تعطل 16 منها دون أن يلاحظ أحد). عند «كل الاختبارات» يغطيها الفحص الكامل اليومي.
+      - name: اختبارات المتصفح المختارة التي تحتاج قاعدة بيانات
+        env:
+          SELECTED: ${{ needs.e2e-select.outputs.specs }}
+        run: |
+          specs=""
+          if [ -n "$SELECTED" ]; then
+            for f in $SELECTED; do
+              [ "$f" = tests/e2e/filters.spec.ts ] && continue
+              grep -q "JDATNA_TEST_DB" "$f" 2>/dev/null && specs="$specs $f"
+            done
+          fi
+          if [ -z "$specs" ]; then echo "لا شيء مختار يحتاج قاعدة بيانات"; exit 0; fi
+          echo "تشغيل:$specs"
+          npx playwright test $specs --project=desktop --project=mobile --trace off
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

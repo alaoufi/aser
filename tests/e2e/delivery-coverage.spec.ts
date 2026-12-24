@@ -131,7 +131,11 @@ test.describe("delivery coverage on the product page", () => {
     await expect(page.getByTestId("product-no")).toContainText(
       /رقم المنتج\s*\d+/,
     );
-    await facts.screenshot({ path: info.outputPath("coverage-facts.png") });
+    // لقطة للمراجعة فقط: الحركة مطفأة حتى لا تنتظر «ثبات» العنصر حتى تنتهي المهلة.
+    await facts.screenshot({
+      path: info.outputPath("coverage-facts.png"),
+      animations: "disabled",
+    });
 
     const form = page.getByRole("region", { name: "طلب المنتج" });
     const area = form.getByRole("combobox", { name: "منطقتك" });
