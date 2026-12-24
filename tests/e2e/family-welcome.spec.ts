@@ -53,6 +53,27 @@ test("families are welcomed on every visit with shortcuts for today", async ({
   await expect(again.getByRole("dialog")).toHaveCount(0);
 });
 
+test("the welcome closes by itself after a few seconds, unless the family touches it", async ({
+  page,
+  context,
+}) => {
+  await as(page, "producer");
+  await page.goto("/");
+  const welcome = page.getByRole("dialog", { name: "مرحبا بك جيت ومعك الخير" });
+  await expect(welcome).toBeVisible();
+  // يختفي وحده بعد ثوانٍ (بلاغ المالك 2026-12-24).
+  await expect(welcome).toHaveCount(0, { timeout: 10_000 });
+  // من لمسه ليختار منه يبقى له حتى يغلقه.
+  const again = await context.newPage();
+  await as(again, "producer");
+  await again.goto("/");
+  const kept = again.getByRole("dialog", { name: "مرحبا بك جيت ومعك الخير" });
+  await expect(kept).toBeVisible();
+  await kept.getByRole("heading", { name: "مرحبا بك جيت ومعك الخير" }).click();
+  await again.waitForTimeout(7_000);
+  await expect(kept).toBeVisible();
+});
+
 test("the welcome shortcut opens the chosen family page", async ({ page }) => {
   await as(page, "producer");
   await page.route("**/api/producer/library", (r) =>
