@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
+import { openProductDetails } from "./product-details";
 
 /**
  * موقع العميل المحفوظ (قرار المالك 2026-12-13): صفحة المنتج تفحص التوصيل تلقائيًا به بلا خريطة،
@@ -89,7 +90,7 @@ test.describe("saved delivery location on the product page", () => {
       });
     });
     await page.goto(`/products/${productId}`);
-    await page.locator(".product-more > summary").click();
+    await openProductDetails(page);
     const box = page.getByRole("region", { name: "هل توصل الأسرة لموقعك؟" });
     await expect(
       box.getByText("موقعك المحفوظ: الملقا، الرياض، الرياض"),
@@ -112,7 +113,7 @@ test.describe("saved delivery location on the product page", () => {
     page,
   }) => {
     await page.goto(`/products/${productId}`);
-    await page.locator(".product-more > summary").click();
+    await openProductDetails(page);
     const box = page.getByRole("region", { name: "هل توصل الأسرة لموقعك؟" });
     await expect(box.getByRole("link", { name: "سجّل الدخول" })).toBeVisible();
     await expect(page.locator(".leaflet-container")).toHaveCount(0);
@@ -141,7 +142,7 @@ test.describe("saved delivery location on the product page", () => {
       r.fulfill({ json: { covered: false, hasZones: true } }),
     );
     await page.goto(`/products/${productId}`);
-    await page.locator(".product-more > summary").click();
+    await openProductDetails(page);
     const box = page.getByRole("region", { name: "هل توصل الأسرة لموقعك؟" });
     await expect(box.getByRole("link", { name: "حدد موقعي" })).toBeVisible();
     await expect(box.locator(".leaflet-container")).toHaveCount(0);
@@ -177,7 +178,7 @@ test.describe("saved delivery location on the product page", () => {
       r.fulfill({ json: { location: null, cities: [city] } }),
     );
     await page.goto(`/products/${productId}`);
-    await page.locator(".product-more > summary").click();
+    await openProductDetails(page);
     const prompt = page.getByRole("region", { name: "📍 حدد موقع التوصيل" });
     await prompt.getByRole("button", { name: "لاحقًا" }).click();
     await expect(prompt).toHaveCount(0);
@@ -221,7 +222,7 @@ test.describe("saved delivery location on the product page", () => {
       return r.fulfill({ status: 201, json: {} });
     });
     await page.goto(`/products/${productId}`);
-    await page.locator(".product-more > summary").click();
+    await openProductDetails(page);
     const form = page.getByRole("region", { name: "طلب المنتج" });
     await form.getByRole("radio", { name: "توصيل (لموقعي)" }).check();
     const where = form.getByTestId("order-location");
@@ -252,7 +253,7 @@ test.describe("saved delivery location on the product page", () => {
       r.fulfill({ json: { location: saved, cities: [city] } }),
     );
     await page.goto(`/products/${productId}`);
-    await page.locator(".product-more > summary").click();
+    await openProductDetails(page);
     const form = page.getByRole("region", { name: "طلب المنتج" });
     await form.getByRole("radio", { name: "توصيل (لموقعي)" }).check();
     const where = form.getByTestId("order-location");

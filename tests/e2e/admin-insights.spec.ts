@@ -172,6 +172,8 @@ test.describe("admin statistics", () => {
       page.waitForEvent("download"),
       stats.getByRole("button", { name: "مشاركة PDF" }).click(),
     ]);
+    // الرسالة مؤقتة: تُفحص قبل قراءة الملف حتى لا تختفي أثناءها.
+    await expect(stats.getByText("حُفظ ملف PDF في جهازك")).toBeVisible();
     expect(download.suggestedFilename()).toMatch(
       /^jdatna-insights-90d-.*\.pdf$/,
     );
@@ -180,7 +182,6 @@ test.describe("admin statistics", () => {
     const bytes = readFileSync(path);
     expect(bytes.subarray(0, 4).toString()).toBe("%PDF");
     expect(bytes.length).toBeGreaterThan(20_000);
-    await expect(stats.getByText("حُفظ ملف PDF في جهازك")).toBeVisible();
     // على الجوال: مربعان في السطر.
     const width = page.viewportSize()?.width ?? 1280;
     if (width <= 600) {

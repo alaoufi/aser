@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
+import { openProductDetails } from "./product-details";
 
 /** مناطق التوصيل في تفاصيل المنتج، واختيار منطقة العميل، والاعتذار خارجها (قرار المالك 2026-12-07). */
 /**
@@ -122,7 +123,7 @@ test.describe("delivery coverage on the product page", () => {
       });
     });
     await page.goto(`/products/${productId}`);
-    await page.locator(".product-more > summary").click();
+    await openProductDetails(page);
     const facts = page.locator(".product-facts");
     await expect(facts).toContainText(`التوصيل إلى: `);
     await expect(facts).toContainText(city.name);
@@ -218,7 +219,7 @@ test.describe("delivery coverage on the product page", () => {
       return route.fallback();
     });
     await page.goto(`/products/${productId}`);
-    await page.locator(".product-more > summary").click();
+    await openProductDetails(page);
     const form = page.getByRole("region", { name: "طلب المنتج" });
     // ينتظر الموقع المحفوظ أولًا (يختار المنطقة آليًا)، ثم يغيّرها العميل إلى «غير موجودة».
     await expect(form.getByTestId("order-location")).toContainText(
@@ -262,7 +263,7 @@ test.describe("delivery coverage on the product page", () => {
         }),
       );
       await page.goto(`/products/${productId}`);
-      await page.locator(".product-more > summary").click();
+      await openProductDetails(page);
       const form = page.getByRole("region", { name: "طلب المنتج" });
       // الأسرة توصّل فقط: «توصيل» مختار، والموقع المحفوظ يُرسل مع الطلب ويُفحص به النطاق.
       await expect(form.locator('input[name="deliveryLocation"]')).toHaveValue(
