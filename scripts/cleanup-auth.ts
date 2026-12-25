@@ -36,6 +36,15 @@ async function main() {
     const r = await checkSmsHealth();
     smsCheck = r.checked ? (r.ok ? "ok" : "failed") : "skipped";
   } catch {}
+  // التحقق من وصول آخر نسخة يومية إلى R2 بحجمها، وإنذار الإدارة إن لم تصل (طلب المالك 2026-12-25).
+  let backupOffsite = "skipped";
+  try {
+    const { checkBackupOffsite } = await import("../src/server/backup-offsite");
+    const r = await checkBackupOffsite();
+    backupOffsite = r.checked ? (r.ok ? "ok" : "failed") : "skipped";
+  } catch {
+    backupOffsite = "error";
+  }
   // بصمات فتح روابط الدعوة تُحذف بعد يوم (قرار المالك 2026-11-27).
   let inviteClicks = 0;
   try {
@@ -51,6 +60,7 @@ async function main() {
       docsReminders,
       receiptReminders,
       smsCheck,
+      backupOffsite,
       inviteClicks,
     }),
   );

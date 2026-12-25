@@ -126,6 +126,15 @@ test("reports group lists the security and backups reports, and the backups repo
         remoteReady: true,
         requests: [],
         latestAt: new Date().toISOString(),
+        offsite: {
+          ok: true,
+          checkedAt: new Date().toISOString(),
+          file: "jdatna-20261119T020000Z.tar.gpg",
+          fileAt: new Date().toISOString(),
+          sizeBytes: 210 * 1024 * 1024,
+          reason: "",
+          lastOkAt: new Date().toISOString(),
+        },
         backups: [
           {
             file: "jdatna-20261119T020000Z.tar.gpg",
@@ -182,6 +191,18 @@ test("reports group lists the security and backups reports, and the backups repo
     "/api/admin/backups/jdatna-20261119T020000Z.tar.gpg",
   );
   await expect(rows.first()).toContainText("مرفوعة إلى R2");
+  // الفحص الآلي يسأل R2 نفسه عن آخر نسخة يومية وحجمها (2026-12-25).
+  const offsite = report.getByRole("status", {
+    name: "التحقق الآلي من R2",
+  });
+  await expect(offsite).toHaveAttribute("data-offsite", "true");
+  await expect(offsite).toContainText("موجودة في R2 بالحجم المسجّل");
+  await expect(offsite).toContainText("210.0 م.ب");
+  // وفي صف النسخة نفسها: نتيجة التحقق الآلي وتاريخه.
+  await expect(rows.first().getByTestId("offsite-row")).toContainText(
+    "تحقق آلي من R2 ✓",
+  );
+  await expect(rows.nth(1).getByTestId("offsite-row")).toHaveCount(0);
   // النسخة اليومية: نوعها ومحتواها، وأمر استعادة جاهز للنسخ (قرار المالك: لا زر استعادة في الموقع).
   await expect(rows.first()).toContainText("يومية (5:00 فجرًا)");
   await expect(rows.first()).toContainText(
@@ -284,4 +305,50 @@ test("reports group lists the security and backups reports, and the backups repo
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+});
+
+test("the backups report warns when the latest daily backup did not reach R2", async ({
+  page,
+}) => {
+  await page.route("**/api/session", (r) =>
+    r.fulfill({
+      json: {
+        user: {
+          id: "a1",
+          name: "المدير",
+          phone: "+966500000001",
+          role: "admin",
+        },
+        registrationOpen: true,
+      },
+    }),
+  );
+  await page.route("**/api/admin/summary", (r) =>
+    r.fulfill({ json: { summary: {} } }),
+  );
+  await page.route("**/api/admin/backups", (r) =>
+    r.fulfill({
+      json: {
+        downloadEnabled: true,
+        remoteReady: true,
+        requests: [],
+        latestAt: new Date().toISOString(),
+        backups: [],
+        offsite: {
+          ok: false,
+          checkedAt: new Date().toISOString(),
+          file: "jdatna-20261225T020000Z.tar.gpg",
+          fileAt: new Date().toISOString(),
+          sizeBytes: 1000,
+          reason: "آخر نسخة يومية غير موجودة في R2",
+          lastOkAt: null,
+        },
+      },
+    }),
+  );
+  await page.goto("/admin/backups");
+  const offsite = page.getByRole("status", { name: "التحقق الآلي من R2" });
+  await expect(offsite).toHaveAttribute("data-offsite", "false");
+  await expect(offsite).toContainText("✗ آخر نسخة يومية غير موجودة في R2");
+  await expect(offsite).toContainText("يصلك إشعار");
 });
