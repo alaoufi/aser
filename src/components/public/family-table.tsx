@@ -78,7 +78,11 @@ export function FamilyTable({
                   return (
                     <li key={d.id} style={{ "--i": i } as React.CSSProperties}>
                       {link ? (
-                        <Link href={`/products/${d.id}`} className="ft-dish">
+                        <Link
+                          href={`/products/${d.id}`}
+                          className="ft-dish"
+                          aria-label={d.name}
+                        >
                           {body}
                         </Link>
                       ) : (

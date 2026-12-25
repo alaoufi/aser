@@ -39,8 +39,12 @@ export function LatinDigits() {
     const observer = new MutationObserver((records) => {
       for (const r of records) {
         if (r.type === "characterData") fixNode(r.target);
-        else if (r.type === "attributes") fixNode(r.target);
-        else r.addedNodes.forEach(fixNode);
+        else if (r.type === "attributes" && r.attributeName) {
+          // تغيّر سمة واحدة: تُصحَّح هي وحدها، لا الفرع كله تحت العنصر.
+          const el = r.target as Element;
+          const v = el.getAttribute(r.attributeName);
+          if (v && INDIC.test(v)) el.setAttribute(r.attributeName, toLatin(v));
+        } else r.addedNodes.forEach(fixNode);
       }
     });
     observer.observe(document.body, {
