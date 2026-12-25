@@ -218,6 +218,10 @@ export default async function ProducerDetail({
               joined={p.createdAt ? siteDate(p.createdAt) : undefined}
             />
             <InterestButton producerId={p.id} />
+            {/* معنى «مرخّصة» وحدوده، وإرشاد قبل التحويل (مراجعة 2026-12-25). */}
+            {p.license === "valid" && texts["p.family.licenseNote"] && (
+              <p className="license-note">{texts["p.family.licenseNote"]}</p>
+            )}
             {p.notCookingToday && (
               <p role="status" className="muted">
                 <T k="p.family.t2" />
