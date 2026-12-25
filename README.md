@@ -1,7 +1,7 @@
-# أكلات جدتنا — jdatna.com
+# أكلات جدتنا — jdtna.sa
 
 مستودع المشروع: [alaoufi/aser](https://github.com/alaoufi/aser).
-الموقع: [أكلات جدتنا](https://jdatna.com). الفرع الأساسي (ينشر تلقائيًا): `codex/jdatna-platform`.
+الموقع: [أكلات جدتنا](https://jdtna.sa) (النطاق الأساسي، و`jdatna.com` يحوّل إليه). الفرع الأساسي (ينشر تلقائيًا): `codex/jdatna-platform`.
 
 منصة عربية RTL للأكلات والمنتجات الغذائية من الأسر المنتجة، مبنية بـ Next.js وTypeScript وPostgreSQL. التطبيق يعمل في Coolify على Contabo، بقاعدة وملفات وتخزين ونسخ احتياطية مستقلة تمامًا عن أي موقع آخر على الخادم. HTTPS والتوجيه في البوابة المحايدة `alaoufi/server-edge`.
 
@@ -22,7 +22,7 @@
 - منتجات الألبان والمشروبات وفروع قابلة للإدارة، وحالة «لا يوجد طبخ اليوم».
 - الهوية المعتمدة وصور الأطباق الخمسة المعدلة بخلفية شفافة. أصول التشغيل في `public/` ومصادر التصميم الأصلية في `design/source/`.
 
-الإصدار المنشور وحالة المتاجر في [`docs/RELEASE.json`](docs/RELEASE.json)، والجرد الكامل وقاعدة البيانات والنسخ الاحتياطية في [`docs/HANDOFF_INVENTORY.md`](docs/HANDOFF_INVENTORY.md). **الدمج في `codex/jdatna-platform` ينشر تلقائيًا** بعد نجاح CI (`.github/workflows/deploy-production.yml`)؛ الدفع إلى أي فرع آخر لا ينشر. تطبيق أندرويد (Google Play، `store/android`) وتطبيق الآيفون (App Store، `mobile/ios`) غلافان يعرضان jdatna.com.
+الإصدار المنشور وحالة المتاجر في [`docs/RELEASE.json`](docs/RELEASE.json)، والجرد الكامل وقاعدة البيانات والنسخ الاحتياطية في [`docs/HANDOFF_INVENTORY.md`](docs/HANDOFF_INVENTORY.md). **الدمج في `codex/jdatna-platform` ينشر تلقائيًا** بعد نجاح CI (`.github/workflows/deploy-production.yml`)؛ الدفع إلى أي فرع آخر لا ينشر. تطبيق أندرويد (Google Play، `store/android`) وتطبيق الآيفون (App Store، `mobile/ios`) غلافان يعرضان الموقع (jdtna.sa، والنسخ القديمة jdatna.com).
 
 ## التطوير والتحقق
 

@@ -4082,3 +4082,27 @@ article[id^="family-"]:focus {
     gap: 4px;
   }
 }
+
+/* شرح شارة «مرخّصة» في صفحة الأسرة (مراجعة 2026-12-25). */
+.license-note {
+  margin: 8px 0 0;
+  max-width: 62ch;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+/* «متجر موثّق» على الجوال الأفقي (عرض أكبر من 760 وارتفاع قصير): ختم صغير بلا كلمة، فلا يغطي البطاقات. */
+@media (max-height: 520px) and (hover: none) {
+  .verified-store {
+    gap: 0;
+    min-height: 40px;
+    padding: 6px;
+  }
+  .verified-store .verified-store-text {
+    clip: rect(0 0 0 0);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    width: 1px;
+  }
+}

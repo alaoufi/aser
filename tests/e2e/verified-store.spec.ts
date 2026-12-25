@@ -58,3 +58,23 @@ test("the badge is not shown on account pages", async ({ page }) => {
   await page.goto("/producers");
   await expect(page.locator(".verified-store")).toHaveCount(1);
 });
+
+/** الجوال الأفقي (أعرض من 760 وقصير): ختم صغير بلا كلمة، فلا يغطي بطاقات الأسر (مراجعة 2026-12-25). */
+test("on a landscape phone the badge is a small seal that does not cover the cards", async ({
+  browser,
+}) => {
+  const { devices } = await import("@playwright/test");
+  const context = await browser.newContext({
+    ...devices["Pixel 7 landscape"],
+  });
+  const page = await context.newPage();
+  await page.goto("/");
+  const badge = page.locator(".verified-store");
+  await expect(badge).toBeVisible();
+  // الكلمة باقية لقارئ الشاشة، ولا تظهر.
+  await expect(badge).toHaveText("متجر موثّق");
+  const word = (await badge.locator(".verified-store-text").boundingBox())!;
+  expect(word.width).toBeLessThanOrEqual(1);
+  expect((await badge.boundingBox())!.width).toBeLessThan(60);
+  await context.close();
+});

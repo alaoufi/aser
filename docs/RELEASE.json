@@ -1,4 +1,6 @@
 {
+  "note": "لقطة تاريخية من 2026-11-09. الإصدار الحالي في src/lib/version.ts وفي https://jdtna.sa/api/health (release). النطاق الأساسي jdtna.sa منذ 2026-11-22. النسخ خارج الخادم على R2 منذ 2026-11-19. التطبيقان منشوران (App Store منذ 2026-11-14، وGoogle Play).",
+  "current_url": "https://jdtna.sa",
   "verified_on": "2026-11-09",
   "code_commit": "30b97ec116e4835161e2c0a3b145679627104449",
   "image": "jdatna-application:30b97ec116e4835161e2c0a3b145679627104449",
