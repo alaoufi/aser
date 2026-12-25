@@ -40,6 +40,8 @@ export function proxy(request: NextRequest) {
       `${path0}${request.nextUrl.search}`,
       "https://jdtna.sa",
     );
+    // التحويل لا يخرج من jdtna.sa أبدًا، ولو جاء مسار غريب («//موقع») تجاوز حماية Next (فحص الأمان 2026-12-25).
+    if (target.host !== "jdtna.sa") target.href = "https://jdtna.sa/";
     return NextResponse.redirect(target, 301);
   }
   const ip = request.headers

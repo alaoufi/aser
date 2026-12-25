@@ -25,10 +25,12 @@ const CACHE = "jdatna:ads:";
 const HIDDEN = "jdatna:ads-hidden";
 const FREQ = "jdatna:ads-freq";
 const SEEN = "jdatna:ads-seen";
+// المنسّق يُبنى مرة واحدة: بناؤه بمنطقة زمنية مكلف، وكان يُبنى مع كل فحص لكل مكان إعلان (فحص السرعة 2026-12-25).
+let riyadhDay: Intl.DateTimeFormat | undefined;
 const today = () =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(
-    new Date(),
-  );
+  (riyadhDay ??= new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Riyadh",
+  })).format(new Date());
 const read = <T,>(store: Storage, key: string, fallback: T): T => {
   try {
     const v = JSON.parse(store.getItem(key) ?? "null");

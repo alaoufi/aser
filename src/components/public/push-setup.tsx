@@ -79,7 +79,11 @@ export function listenNativeTaps() {
       notification?: { data?: { url?: string } };
     }) => {
       const url = a.notification?.data?.url;
-      if (url?.startsWith("/") && !url.startsWith("//"))
+      if (
+        url?.startsWith("/") &&
+        !url.startsWith("//") &&
+        !url.startsWith("/\\")
+      )
         window.location.assign(url);
     }) as (data: never) => void),
   ).catch(() => {
