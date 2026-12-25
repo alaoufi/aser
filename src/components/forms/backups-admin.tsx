@@ -54,6 +54,15 @@ type Data = {
   remoteReady: boolean;
   downloadEnabled: boolean;
   latestAt: string | null;
+  offsite: {
+    ok: boolean | null;
+    checkedAt: string | null;
+    file: string | null;
+    fileAt: string | null;
+    sizeBytes: number | null;
+    reason: string;
+    lastOkAt: string | null;
+  } | null;
 };
 const size = (n: number) =>
   n >= 1024 ** 3
@@ -363,6 +372,39 @@ export function BackupsAdmin() {
               <span>الحجم الكلي</span>
             </li>
           </ul>
+          {/* الفحص الآلي: يسأل R2 نفسه عن آخر نسخة يومية وحجمها كل 15 دقيقة (2026-12-25). */}
+          <div
+            className={r.panel}
+            role="status"
+            aria-label="التحقق الآلي من R2"
+            data-offsite={
+              data.offsite?.ok == null ? "unknown" : String(data.offsite.ok)
+            }
+          >
+            <strong>التحقق الآلي من وصول النسخ إلى R2</strong>
+            {!data.offsite?.checkedAt ? (
+              <p className={s.muted}>
+                لم يُجرَ فحص بعد. يعمل مع الصيانة كل 15 دقيقة إذا كان R2 مهيأً
+                في التطبيق.
+              </p>
+            ) : data.offsite.ok ? (
+              <p>
+                ✓ آخر نسخة يومية (
+                {data.offsite.fileAt && when(data.offsite.fileAt)}) موجودة في R2
+                بالحجم المسجّل
+                {data.offsite.sizeBytes != null &&
+                  ` (${size(data.offsite.sizeBytes)})`}
+                . آخر فحص: {when(data.offsite.checkedAt)}.
+              </p>
+            ) : (
+              <p className={s.error}>
+                ✗ {data.offsite.reason}. آخر فحص: {when(data.offsite.checkedAt)}
+                {data.offsite.lastOkAt &&
+                  `، وآخر فحص ناجح: ${when(data.offsite.lastOkAt)}`}
+                . يصلك إشعار، ويتكرر يوميًا حتى يُحل.
+              </p>
+            )}
+          </div>
           {hoursSince !== null && hoursSince > 36 && (
             <p role="alert" className={s.error}>
               آخر نسخة مضى عليها أكثر من 36 ساعة. تحقق من خدمة النسخ على الخادم.
@@ -423,6 +465,17 @@ export function BackupsAdmin() {
                         <small className={r.muted}>
                           {b.remote ? "مرفوعة إلى R2 ✓" : "على الخادم فقط"}
                         </small>
+                        {data.offsite?.file === b.file &&
+                          data.offsite.checkedAt && (
+                            <small
+                              className={data.offsite.ok ? r.muted : s.error}
+                              data-testid="offsite-row"
+                            >
+                              {data.offsite.ok
+                                ? `تحقق آلي من R2 ✓ ${when(data.offsite.checkedAt)}`
+                                : `تحقق آلي: لم تصل إلى R2 (${when(data.offsite.checkedAt)})`}
+                            </small>
+                          )}
                         {b.onServer &&
                           (b.kind === "daily" || b.kind === "full") && (
                             <RestoreCommand file={b.file} />

@@ -4,7 +4,11 @@ import { stat } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { randomUUID } from "node:crypto";
-import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  GetObjectCommand,
+  HeadObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { z } from "zod";
 import type { SessionUser } from "../lib/types";
 import { db } from "./db";
@@ -94,6 +98,8 @@ export async function backupReport(user: SessionUser) {
     ),
   ]);
   const remoteReady = r2Ready();
+  const { readOffsite } = await import("./backup-offsite");
+  const offsite = await readOffsite().catch(() => null);
   const backups: BackupRow[] = await Promise.all(
     (runs.rows as Omit<BackupRow, "downloadable">[]).map(async (r) => ({
       ...r,
@@ -108,6 +114,8 @@ export async function backupReport(user: SessionUser) {
     remoteReady,
     downloadEnabled: remoteReady || Boolean(dir()),
     latestAt: backups[0]?.createdAt ?? null,
+    /** آخر فحص آلي لوصول النسخة اليومية إلى R2 (backup-offsite.ts). */
+    offsite,
   };
 }
 
@@ -216,4 +224,26 @@ export async function backupDownload(user: SessionUser, file: string) {
     ],
   );
   return { size, stream };
+}
+
+/**
+ * حجم نسخة في التخزين الخارجي (R2) كما يراه R2 نفسه، أو null إن لم توجد. «unconfigured» إن لم يهيأ
+ * R2 في التطبيق. للفحص الآلي (backup-offsite.ts): علامة «مرفوعة» يكتبها الخادم عن نفسه، فلا تكفي دليلًا.
+ */
+export async function remoteBackupSize(
+  file: string,
+): Promise<number | null | "unconfigured"> {
+  if (!r2Ready()) return "unconfigured";
+  if (!FILE.test(file)) return null;
+  try {
+    const head = await r2().send(
+      new HeadObjectCommand({ Bucket: process.env.R2_BUCKET, Key: file }),
+    );
+    return Number(head.ContentLength ?? 0);
+  } catch (e) {
+    const status = (e as { $metadata?: { httpStatusCode?: number } }).$metadata
+      ?.httpStatusCode;
+    if (status === 404) return null;
+    throw e;
+  }
 }
