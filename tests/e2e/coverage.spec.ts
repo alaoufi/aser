@@ -150,7 +150,7 @@ test("family chooses multiple hierarchical areas with fees and dependent resets"
     ).toBe(true);
   }
 });
-test("admin activates a document-free application with a note listing what is missing", async ({
+test("admin approves a new family with a deadline for its documents, sees what was done, and leaves the card", async ({
   page,
 }) => {
   await page.route("**/api/session", (r) =>
@@ -181,16 +181,19 @@ test("admin activates a document-free application with a note listing what is mi
   let body: any;
   await page.route("**/api/admin/producers/*/review", async (r) => {
     body = r.request().postDataJSON();
-    await r.fulfill({ json: { status: "approved" } });
+    await r.fulfill({
+      json: { status: "approved", docsDueAt: "2027-01-15T09:00:00.000Z" },
+    });
   });
   // كل ما يخص الأسر في «الأسر المنتجة» (قرار المالك 2026-11-28)، وبطاقتها تفتح من الرابط.
   await page.goto(
     "/admin/producers?family=00000000-0000-4000-8000-000000000002",
   );
   await expect(page.getByText("لم ترفق مستندات بعد")).toBeVisible();
+  // الأسرة الجديدة: ثلاثة خيارات فقط (طلب المالك 2026-12-31).
   await page
-    .getByRole("combobox", { name: "القرار", exact: true })
-    .selectOption("approved");
+    .getByRole("radio", { name: /غير مكتملة المستندات، وتُعطى مهلة/ })
+    .check();
   await page
     .getByLabel(/ملاحظة للأسرة المنتجة/)
     .fill("تم التفعيل. نرجو إرفاق شهادة الأسرة المنتجة");
@@ -200,12 +203,76 @@ test("admin activates a document-free application with a note listing what is mi
   await expect(confirm).toHaveAttribute("required", "");
   await confirm.check();
   await page.getByRole("button", { name: "حفظ قرار المراجعة" }).click();
-  // الرسالة تقول ما حدث لمن (طلب المالك 2026-12-20) بدل «تم حفظ قرار المراجعة».
-  await expect(page.locator(".save-toast")).toContainText("فُعّل حساب أسرة «");
+  // الرسالة توضح القرار والمهلة بتاريخها وأن الأسرة أُبلغت، ثم تُغلق البطاقة ويُزال رابطها.
+  const toast = page.locator(".save-toast");
+  await expect(toast).toContainText(
+    "تمت الموافقة على أسرة «أسرة دون مرفقات» مع مهلة لإكمال المستندات حتى",
+  );
+  await expect(toast).toContainText("2027");
+  await expect(toast).toContainText("وصلها إشعار");
+  await expect(
+    page.locator("#family-00000000-0000-4000-8000-000000000002 form"),
+  ).toHaveCount(0);
+  await expect(page).not.toHaveURL(/family=/);
   expect(body).toEqual({
-    decision: "approved",
+    decision: "grace",
     reason: "تم التفعيل. نرجو إرفاق شهادة الأسرة المنتجة",
     eligibilityConfirmed: true,
+  });
+});
+
+test("holding a new family requires the missing documents, and the message says it is not approved", async ({
+  page,
+}) => {
+  await page.route("**/api/session", (r) =>
+    r.fulfill({
+      json: { user: { ...user, role: "admin" }, registrationOpen: true },
+    }),
+  );
+  await page.route("**/api/admin/producers", (r) =>
+    r.fulfill({
+      json: {
+        producers: [
+          {
+            id: "00000000-0000-4000-8000-000000000003",
+            name: "أسرة ناقصة",
+            cityName: "القصيم",
+            status: "pending",
+            documentType: "producer_certificate",
+            documentId: null,
+            reviewReason: null,
+          },
+        ],
+      },
+    }),
+  );
+  await page.route("**/api/admin/couriers", (r) =>
+    r.fulfill({ json: { couriers: [] } }),
+  );
+  let body: any;
+  await page.route("**/api/admin/producers/*/review", async (r) => {
+    body = r.request().postDataJSON();
+    await r.fulfill({ json: { status: "rejected", docsDueAt: null } });
+  });
+  await page.goto(
+    "/admin/producers?family=00000000-0000-4000-8000-000000000003",
+  );
+  await page.getByRole("radio", { name: /وتُحجب حتى تُكملها/ }).check();
+  const reason = page.getByLabel(/المستندات المطلوبة من الأسرة/);
+  await expect(reason).toHaveAttribute("required", "");
+  // الحجب لا يحتاج تأكيد التفعيل.
+  await expect(
+    page.getByLabel("راجعت بيانات الأسرة المنتجة وأوافق على تفعيل حسابها."),
+  ).not.toHaveAttribute("required", "");
+  await reason.fill("شهادة الأسرة المنتجة");
+  await page.getByRole("button", { name: "حفظ قرار المراجعة" }).click();
+  await expect(page.locator(".save-toast")).toContainText(
+    "لم تتم الموافقة على أسرة «أسرة ناقصة»: محجوبة عن العملاء حتى تُكمل مستنداتها",
+  );
+  expect(body).toEqual({
+    decision: "rejected",
+    reason: "شهادة الأسرة المنتجة",
+    eligibilityConfirmed: false,
   });
 });
 

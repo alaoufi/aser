@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 /**
  * قرار المالك 2026-11-28: عند أول دخول للإدارة نافذة بالأسر التي تنتظر الموافقة، وكل أسرة تفتح
- * بطاقتها كاملة (البيانات والمستندات وخيارات القرار الخمسة). مرة في الجلسة.
+ * بطاقتها كاملة (البيانات والمستندات وخيارات القرار الثلاثة للأسرة الجديدة). مرة في الجلسة.
  */
 const admin = { id: "a", name: "مدير", phone: "+966500000009", role: "admin" };
 const familyId = "00000000-0000-4000-8000-000000000021";
@@ -74,19 +74,20 @@ test("on entering the panel, admins see the families waiting and open one with i
     new RegExp(`/admin/producers\\?family=${familyId}$`),
   );
   await expect(dialog).toHaveCount(0);
-  // في «الأسر المنتجة» بطاقتها مفتوحة كاملة: البيانات والمستند والقرارات الخمسة.
+  // في «الأسر المنتجة» بطاقتها مفتوحة كاملة: البيانات والمستند وقرارات الأسرة الجديدة الثلاثة (2026-12-31).
   const card = page.locator(`#family-${familyId}`);
   await expect(card).toBeVisible();
   await expect(card).toContainText("صاحب الحساب: أم محمد");
   await expect(
     card.getByRole("link", { name: /عرض المستند الخاص/ }),
   ).toBeVisible();
-  // قائمة «القرار» وحدها (البطاقة فيها أيضًا يوم/شهر/سنة لانتهاء الرخصة منذ 9.18.0.0).
-  const options = await card
-    .getByRole("combobox", { name: "القرار", exact: true })
-    .locator("option:not([disabled])")
-    .allTextContents();
-  expect(options).toHaveLength(5);
+  const choices = card.getByRole("group", { name: "قرار الموافقة" });
+  await expect(choices.getByRole("radio")).toHaveCount(3);
+  await expect(choices).toContainText("مكتملة المستندات، ويُصرَّح لها");
+  await expect(choices).toContainText("غير مكتملة المستندات، وتُعطى مهلة");
+  await expect(choices).toContainText(
+    "غير مكتملة المستندات، وتُحجب حتى تُكملها",
+  );
   // مرة في الجلسة: لا تعود عند التنقل.
   await page.goto("/admin");
   await expect(page.getByRole("heading", { name: "لوحة التحكم" })).toHaveCount(

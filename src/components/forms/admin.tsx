@@ -306,37 +306,73 @@ function DocsControls({
   );
 }
 
+/**
+ * قرار الأسرة الجديدة بانتظار الموافقة (طلب المالك 2026-12-31): ثلاثة خيارات فقط، ولكل منها رسالة
+ * للإدارة بعد الحفظ وإشعار للأسرة يوضح الإجراء. الأسر المعتمدة تبقى بخياراتها كما كانت.
+ */
+const NEW_FAMILY_CHOICES = [
+  {
+    value: "complete",
+    title: "مكتملة المستندات، ويُصرَّح لها",
+    hint: "تُعتمد وتظهر للعملاء فورًا، بلا مهلة.",
+  },
+  {
+    value: "grace",
+    title: "غير مكتملة المستندات، وتُعطى مهلة",
+    hint: "تُعتمد وتظهر للعملاء، ومهلة 15 يومًا لإكمال المستندات.",
+  },
+  {
+    value: "rejected",
+    title: "غير مكتملة المستندات، وتُحجب حتى تُكملها",
+    hint: "لا تظهر للعملاء. اكتب لها المطلوب، وتعود للمراجعة حين ترفعه.",
+  },
+] as const;
+const dayAr = (iso: string) =>
+  new Date(iso).toLocaleDateString("ar-SA-u-nu-latn", {
+    timeZone: "Asia/Riyadh",
+    dateStyle: "long",
+  });
 function Review({
   producer,
   onSaved,
+  onDone,
 }: {
   producer: Application;
   onSaved: () => Promise<void>;
+  /** بعد الحفظ: تُغلق بطاقة الأسرة ويعود المشرف للقائمة. */
+  onDone?: () => void;
 }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [decision, setDecision] = useState("");
-  const activating = ["approved", "complete", "exempt"].includes(decision);
+  const awaiting =
+    producer.status === "pending" || producer.status === "rejected";
+  const activating = ["approved", "grace", "complete", "exempt"].includes(
+    decision,
+  );
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     setBusy(true);
     setError("");
     try {
-      await api(
+      const name = familyName(producer);
+      const r = await api<{ status: string; docsDueAt: string | null }>(
         `/api/admin/producers/${encodeURIComponent(producer.id)}/review`,
         {
           method: "POST",
-          saved:
-            (
-              {
-                approved: `فُعّل حساب أسرة «${familyName(producer)}»`,
-                complete: `اعتُمدت أسرة «${familyName(producer)}» مكتملة الشروط`,
-                exempt: `فُعّلت أسرة «${familyName(producer)}» مستثناة من الشروط`,
-                rejected: `طُلب من أسرة «${familyName(producer)}» استكمال النواقص`,
-                suspended: `أُوقف حساب أسرة «${familyName(producer)}»`,
-              } as Record<string, string>
-            )[String(f.get("decision"))] ?? "حُفظ قرار المراجعة",
+          // رسالة النتيجة تُبنى بعد الرد (فيها تاريخ المهلة)، فلا رسالة حفظ عامة هنا.
+          saved: awaiting
+            ? false
+            : ((
+                {
+                  approved: `فُعّل حساب أسرة «${familyName(producer)}»`,
+                  complete: `اعتُمدت أسرة «${familyName(producer)}» مكتملة الشروط`,
+                  exempt: `فُعّلت أسرة «${familyName(producer)}» مستثناة من الشروط`,
+                  rejected: `طُلب من أسرة «${familyName(producer)}» استكمال النواقص`,
+                  suspended: `أُوقف حساب أسرة «${familyName(producer)}»`,
+                } as Record<string, string>
+              )[String(f.get("decision"))] ?? "حُفظ قرار المراجعة"),
           body: JSON.stringify({
             decision: f.get("decision"),
             reason: f.get("reason"),
@@ -344,7 +380,16 @@ function Review({
           }),
         },
       );
+      if (awaiting)
+        showSaved(
+          {
+            complete: `✓ تمت الموافقة على أسرة «${name}»: مكتملة المستندات، وظهرت للعملاء. وصلها إشعار بذلك.`,
+            grace: `✓ تمت الموافقة على أسرة «${name}» مع مهلة لإكمال المستندات حتى ${r.docsDueAt ? dayAr(r.docsDueAt) : "15 يومًا"}. ظهرت للعملاء، ووصلها إشعار بالمهلة.`,
+            rejected: `لم تتم الموافقة على أسرة «${name}»: محجوبة عن العملاء حتى تُكمل مستنداتها. وصلها إشعار بالمطلوب.`,
+          }[String(f.get("decision"))] ?? "حُفظ قرار المراجعة",
+        );
       await onSaved();
+      onDone?.();
     } catch (e) {
       setError((e as Error).message);
       // اعتمدها مشرف آخر: تُحدَّث الحالة فتظهر «معتمدة».
@@ -434,34 +479,70 @@ function Review({
       </div>
       <Message error={error} />
       <form className={s.form} onSubmit={submit}>
-        <label className={s.field}>
-          <span className="sr-only">القرار</span>
-          <select
-            name="decision"
-            required
-            value={decision}
-            onChange={(e) => setDecision(e.target.value)}
-          >
-            <option value="" disabled>
-              اختر القرار
-            </option>
-            <option value="approved">
-              تفعيل الحساب (ولو دون مستندات، مع ذكر النواقص في الملاحظة)
-            </option>
-            {/* قرار المالك 2026-11-27 */}
-            <option value="complete">تم استكمال المطلوب (مكتمل الشروط)</option>
-            <option value="exempt">
-              يُستثنى من الشروط (يظهر مع النواقص، ولا يُوقف حسابه بمهلة)
-            </option>
-            <option value="rejected">
-              طلب استكمال النواقص قبل التفعيل (الحساب لا يظهر للعملاء)
-            </option>
-            <option value="suspended">إيقاف الحساب</option>
-          </select>
-        </label>
+        {awaiting ? (
+          <fieldset className={s.lookChoices} aria-label="قرار الموافقة">
+            <legend>
+              <strong>قرار الموافقة</strong>
+            </legend>
+            {NEW_FAMILY_CHOICES.map((c) => (
+              <label
+                key={c.value}
+                className={s.checks}
+                style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: 10,
+                  padding: "10px 0",
+                }}
+              >
+                <input
+                  type="radio"
+                  name="decision"
+                  value={c.value}
+                  required
+                  checked={decision === c.value}
+                  onChange={() => setDecision(c.value)}
+                />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <strong>{c.title}</strong>
+                  <br />
+                  <small className={s.muted}>{c.hint}</small>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        ) : (
+          <label className={s.field}>
+            <span className="sr-only">القرار</span>
+            <select
+              name="decision"
+              required
+              value={decision}
+              onChange={(e) => setDecision(e.target.value)}
+            >
+              <option value="" disabled>
+                اختر القرار
+              </option>
+              <option value="approved">
+                تفعيل الحساب (ولو دون مستندات، مع ذكر النواقص في الملاحظة)
+              </option>
+              {/* قرار المالك 2026-11-27 */}
+              <option value="complete">
+                تم استكمال المطلوب (مكتمل الشروط)
+              </option>
+              <option value="exempt">
+                يُستثنى من الشروط (يظهر مع النواقص، ولا يُوقف حسابه بمهلة)
+              </option>
+              <option value="rejected">
+                طلب استكمال النواقص قبل التفعيل (الحساب لا يظهر للعملاء)
+              </option>
+              <option value="suspended">إيقاف الحساب</option>
+            </select>
+          </label>
+        )}
         <label className={s.field}>
           {decision === "rejected"
-            ? "ملاحظة للأسرة المنتجة (مطلوبة: اذكر النواقص؛ تظهر لها أعلى صفحتها)"
+            ? "المستندات المطلوبة من الأسرة (مطلوبة؛ تصلها في الإشعار وتظهر أعلى صفحتها)"
             : "ملاحظة للأسرة المنتجة (اختيارية؛ تظهر لها أعلى صفحتها)"}
           <textarea
             name="reason"
@@ -673,7 +754,22 @@ function FamilyRow({
         </div>
       )}
       {error && <Message error={error} />}
-      {details && <Review producer={p} onSaved={onSaved} />}
+      {details && (
+        <Review
+          producer={p}
+          onSaved={onSaved}
+          onDone={() => {
+            // يخرج من بطاقة الأسرة (طلب المالك 2026-12-31): تُغلق، ويُزال رابط ?family، ويعود لأعلى القائمة.
+            setDetails(false);
+            const url = new URL(window.location.href);
+            if (url.searchParams.has("family")) {
+              url.searchParams.delete("family");
+              window.history.replaceState(null, "", url);
+            }
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+        />
+      )}
     </article>
   );
 }
