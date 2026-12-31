@@ -307,10 +307,10 @@ function DocsControls({
 }
 
 /**
- * قرار الأسرة الجديدة بانتظار الموافقة (طلب المالك 2026-12-31): ثلاثة خيارات فقط، ولكل منها رسالة
- * للإدارة بعد الحفظ وإشعار للأسرة يوضح الإجراء. الأسر المعتمدة تبقى بخياراتها كما كانت.
+ * قرار الأسرة (طلب المالك 2026-12-31): ثلاثة خيارات فقط، للأسرة الجديدة وعند التعديل، ولكل منها
+ * رسالة للإدارة بعد الحفظ وإشعار للأسرة يوضح الإجراء. الإيقاف والإخفاء من قائمة ⋮ في سطر الأسرة.
  */
-const NEW_FAMILY_CHOICES = [
+const FAMILY_CHOICES = [
   {
     value: "complete",
     title: "مكتملة المستندات، ويُصرَّح لها",
@@ -345,8 +345,6 @@ function Review({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [decision, setDecision] = useState("");
-  const awaiting =
-    producer.status === "pending" || producer.status === "rejected";
   const activating = ["approved", "grace", "complete", "exempt"].includes(
     decision,
   );
@@ -362,17 +360,7 @@ function Review({
         {
           method: "POST",
           // رسالة النتيجة تُبنى بعد الرد (فيها تاريخ المهلة)، فلا رسالة حفظ عامة هنا.
-          saved: awaiting
-            ? false
-            : ((
-                {
-                  approved: `فُعّل حساب أسرة «${familyName(producer)}»`,
-                  complete: `اعتُمدت أسرة «${familyName(producer)}» مكتملة الشروط`,
-                  exempt: `فُعّلت أسرة «${familyName(producer)}» مستثناة من الشروط`,
-                  rejected: `طُلب من أسرة «${familyName(producer)}» استكمال النواقص`,
-                  suspended: `أُوقف حساب أسرة «${familyName(producer)}»`,
-                } as Record<string, string>
-              )[String(f.get("decision"))] ?? "حُفظ قرار المراجعة"),
+          saved: false,
           body: JSON.stringify({
             decision: f.get("decision"),
             reason: f.get("reason"),
@@ -380,14 +368,13 @@ function Review({
           }),
         },
       );
-      if (awaiting)
-        showSaved(
-          {
-            complete: `✓ تمت الموافقة على أسرة «${name}»: مكتملة المستندات، وظهرت للعملاء. وصلها إشعار بذلك.`,
-            grace: `✓ تمت الموافقة على أسرة «${name}» مع مهلة لإكمال المستندات حتى ${r.docsDueAt ? dayAr(r.docsDueAt) : "15 يومًا"}. ظهرت للعملاء، ووصلها إشعار بالمهلة.`,
-            rejected: `لم تتم الموافقة على أسرة «${name}»: محجوبة عن العملاء حتى تُكمل مستنداتها. وصلها إشعار بالمطلوب.`,
-          }[String(f.get("decision"))] ?? "حُفظ قرار المراجعة",
-        );
+      showSaved(
+        {
+          complete: `✓ تمت الموافقة على أسرة «${name}»: مكتملة المستندات، وظهرت للعملاء. وصلها إشعار بذلك.`,
+          grace: `✓ تمت الموافقة على أسرة «${name}» مع مهلة لإكمال المستندات حتى ${r.docsDueAt ? dayAr(r.docsDueAt) : "15 يومًا"}. ظهرت للعملاء، ووصلها إشعار بالمهلة.`,
+          rejected: `لم تتم الموافقة على أسرة «${name}»: محجوبة عن العملاء حتى تُكمل مستنداتها. وصلها إشعار بالمطلوب.`,
+        }[String(f.get("decision"))] ?? "حُفظ قرار المراجعة",
+      );
       await onSaved();
       onDone?.();
     } catch (e) {
@@ -479,12 +466,12 @@ function Review({
       </div>
       <Message error={error} />
       <form className={s.form} onSubmit={submit}>
-        {awaiting ? (
+        {
           <fieldset className={s.lookChoices} aria-label="قرار الموافقة">
             <legend>
               <strong>قرار الموافقة</strong>
             </legend>
-            {NEW_FAMILY_CHOICES.map((c) => (
+            {FAMILY_CHOICES.map((c) => (
               <label
                 key={c.value}
                 className={s.checks}
@@ -511,35 +498,7 @@ function Review({
               </label>
             ))}
           </fieldset>
-        ) : (
-          <label className={s.field}>
-            <span className="sr-only">القرار</span>
-            <select
-              name="decision"
-              required
-              value={decision}
-              onChange={(e) => setDecision(e.target.value)}
-            >
-              <option value="" disabled>
-                اختر القرار
-              </option>
-              <option value="approved">
-                تفعيل الحساب (ولو دون مستندات، مع ذكر النواقص في الملاحظة)
-              </option>
-              {/* قرار المالك 2026-11-27 */}
-              <option value="complete">
-                تم استكمال المطلوب (مكتمل الشروط)
-              </option>
-              <option value="exempt">
-                يُستثنى من الشروط (يظهر مع النواقص، ولا يُوقف حسابه بمهلة)
-              </option>
-              <option value="rejected">
-                طلب استكمال النواقص قبل التفعيل (الحساب لا يظهر للعملاء)
-              </option>
-              <option value="suspended">إيقاف الحساب</option>
-            </select>
-          </label>
-        )}
+        }
         <label className={s.field}>
           {decision === "rejected"
             ? "المستندات المطلوبة من الأسرة (مطلوبة؛ تصلها في الإشعار وتظهر أعلى صفحتها)"
