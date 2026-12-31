@@ -235,6 +235,7 @@ export async function saveProducerCategories(
 export async function decisionNote(decision: string) {
   const keys = {
     approved: "approval.note.approved",
+    grace: "approval.note.grace",
     complete: "approval.note.complete",
     exempt: "approval.note.exempt",
     rejected: "approval.note.rejected",
@@ -1000,7 +1001,7 @@ export async function reviewProducer(
     throw new HttpError(403, "لا تملك صلاحية المراجعة");
   const value = reviewSchema.parse(input);
   // «مكتمل الشروط» و«مستثنى من الشروط» تفعيل للحساب بعلامة تحفظ نوعه.
-  const status = ["complete", "exempt"].includes(value.decision)
+  const status = ["complete", "exempt", "grace"].includes(value.decision)
     ? "approved"
     : (value.decision as "approved" | "rejected" | "suspended");
   const docsStatus =
@@ -1043,7 +1044,10 @@ export async function reviewProducer(
           id,
         ),
       );
-    if (value.decision === "approved" && verification?.expired === true)
+    if (
+      (value.decision === "approved" || value.decision === "grace") &&
+      verification?.expired === true
+    )
       throw new HttpError(400, "المستند منتهي الصلاحية ويجب تحديثه");
     // المكتمل والمستثنى: لا مهلة مستندات ولا تنبيه تأخر، والمنتجات المخفية لتأخر المستندات تعود.
     if (docsStatus) {
@@ -1054,15 +1058,23 @@ export async function reviewProducer(
       await restoreDocsHold(client, id);
     }
     // قرار المالك 2026-11-28: «تفعيل» أسرة لم ترفع مستنداتها يبدأ مهلة 15 يومًا من الموافقة.
+    // «موافقة مع مهلة» (طلب المالك 2026-12-31): المهلة نفسها ولو رفعت الأسرة مستندًا ناقصًا.
     if (
-      value.decision === "approved" &&
-      producer.status !== "approved" &&
-      !verification?.document_id
+      (value.decision === "approved" &&
+        producer.status !== "approved" &&
+        !verification?.document_id) ||
+      value.decision === "grace"
     )
       await client.query(
         "UPDATE jdatna.producer_profiles SET docs_due_at=COALESCE(docs_due_at,now()+interval '15 days'),docs_late_notified_at=NULL WHERE id=$1",
         [id],
       );
+    const docsDueAt = (
+      await client.query(
+        "SELECT docs_due_at AS d FROM jdatna.producer_profiles WHERE id=$1",
+        [id],
+      )
+    ).rows[0]?.d as Date | null;
     // المباركة لأول اعتماد فقط؛ إعادة الاعتماد بعد تعديل البيانات لا تكررها.
     const approvedBefore = Boolean(
       (
@@ -1100,8 +1112,14 @@ export async function reviewProducer(
     return {
       status,
       docsStatus,
+      userId: producer.user_id as string,
+      docsDueAt:
+        value.decision === "grace" && docsDueAt
+          ? new Date(docsDueAt).toISOString()
+          : null,
+      // «مكتمل» و«مع مهلة» و«محجوبة» لها رسالة تشرح القرار نفسه (طلب المالك 2026-12-31)، فلا تُكرَّر المباركة العامة.
       congratulate:
-        status === "approved" &&
+        value.decision === "approved" &&
         producer.status !== "approved" &&
         !approvedBefore
           ? (producer.user_id as string)
@@ -1134,7 +1152,43 @@ export async function reviewProducer(
       },
     );
   }
-  return { status: result.status };
+  // رسالة للأسرة توضح الإجراء: موافقة (مكتملة)، أو موافقة مع مهلة بتاريخها، أو حجب حتى تكتمل بالنواقص.
+  const explain = (
+    {
+      complete: "complete",
+      grace: "grace",
+      rejected: "hold",
+    } as const
+  )[value.decision as "complete" | "grace" | "rejected"];
+  if (explain) {
+    const { getSiteTexts } = await import("./settings");
+    const { notifyFromAdmin } = await import("./admin-inbox");
+    const texts = await getSiteTexts().catch(() => null);
+    const t = (k: keyof typeof siteTextDefaults) =>
+      texts?.[k] || siteTextDefaults[k];
+    const date = result.docsDueAt
+      ? new Intl.DateTimeFormat("ar-SA-u-nu-latn", {
+          timeZone: "Asia/Riyadh",
+          dateStyle: "long",
+        }).format(new Date(result.docsDueAt))
+      : "";
+    const body = t(`approval.family.${explain}.body`)
+      .replaceAll("{date}", date)
+      .replaceAll("{reason}", value.reason || "—");
+    void notifyFromAdmin(
+      user,
+      "approvals",
+      `/admin/producers?family=${id}`,
+      result.userId,
+      {
+        title: t(`approval.family.${explain}.title`),
+        body,
+        url: "/dashboard",
+        tag: "family-review",
+      },
+    );
+  }
+  return { status: result.status, docsDueAt: result.docsDueAt };
 }
 // حالة حساب الأسرة المنتجة للشريط أعلى الصفحة: بيانات المالك فقط، دون بيانات خاصة.
 export async function familyStatus(user: SessionUser) {

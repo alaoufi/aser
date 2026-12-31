@@ -176,6 +176,8 @@ export const reviewSchema = z
     /** complete: مكتمل الشروط؛ exempt: مستثنى من الشروط (قرار المالك 2026-11-27). كلاهما تفعيل. */
     decision: z.enum([
       "approved",
+      /** موافقة مع مهلة لإكمال المستندات (طلب المالك 2026-12-31): تفعيل ومهلة 15 يومًا ولو رُفع مستند ناقص. */
+      "grace",
       "complete",
       "exempt",
       "rejected",
@@ -188,7 +190,7 @@ export const reviewSchema = z
   })
   .refine(
     (x) =>
-      !["approved", "complete", "exempt"].includes(x.decision) ||
+      !["approved", "grace", "complete", "exempt"].includes(x.decision) ||
       x.eligibilityConfirmed === true,
     {
       message: "يجب تأكيد الأهلية النظامية للنشاط قبل الاعتماد",
