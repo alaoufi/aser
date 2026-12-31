@@ -1011,7 +1011,7 @@ export async function reviewProducer(
   const result = await transaction(async (client) => {
     const producer = (
       await client.query(
-        "SELECT id,user_id,status,docs_status FROM jdatna.producer_profiles WHERE id=$1 FOR UPDATE",
+        "SELECT id,user_id,status,docs_status,docs_due_at FROM jdatna.producer_profiles WHERE id=$1 FOR UPDATE",
         [id],
       )
     ).rows[0];
@@ -1028,11 +1028,19 @@ export async function reviewProducer(
     ).rows[0];
     // لا يتكرر الاعتماد (قرار المالك 2026-12-07): أسرة معتمدة بلا مستند ينتظر المراجعة لا تُعتمد ثانية،
     // ولا يتكرر «مكتمل» أو «مستثنى» على من هو كذلك؛ يظهر من اعتمدها ومتى.
+    // «مع مهلة» لأسرة معتمدة (طلب المالك 2026-12-31: الخيارات الثلاثة في التعديل أيضًا): تُقبل إن لم تكن
+    // لها مهلة قائمة (مثلًا كانت «مكتملة» وصارت ناقصة)، وتُرفض إن كانت معتمدة بمهلة أصلًا.
+    const alreadyGrace =
+      value.decision === "grace" &&
+      !producer.docs_status &&
+      producer.docs_due_at !== null;
     if (
       status === "approved" &&
       producer.status === "approved" &&
       verification?.decision !== "pending" &&
-      (!docsStatus || producer.docs_status === docsStatus)
+      (value.decision === "grace"
+        ? alreadyGrace
+        : !docsStatus || producer.docs_status === docsStatus)
     )
       throw new HttpError(
         409,

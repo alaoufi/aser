@@ -139,6 +139,37 @@ test(
       assert.equal(mc?.title, "أسرتك بانتظار استكمال المستندات");
       assert.match(mc?.body ?? "", /شهادة الأسرة المنتجة/);
       assert.match(mc?.body ?? "", /محجوبة عن العملاء/);
+      // التعديل لأسرة معتمدة بالخيارات الثلاثة نفسها (طلب المالك 2026-12-31):
+      // «مكتملة» صارت ناقصة: «مع مهلة» تبدأ مهلة 15 يومًا وتُزال علامة الاكتمال.
+      const ra = await reviewProducer(admin as never, a.id, {
+        decision: "grace",
+        eligibilityConfirmed: true,
+      });
+      const sa = await row(a.id);
+      assert.equal(sa.status, "approved");
+      assert.equal(sa.docs_status, null);
+      assert.equal(sa.fifteen, true);
+      assert.ok(ra.docsDueAt);
+      // ومهلة قائمة لا تتكرر.
+      await assert.rejects(
+        reviewProducer(admin as never, a.id, {
+          decision: "grace",
+          eligibilityConfirmed: true,
+        }),
+        { status: 409 },
+      );
+      // ثم أكملت: «مكتملة» تزيل المهلة.
+      await reviewProducer(admin as never, a.id, {
+        decision: "complete",
+        eligibilityConfirmed: true,
+      });
+      assert.equal((await row(a.id)).docs_due_at, null);
+      // والمعتمدة تُحجب حتى تكمل.
+      await reviewProducer(admin as never, b.id, {
+        decision: "rejected",
+        reason: "صورة الهوية الوطنية",
+      });
+      assert.equal((await row(b.id)).status, "rejected");
       // لا مباركة عامة مكررة مع رسالة القرار.
       assert.equal(
         sent.filter((x) => x.title === "مبارك اعتماد أسرتك").length,

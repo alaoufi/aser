@@ -221,6 +221,48 @@ test("admin approves a new family with a deadline for its documents, sees what w
   });
 });
 
+test("an approved family is edited with the same three choices only", async ({
+  page,
+}) => {
+  await page.route("**/api/session", (r) =>
+    r.fulfill({
+      json: { user: { ...user, role: "admin" }, registrationOpen: true },
+    }),
+  );
+  await page.route("**/api/admin/producers", (r) =>
+    r.fulfill({
+      json: {
+        producers: [
+          {
+            id: "00000000-0000-4000-8000-000000000004",
+            name: "أسرة معتمدة",
+            cityName: "القصيم",
+            status: "approved",
+            verified: true,
+            documentType: "producer_certificate",
+            documentId: null,
+            reviewReason: null,
+          },
+        ],
+      },
+    }),
+  );
+  await page.route("**/api/admin/couriers", (r) =>
+    r.fulfill({ json: { couriers: [] } }),
+  );
+  await page.goto(
+    "/admin/producers?family=00000000-0000-4000-8000-000000000004",
+  );
+  const card = page.locator("#family-00000000-0000-4000-8000-000000000004");
+  const choices = card.getByRole("group", { name: "قرار الموافقة" });
+  await expect(choices.getByRole("radio")).toHaveCount(3);
+  // لا قائمة الخيارات الخمسة القديمة.
+  await expect(
+    card.getByRole("combobox", { name: "القرار", exact: true }),
+  ).toHaveCount(0);
+  await expect(card).not.toContainText("يُستثنى من الشروط");
+});
+
 test("holding a new family requires the missing documents, and the message says it is not approved", async ({
   page,
 }) => {
